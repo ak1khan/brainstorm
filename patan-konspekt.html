@@ -455,11 +455,12 @@ function renderMain(){
     notesHtml='<div class="notes-sync"><div class="notes-sync-t">Личные заметки из схем</div>'+qNotes.map(([,val])=>'<div>• '+esc(val)+'</div>').join('')+'</div>';
   }
   const hasEd=!!edits[qk];
+  const anyEd=Object.keys(edits).length>0;
   const delSecs=q.secs.map((s,si)=>({s,si})).filter(x=>x.s.deleted);
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full)+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+'</div>'+notesHtml+'</section>';
+    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full)+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'</section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
@@ -540,6 +541,13 @@ $('main').onclick=e=>{
       try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(ex){}
       renderBars();renderMain();
     }
+    return;
+  }
+  if(e.target.id==='resetall'){
+    if(!confirm('Сбросить все ваши правки во всех билетах к исходному виду?'))return;
+    edits={};hist=[];
+    try{localStorage.removeItem(PKEY);localStorage.removeItem(HKEY)}catch(ex){}
+    renderBars();renderMain();
     return;
   }
   if(!editMode)return;
