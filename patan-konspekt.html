@@ -102,12 +102,16 @@ function renderSection(s){
           if(sk){
             rowsHtml+='<td class="subk">'+esc(sk)+'</td><td>'+esc(sv)+'</td>';
           }else{
-            rowsHtml+='<td colspan="2">'+esc(sb.txt)+'</td>';
+            rowsHtml+='<td class="subk"></td><td>'+esc(sb.txt)+'</td>';
           }
           rowsHtml+='<td class="pg">'+esc(sb.pg||it.pg||'')+'</td></tr>';
         });
       }else{
-        rowsHtml+='<tr><td class="k">'+esc(leadK)+'</td><td colspan="2">'+esc(leadV)+'</td><td class="pg">'+esc(it.pg||'')+'</td></tr>';
+        if(k){
+          rowsHtml+='<tr><td class="k">'+esc(k)+'</td><td class="subk"></td><td>'+esc(v)+'</td><td class="pg">'+esc(it.pg||'')+'</td></tr>';
+        }else{
+          rowsHtml+='<tr><td class="k"></td><td class="subk"></td><td>'+esc(it.txt)+'</td><td class="pg">'+esc(it.pg||'')+'</td></tr>';
+        }
       }
     });
     return '<div class="sec"><div class="sec-h"><span>'+esc(s.t)+'</span><span class="sec-pg">'+esc(s.pg||'')+'</span></div><div class="tblw"><table><thead><tr><th>Пункт / группа</th><th>Подпункт</th><th>Содержание</th><th>Стр.</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div></div>';
@@ -117,7 +121,7 @@ function renderSection(s){
       if(k){
         rowsHtml+='<tr><td class="k">'+esc(k)+'</td><td>'+esc(v)+'</td><td class="pg">'+esc(it.pg||'')+'</td></tr>';
       }else{
-        rowsHtml+='<tr><td colspan="2">'+esc(it.txt)+'</td><td class="pg">'+esc(it.pg||'')+'</td></tr>';
+        rowsHtml+='<tr><td class="k"></td><td>'+esc(it.txt)+'</td><td class="pg">'+esc(it.pg||'')+'</td></tr>';
       }
     });
     return '<div class="sec"><div class="sec-h"><span>'+esc(s.t)+'</span><span class="sec-pg">'+esc(s.pg||'')+'</span></div><div class="tblw"><table><thead><tr><th>Ключевое понятие</th><th>Содержание</th><th>Стр.</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div></div>';
