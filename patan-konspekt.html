@@ -53,9 +53,7 @@ tr.grp td.k{background:var(--tag)}
 }
 .ebtn{margin-left:auto;font-size:15px;min-width:34px;cursor:pointer;transition:.15s}
 body.editing .ebtn{background:var(--ed);color:#fff;border-color:var(--ed)}
-.edited{background:var(--edbg)!important;box-shadow:inset 3px 0 0 var(--ed)}
-.qtitle.edited{padding:4px 8px;border-radius:6px;display:inline-block}
-.sec-h.edited{border-left:4px solid var(--ed)}
+.ed-mark{background:var(--edbg);border:1px solid var(--ed);border-radius:4px;padding:0 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .ed-badge{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--ed);vertical-align:middle}
 body.editing [contenteditable="true"]{outline:1px dashed var(--ed);outline-offset:-2px;border-radius:4px;cursor:text;min-width:24px;min-height:1em}
 body.editing [contenteditable="true"]:focus{outline:2px solid var(--ed);background:var(--card)}
@@ -111,16 +109,49 @@ function splitPair(txt){
 
 function qKey(tIdx,qIdx){return 't'+TICKETS[tIdx].num+'_q'+qIdx}
 
+function splitStored(txt,hadKey){
+  if(hadKey){
+    const idx=txt.indexOf(' — ');
+    if(idx>0)return [txt.slice(0,idx).trim(), txt.slice(idx+3).trim()];
+  }
+  return splitPair(txt);
+}
+
+function renderDiff(orig,cur){
+  if(editMode)return esc(cur);
+  if(cur===orig)return esc(cur);
+  if(!orig)return cur?'<span class="ed-mark">'+esc(cur)+'</span>':'';
+  let p=0;
+  const minL=Math.min(orig.length,cur.length);
+  while(p<minL && orig[p]===cur[p])p++;
+  let s=0;
+  while(s<minL-p && orig[orig.length-1-s]===cur[cur.length-1-s])s++;
+  const mid=cur.slice(p,cur.length-s);
+  if(!mid)return esc(cur);
+  const lm=mid.match(/^\s*/)[0],tm=mid.match(/\s*$/)[0];
+  const core=mid.slice(lm.length,mid.length-tm.length);
+  if(!core)return esc(cur);
+  return esc(cur.slice(0,p)+lm)+'<span class="ed-mark">'+esc(core)+'</span>'+esc(tm+cur.slice(cur.length-s));
+}
+
 function cloneBase(q){
   return {
-    full:q.full,
+    full:q.full,origFull:q.full,
     fullEdited:false,
     secs:q.sections.map(s=>({
-      t:s.t,pg:s.pg||'',tEdited:false,pgEdited:false,deleted:false,added:false,
-      items:s.items.map(it=>({
-        txt:it.txt,pg:it.pg||'',edited:false,added:false,deleted:false,
-        sub:(it.sub||[]).map(sb=>({txt:sb.txt,pg:sb.pg||'',edited:false,added:false,deleted:false}))
-      }))
+      t:s.t,origT:s.t,pg:s.pg||'',origPg:s.pg||'',tEdited:false,pgEdited:false,deleted:false,added:false,
+      items:s.items.map(it=>{
+        const [bk,bv]=splitPair(it.txt);
+        const k=bk||'',v=bk?bv:it.txt;
+        return {
+          txt:it.txt,k,v,origK:k,origV:v,pg:it.pg||'',edited:false,added:false,deleted:false,
+          sub:(it.sub||[]).map(sb=>{
+            const [bsk,bsv]=splitPair(sb.txt);
+            const sk=bsk||'',sv=bsk?bsv:sb.txt;
+            return {txt:sb.txt,k:sk,v:sv,origK:sk,origV:sv,pg:sb.pg||'',edited:false,added:false,deleted:false};
+          })
+        };
+      })
     }))
   };
 }
@@ -144,32 +175,68 @@ function getEffQ(tIdx,qIdx){
           if(!s.items[ii])return;
           const it=s.items[ii];
           if(ip.deleted){it.deleted=true;return;}
-          if(typeof ip.txt==='string' && ip.txt!==it.txt){it.txt=ip.txt;it.edited=true;}
+          if(typeof ip.k==='string' || typeof ip.v==='string'){
+            if(typeof ip.k==='string')it.k=ip.k;
+            if(typeof ip.v==='string')it.v=ip.v;
+            it.txt=it.k?(it.k+' — '+it.v):it.v;
+            it.edited=true;
+          }else if(typeof ip.txt==='string' && ip.txt!==it.txt){
+            it.txt=ip.txt;
+            const [nk,nv]=splitStored(ip.txt,!!it.origK);
+            it.k=nk||'';it.v=nk?nv:ip.txt;
+            it.edited=true;
+          }
           if(typeof ip.pg==='string' && ip.pg!==it.pg){it.pg=ip.pg;it.edited=true;}
           if(ip.sub){
             Object.keys(ip.sub).forEach(sk=>{
               const sbi=+sk,sbp=ip.sub[sk];
               if(!it.sub[sbi])return;
-              if(sbp.deleted){it.sub[sbi].deleted=true;return;}
-              if(typeof sbp.txt==='string' && sbp.txt!==it.sub[sbi].txt){it.sub[sbi].txt=sbp.txt;it.sub[sbi].edited=true;}
-              if(typeof sbp.pg==='string' && sbp.pg!==it.sub[sbi].pg){it.sub[sbi].pg=sbp.pg;it.sub[sbi].edited=true;}
+              const sb=it.sub[sbi];
+              if(sbp.deleted){sb.deleted=true;return;}
+              if(typeof sbp.k==='string' || typeof sbp.v==='string'){
+                if(typeof sbp.k==='string')sb.k=sbp.k;
+                if(typeof sbp.v==='string')sb.v=sbp.v;
+                sb.txt=sb.k?(sb.k+' — '+sb.v):sb.v;
+                sb.edited=true;
+              }else if(typeof sbp.txt==='string' && sbp.txt!==sb.txt){
+                sb.txt=sbp.txt;
+                const [nsk,nsv]=splitStored(sbp.txt,!!sb.origK);
+                sb.k=nsk||'';sb.v=nsk?nsv:sbp.txt;
+                sb.edited=true;
+              }
+              if(typeof sbp.pg==='string' && sbp.pg!==sb.pg){sb.pg=sbp.pg;sb.edited=true;}
             });
           }
           if(Array.isArray(ip.addedSub)){
-            ip.addedSub.forEach(as=>it.sub.push({txt:as.txt||'',pg:as.pg||'',edited:true,added:true,deleted:false}));
+            ip.addedSub.forEach(as=>{
+              const [ask,asv]=splitPair(as.txt||'');
+              const k2=typeof as.k==='string'?as.k:(ask||'');
+              const v2=typeof as.v==='string'?as.v:(ask?asv:(as.txt||''));
+              it.sub.push({txt:k2?(k2+' — '+v2):v2,k:k2,v:v2,origK:'',origV:'',pg:as.pg||'',edited:true,added:true,deleted:false});
+            });
           }
         });
       }
       if(Array.isArray(sp.addedItems)){
-        sp.addedItems.forEach(ai=>s.items.push({txt:ai.txt||'',pg:ai.pg||'',edited:true,added:true,deleted:false,sub:[]}));
+        sp.addedItems.forEach(ai=>{
+          const [ak,av]=splitPair(ai.txt||'');
+          const k2=typeof ai.k==='string'?ai.k:(ak||'');
+          const v2=typeof ai.v==='string'?ai.v:(ak?av:(ai.txt||''));
+          s.items.push({txt:k2?(k2+' — '+v2):v2,k:k2,v:v2,origK:'',origV:'',pg:ai.pg||'',edited:true,added:true,deleted:false,sub:[]});
+        });
       }
     });
   }
   if(Array.isArray(p.addedSecs)){
     p.addedSecs.forEach(as=>{
       base.secs.push({
-        t:as.t||'Новый раздел',pg:as.pg||'',tEdited:true,pgEdited:!!as.pg,deleted:false,added:true,
-        items:(as.items||[]).map(ai=>({txt:ai.txt||'',pg:ai.pg||'',edited:true,added:true,deleted:false,sub:[]}))
+        t:as.t||'Новый раздел',origT:'',pg:as.pg||'',origPg:'',tEdited:true,pgEdited:!!as.pg,deleted:false,added:true,
+        items:(as.items||[]).map(ai=>{
+          const [ak,av]=splitPair(ai.txt||'');
+          const k2=typeof ai.k==='string'?ai.k:(ak||'');
+          const v2=typeof ai.v==='string'?ai.v:(ak?av:(ai.txt||''));
+          return {txt:k2?(k2+' — '+v2):v2,k:k2,v:v2,origK:'',origV:'',pg:ai.pg||'',edited:true,added:true,deleted:false,sub:[]};
+        })
       });
     });
   }
@@ -248,7 +315,7 @@ function saveQ(tIdx,qIdx,eff){
       const addedItems=[];
       s.items.forEach((it,ii)=>{
         if(ii>=bItemCount){
-          if(!it.deleted){addedItems.push({txt:it.txt,pg:it.pg});sChanged=true;}
+          if(!it.deleted){addedItems.push({txt:it.txt,k:it.k,v:it.v,pg:it.pg});sChanged=true;}
           return;
         }
         const bi=bs.items[ii];
@@ -256,14 +323,14 @@ function saveQ(tIdx,qIdx,eff){
         let iChanged=false;
         if(it.deleted){ip.deleted=true;iChanged=true;}
         else{
-          if(it.txt!==bi.txt){ip.txt=it.txt;iChanged=true;}
+          if(it.k!==it.origK || it.v!==it.origV){ip.k=it.k;ip.v=it.v;ip.txt=it.txt;iChanged=true;}
           if((it.pg||'')!==(bi.pg||'')){ip.pg=it.pg;iChanged=true;}
           const bSubCount=(bi.sub||[]).length;
           const subP={};
           const addedSub=[];
           (it.sub||[]).forEach((sb,sbi)=>{
             if(sbi>=bSubCount){
-              if(!sb.deleted){addedSub.push({txt:sb.txt,pg:sb.pg});iChanged=true;}
+              if(!sb.deleted){addedSub.push({txt:sb.txt,k:sb.k,v:sb.v,pg:sb.pg});iChanged=true;}
               return;
             }
             const bsb=bi.sub[sbi];
@@ -271,7 +338,7 @@ function saveQ(tIdx,qIdx,eff){
             let sbChanged=false;
             if(sb.deleted){sbp.deleted=true;sbChanged=true;}
             else{
-              if(sb.txt!==bsb.txt){sbp.txt=sb.txt;sbChanged=true;}
+              if(sb.k!==sb.origK || sb.v!==sb.origV){sbp.k=sb.k;sbp.v=sb.v;sbp.txt=sb.txt;sbChanged=true;}
               if((sb.pg||'')!==(bsb.pg||'')){sbp.pg=sb.pg;sbChanged=true;}
             }
             if(sbChanged){subP[sbi]=sbp;iChanged=true;}
@@ -303,35 +370,31 @@ function renderSection(s,si){
   if(hasSub){
     s.items.forEach((it,ii)=>{
       if(it.deleted)return;
-      const [k,v]=splitPair(it.txt);
-      const leadK=k||it.txt;
-      const leadV=k?v:'';
+      const leadK=it.k||it.v;
+      const leadV=it.k?it.v:'';
+      const origLeadK=it.origK||it.origV;
+      const origLeadV=it.origK?it.origV:'';
       const activeSub=(it.sub||[]).map((sb,sbi)=>({sb,sbi})).filter(x=>!x.sb.deleted);
       if(activeSub.length){
         activeSub.forEach(({sb,sbi},idx)=>{
-          const [sk,sv]=splitPair(sb.txt);
-          const rowEd=(it.edited||it.added||sb.edited||sb.added)?' edited':'';
-          rowsHtml+='<tr class="'+(idx===0?'grp':'')+rowEd+'">';
+          rowsHtml+='<tr class="'+(idx===0?'grp':'')+'">';
           if(idx===0){
-            rowsHtml+='<td class="k" rowspan="'+activeSub.length+'"><span class="ce"'+edAttr+' data-kind="leadk" data-si="'+si+'" data-ii="'+ii+'">'+esc(leadK)+'</span>'+(leadV||editMode?'<div class="ce"'+edAttr+' data-kind="leadv" data-si="'+si+'" data-ii="'+ii+'" style="font-weight:400;font-size:12.5px;color:var(--mu);margin-top:3px">'+esc(leadV)+'</div>':'')+'</td>';
+            rowsHtml+='<td class="k" rowspan="'+activeSub.length+'"><span class="ce"'+edAttr+' data-kind="leadk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(origLeadK,leadK)+'</span>'+(leadV||editMode?'<div class="ce"'+edAttr+' data-kind="leadv" data-si="'+si+'" data-ii="'+ii+'" style="font-weight:400;font-size:12.5px;color:var(--mu);margin-top:3px">'+renderDiff(origLeadV,leadV)+'</div>':'')+'</td>';
           }
-          rowsHtml+='<td class="subk"><span class="ce"'+edAttr+' data-kind="subk" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+esc(sk||'')+'</span></td>';
-          rowsHtml+='<td><div class="valw"><span class="ce"'+edAttr+' data-kind="subv" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+esc(sk?sv:sb.txt)+'</span><button class="edel" data-del="sub" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'" title="Удалить">×</button></div></td></tr>';
+          rowsHtml+='<td class="subk"><span class="ce"'+edAttr+' data-kind="subk" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origK,sb.k)+'</span></td>';
+          rowsHtml+='<td><div class="valw"><span class="ce"'+edAttr+' data-kind="subv" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origV,sb.v)+'</span><button class="edel" data-del="sub" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'" title="Удалить">×</button></div></td></tr>';
         });
       }else{
-        const rowEd=(it.edited||it.added)?' edited':'';
-        rowsHtml+='<tr class="'+rowEd+'"><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+esc(k||'')+'</span></td><td class="subk"></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+esc(k?v:it.txt)+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
+        rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k)+'</span></td><td class="subk"></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v)+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
       }
     });
-    return '<div class="sec"><div class="sec-h'+((s.tEdited||s.pgEdited||s.added)?' edited':'')+'"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+esc(s.t)+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+esc(s.pg||'')+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Пункт / группа</th><th>Подпункт</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
+    return '<div class="sec"><div class="sec-h"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t)+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg)+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Пункт / группа</th><th>Подпункт</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }else{
     s.items.forEach((it,ii)=>{
       if(it.deleted)return;
-      const [k,v]=splitPair(it.txt);
-      const rowEd=(it.edited||it.added)?' edited':'';
-      rowsHtml+='<tr class="'+rowEd+'"><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+esc(k||'')+'</span></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+esc(k?v:it.txt)+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
+      rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k)+'</span></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v)+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
     });
-    return '<div class="sec"><div class="sec-h'+((s.tEdited||s.pgEdited||s.added)?' edited':'')+'"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+esc(s.t)+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+esc(s.pg||'')+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Ключевое понятие</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
+    return '<div class="sec"><div class="sec-h"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t)+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg)+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Ключевое понятие</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }
 }
 
@@ -367,7 +430,7 @@ function renderMain(){
   const hasEd=!!edits[qk];
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><h2 class="qtitle'+(q.fullEdited?' edited':'')+'"><span class="ce"'+edAttr+' data-kind="qfull">'+esc(q.full)+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+'</div>'+notesHtml+'</section>';
+    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full)+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+'</div>'+notesHtml+'</section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
 }
@@ -382,24 +445,22 @@ function commitCell(el){
   else if(kind==='secpg'){eff.secs[si].pg=val;}
   else if(kind==='itk'||kind==='itv'){
     const it=eff.secs[si].items[ii];
-    const [ok,ov]=splitPair(it.txt);
-    const curK=kind==='itk'?val:(ok||'');
-    const curV=kind==='itv'?val:(ok?ov:it.txt);
-    it.txt=curK?(curK+' — '+curV):curV;
+    if(kind==='itk')it.k=val; else it.v=val;
+    it.txt=it.k?(it.k+' — '+it.v):it.v;
   }else if(kind==='itpg'){
     eff.secs[si].items[ii].pg=val;
   }else if(kind==='leadk'||kind==='leadv'){
     const it=eff.secs[si].items[ii];
-    const [ok,ov]=splitPair(it.txt);
-    const curK=kind==='leadk'?val:(ok||it.txt);
-    const curV=kind==='leadv'?val:(ok?ov:'');
-    it.txt=curV?(curK+' — '+curV):curK;
+    if(kind==='leadk'){
+      if(it.k){it.k=val;} else if(it.origK){it.k=val;} else {it.v=val;}
+    }else{
+      if(!it.k){it.k=it.v;it.v=val;} else {it.v=val;}
+    }
+    it.txt=it.k?(it.v?(it.k+' — '+it.v):it.k):it.v;
   }else if(kind==='subk'||kind==='subv'){
     const sb=eff.secs[si].items[ii].sub[sbi];
-    const [ok,ov]=splitPair(sb.txt);
-    const curK=kind==='subk'?val:(ok||'');
-    const curV=kind==='subv'?val:(ok?ov:sb.txt);
-    sb.txt=curK?(curK+' — '+curV):curV;
+    if(kind==='subk')sb.k=val; else sb.v=val;
+    sb.txt=sb.k?(sb.k+' — '+sb.v):sb.v;
   }else if(kind==='subpg'){
     eff.secs[si].items[ii].sub[sbi].pg=val;
   }
@@ -435,12 +496,12 @@ $('main').onclick=e=>{
   if(addR){
     const si=+addR.dataset.addrow;
     const eff=getEffQ(ti,qi);
-    eff.secs[si].items.push({txt:'Новое понятие — Описание',pg:'',edited:true,added:true,deleted:false,sub:[]});
+    eff.secs[si].items.push({txt:'Новое понятие — Описание',k:'Новое понятие',v:'Описание',origK:'',origV:'',pg:'',edited:true,added:true,deleted:false,sub:[]});
     saveQ(ti,qi,eff);renderBars();renderMain();return;
   }
   if(e.target.id==='addsec'){
     const eff=getEffQ(ti,qi);
-    eff.secs.push({t:'Новый раздел',pg:'',tEdited:true,pgEdited:false,deleted:false,added:true,items:[{txt:'Новое понятие — Описание',pg:'',edited:true,added:true,deleted:false,sub:[]}]});
+    eff.secs.push({t:'Новый раздел',origT:'',pg:'',origPg:'',tEdited:true,pgEdited:false,deleted:false,added:true,items:[{txt:'Новое понятие — Описание',k:'Новое понятие',v:'Описание',origK:'',origV:'',pg:'',edited:true,added:true,deleted:false,sub:[]}]});
     saveQ(ti,qi,eff);renderBars();renderMain();return;
   }
   if(e.target.id==='resetq'){
