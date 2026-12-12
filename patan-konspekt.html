@@ -63,7 +63,9 @@ body.editing [contenteditable="true"]:focus{outline:2px solid var(--ed);backgrou
 body.editing .eact{display:flex}
 .ebtn-sm{padding:4px 10px;border-radius:8px;border:1px dashed var(--ed);background:var(--edbg);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer}
 .ebtn-sm:hover{background:var(--ed);color:#fff}
-.edel{display:none;background:none;border:0;color:#ef4444;font-weight:700;font-size:14px;cursor:pointer;padding:0 4px;line-height:1}
+.valw{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.valw .ce{flex:1}
+.edel{display:none;background:none;border:0;color:#ef4444;font-weight:700;font-size:14px;cursor:pointer;padding:0 4px;line-height:1;flex:none}
 body.editing .edel{display:inline-block}
 .notes-sync{margin-top:12px;padding:10px 12px;border-radius:8px;border:1px solid var(--ed);background:var(--edbg);font-size:13px;line-height:1.45}
 .notes-sync-t{font-weight:700;color:var(--ed);margin-bottom:4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
@@ -314,23 +316,22 @@ function renderSection(s,si){
             rowsHtml+='<td class="k" rowspan="'+activeSub.length+'"><span class="ce"'+edAttr+' data-kind="leadk" data-si="'+si+'" data-ii="'+ii+'">'+esc(leadK)+'</span>'+(leadV||editMode?'<div class="ce"'+edAttr+' data-kind="leadv" data-si="'+si+'" data-ii="'+ii+'" style="font-weight:400;font-size:12.5px;color:var(--mu);margin-top:3px">'+esc(leadV)+'</div>':'')+'</td>';
           }
           rowsHtml+='<td class="subk"><span class="ce"'+edAttr+' data-kind="subk" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+esc(sk||'')+'</span></td>';
-          rowsHtml+='<td><span class="ce"'+edAttr+' data-kind="subv" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+esc(sk?sv:sb.txt)+'</span></td>';
-          rowsHtml+='<td class="pg"><span class="ce"'+edAttr+' data-kind="subpg" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+esc(sb.pg||it.pg||'')+'</span><button class="edel" data-del="sub" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'" title="Удалить">×</button></td></tr>';
+          rowsHtml+='<td><div class="valw"><span class="ce"'+edAttr+' data-kind="subv" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+esc(sk?sv:sb.txt)+'</span><button class="edel" data-del="sub" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'" title="Удалить">×</button></div></td></tr>';
         });
       }else{
         const rowEd=(it.edited||it.added)?' edited':'';
-        rowsHtml+='<tr class="'+rowEd+'"><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+esc(k||'')+'</span></td><td class="subk"></td><td><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+esc(k?v:it.txt)+'</span></td><td class="pg"><span class="ce"'+edAttr+' data-kind="itpg" data-si="'+si+'" data-ii="'+ii+'">'+esc(it.pg||'')+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></td></tr>';
+        rowsHtml+='<tr class="'+rowEd+'"><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+esc(k||'')+'</span></td><td class="subk"></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+esc(k?v:it.txt)+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
       }
     });
-    return '<div class="sec"><div class="sec-h'+((s.tEdited||s.pgEdited||s.added)?' edited':'')+'"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+esc(s.t)+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+esc(s.pg||'')+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Пункт / группа</th><th>Подпункт</th><th>Содержание</th><th>Стр.</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
+    return '<div class="sec"><div class="sec-h'+((s.tEdited||s.pgEdited||s.added)?' edited':'')+'"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+esc(s.t)+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+esc(s.pg||'')+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Пункт / группа</th><th>Подпункт</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }else{
     s.items.forEach((it,ii)=>{
       if(it.deleted)return;
       const [k,v]=splitPair(it.txt);
       const rowEd=(it.edited||it.added)?' edited':'';
-      rowsHtml+='<tr class="'+rowEd+'"><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+esc(k||'')+'</span></td><td><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+esc(k?v:it.txt)+'</span></td><td class="pg"><span class="ce"'+edAttr+' data-kind="itpg" data-si="'+si+'" data-ii="'+ii+'">'+esc(it.pg||'')+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></td></tr>';
+      rowsHtml+='<tr class="'+rowEd+'"><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+esc(k||'')+'</span></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+esc(k?v:it.txt)+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
     });
-    return '<div class="sec"><div class="sec-h'+((s.tEdited||s.pgEdited||s.added)?' edited':'')+'"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+esc(s.t)+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+esc(s.pg||'')+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Ключевое понятие</th><th>Содержание</th><th>Стр.</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
+    return '<div class="sec"><div class="sec-h'+((s.tEdited||s.pgEdited||s.added)?' edited':'')+'"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+esc(s.t)+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+esc(s.pg||'')+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Ключевое понятие</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }
 }
 
