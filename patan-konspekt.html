@@ -72,6 +72,18 @@ body.editing .eact{display:flex}
 body.editing .edel{display:inline-block}
 .notes-sync{margin-top:12px;padding:10px 12px;border-radius:8px;border:1px solid var(--ed);background:var(--edbg);font-size:13px;line-height:1.45}
 .notes-sync-t{font-weight:700;color:var(--ed);margin-bottom:4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.mbtn{font-size:15px;min-width:34px;cursor:pointer;transition:.15s}
+body.marking .mbtn{background:#f59e0b;color:#101216;border-color:#f59e0b}
+.hlbar{display:none;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:6px;border-top:1px solid var(--bd);font-size:12px;color:var(--mu)}
+body.marking .hlbar{display:flex}
+.hl-sw{width:24px;height:24px;border-radius:50%;border:2px solid var(--bd);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;padding:0}
+.hl-sw.on{border-color:var(--ink);transform:scale(1.12);box-shadow:0 0 0 2px var(--ac)}
+.hl-y{background:#fef08a;color:#101216}.hl-g{background:#bbf7d0;color:#101216}.hl-b{background:#bfdbfe;color:#101216}.hl-r{background:#fecdd3;color:#101216}.hl-p{background:#e9d5ff;color:#101216}
+mark[class^="hl-"]{border-radius:3px;padding:0 2px;color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+@media (prefers-color-scheme:dark){
+  .hl-y{background:#854d0e;color:#fef9c3}.hl-g{background:#14532d;color:#dcfce7}.hl-b{background:#1e3a8a;color:#dbeafe}.hl-r{background:#881337;color:#ffe4e6}.hl-p{background:#4c1d95;color:#f3e8ff}
+}
+body.marking .ce{cursor:text}
 </style>
 </head>
 <body>
@@ -83,11 +95,22 @@ body.editing .edel{display:inline-block}
     <div class="tbar" id="tbar"></div>
     <button class="back tarr" id="tnext" title="Прокрутить билеты вправо">›</button>
     <button class="back ubtn" id="undobtn" title="Отменить последнее изменение" hidden>↶</button>
+    <button class="back mbtn" id="mkbtn" title="Выделить маркером">🖍</button>
     <button class="back ebtn" id="editbtn" title="Редактировать таблицу">✎</button>
   </div>
   <div class="qrow">
     <div id="qbar" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     <input class="srch" id="srch" type="search" placeholder="Поиск по тексту билета...">
+  </div>
+  <div class="hlbar" id="hlbar">
+    <span>Маркер:</span>
+    <button class="hl-sw hl-y on" data-hl="y" title="Жёлтый"></button>
+    <button class="hl-sw hl-g" data-hl="g" title="Зелёный"></button>
+    <button class="hl-sw hl-b" data-hl="b" title="Голубой"></button>
+    <button class="hl-sw hl-r" data-hl="r" title="Розовый"></button>
+    <button class="hl-sw hl-p" data-hl="p" title="Фиолетовый"></button>
+    <button class="hl-sw" data-hl="x" title="Стереть выделение" style="background:var(--bg);color:var(--tx)">✕</button>
+    <span style="margin-left:4px">Выдели текст в таблице — он закрасится</span>
   </div>
 </header>
 <main id="main"></main>
@@ -96,12 +119,15 @@ const TICKETS=[{"num": 1, "title": "Билет № 1", "questions": [{"num": 1, 
 const $=id=>document.getElementById(id);
 const PKEY='patan-bilety-edits-v1';
 const HKEY='patan-bilety-history-v1';
+const HLKEY='patan-bilety-hl-v1';
 const NKEY='patan-exam-notes-v1';
-let ti=0,qi=0,qf='',editMode=false;
+let ti=0,qi=0,qf='',editMode=false,hlMode=false,hlColor='y';
 let edits={};
 try{edits=JSON.parse(localStorage.getItem(PKEY)||'{}')}catch(e){edits={}}
 let hist=[];
 try{hist=JSON.parse(localStorage.getItem(HKEY)||'[]');if(!Array.isArray(hist))hist=[]}catch(e){hist=[]}
+let hls={};
+try{hls=JSON.parse(localStorage.getItem(HLKEY)||'{}')}catch(e){hls={}}
 let mindNotes={};
 try{mindNotes=JSON.parse(localStorage.getItem(NKEY)||'{}')}catch(e){mindNotes={}}
 
@@ -139,21 +165,46 @@ function splitStored(txt,hadKey){
   return splitPair(txt);
 }
 
-function renderDiff(orig,cur){
+function cKey(kind,si,ii,sbi){return qKey(ti,qi)+'|'+kind+'|'+(si??'')+'|'+(ii??'')+'|'+(sbi??'')}
+
+function renderDiff(orig,cur,ck){
   if(editMode)return esc(cur);
-  if(cur===orig)return esc(cur);
-  if(!orig)return cur?'<span class="ed-mark">'+esc(cur)+'</span>':'';
-  let p=0;
-  const minL=Math.min(orig.length,cur.length);
-  while(p<minL && orig[p]===cur[p])p++;
-  let s=0;
-  while(s<minL-p && orig[orig.length-1-s]===cur[cur.length-1-s])s++;
-  const mid=cur.slice(p,cur.length-s);
-  if(!mid)return esc(cur);
-  const lm=mid.match(/^\s*/)[0],tm=mid.match(/\s*$/)[0];
-  const core=mid.slice(lm.length,mid.length-tm.length);
-  if(!core)return esc(cur);
-  return esc(cur.slice(0,p)+lm)+'<span class="ed-mark">'+esc(core)+'</span>'+esc(tm+cur.slice(cur.length-s));
+  const hlList=ck?(hls[ck]||[]):[];
+  if(cur===orig && !hlList.length)return esc(cur);
+  const n=cur.length;
+  const ed=new Array(n).fill(false);
+  if(cur!==orig){
+    if(!orig){
+      ed.fill(true);
+    }else{
+      let p=0;const minL=Math.min(orig.length,n);
+      while(p<minL && orig[p]===cur[p])p++;
+      let s=0;
+      while(s<minL-p && orig[orig.length-1-s]===cur[n-1-s])s++;
+      let a=p,b=n-s;
+      while(a<b && /\s/.test(cur[a]))a++;
+      while(b>a && /\s/.test(cur[b-1]))b--;
+      for(let i=a;i<b;i++)ed[i]=true;
+    }
+  }
+  const hl=new Array(n).fill('');
+  hlList.forEach(r=>{
+    const a=Math.max(0,r.s),b=Math.min(n,r.e);
+    for(let i=a;i<b;i++)hl[i]=r.c;
+  });
+  let out='',i=0;
+  while(i<n){
+    const e0=ed[i],h0=hl[i];
+    let j=i+1;
+    while(j<n && ed[j]===e0 && hl[j]===h0)j++;
+    const seg=esc(cur.slice(i,j));
+    if(h0 && e0)out+='<mark class="hl-'+h0+' ed-mark">'+seg+'</mark>';
+    else if(h0)out+='<mark class="hl-'+h0+'">'+seg+'</mark>';
+    else if(e0)out+='<span class="ed-mark">'+seg+'</span>';
+    else out+=seg;
+    i=j;
+  }
+  return out;
 }
 
 function cloneBase(q){
@@ -405,22 +456,22 @@ function renderSection(s,si){
         activeSub.forEach(({sb,sbi},idx)=>{
           rowsHtml+='<tr class="'+(idx===0?'grp':'')+'">';
           if(idx===0){
-            rowsHtml+='<td class="k" rowspan="'+activeSub.length+'"><span class="ce"'+edAttr+' data-kind="leadk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(origLeadK,leadK)+'</span>'+(leadV||editMode?'<div class="ce"'+edAttr+' data-kind="leadv" data-si="'+si+'" data-ii="'+ii+'" style="font-weight:400;font-size:12.5px;color:var(--mu);margin-top:3px">'+renderDiff(origLeadV,leadV)+'</div>':'')+'</td>';
+            rowsHtml+='<td class="k" rowspan="'+activeSub.length+'"><span class="ce"'+edAttr+' data-kind="leadk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(origLeadK,leadK,cKey('leadk',si,ii))+'</span>'+(leadV||editMode?'<div class="ce"'+edAttr+' data-kind="leadv" data-si="'+si+'" data-ii="'+ii+'" style="font-weight:400;font-size:12.5px;color:var(--mu);margin-top:3px">'+renderDiff(origLeadV,leadV,cKey('leadv',si,ii))+'</div>':'')+'</td>';
           }
-          rowsHtml+='<td class="subk"><span class="ce"'+edAttr+' data-kind="subk" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origK,sb.k)+'</span></td>';
-          rowsHtml+='<td><div class="valw"><span class="ce"'+edAttr+' data-kind="subv" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origV,sb.v)+'</span><button class="edel" data-del="sub" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'" title="Удалить">×</button></div></td></tr>';
+          rowsHtml+='<td class="subk"><span class="ce"'+edAttr+' data-kind="subk" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origK,sb.k,cKey('subk',si,ii,sbi))+'</span></td>';
+          rowsHtml+='<td><div class="valw"><span class="ce"'+edAttr+' data-kind="subv" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origV,sb.v,cKey('subv',si,ii,sbi))+'</span><button class="edel" data-del="sub" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'" title="Удалить">×</button></div></td></tr>';
         });
       }else{
-        rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k)+'</span></td><td class="subk"></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v)+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
+        rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k,cKey('itk',si,ii))+'</span></td><td class="subk"></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
       }
     });
-    return '<div class="sec"><div class="sec-h"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t)+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg)+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Пункт / группа</th><th>Подпункт</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
+    return '<div class="sec"><div class="sec-h"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Пункт / группа</th><th>Подпункт</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }else{
     s.items.forEach((it,ii)=>{
       if(it.deleted)return;
-      rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k)+'</span></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v)+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
+      rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k,cKey('itk',si,ii))+'</span></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
     });
-    return '<div class="sec"><div class="sec-h"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t)+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg)+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Ключевое понятие</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
+    return '<div class="sec"><div class="sec-h"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Ключевое понятие</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }
 }
 
@@ -459,7 +510,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full)+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'</section>';
+    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'</section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
@@ -501,9 +552,74 @@ function commitCell(el){
 
 $('editbtn').onclick=()=>{
   editMode=!editMode;
+  if(editMode&&hlMode){hlMode=false;document.body.classList.remove('marking');}
   document.body.classList.toggle('editing',editMode);
   renderMain();
 };
+
+$('mkbtn').onclick=()=>{
+  hlMode=!hlMode;
+  if(hlMode&&editMode){editMode=false;document.body.classList.remove('editing');}
+  document.body.classList.toggle('marking',hlMode);
+  renderMain();
+};
+
+$('hlbar').onclick=e=>{
+  const b=e.target.closest('[data-hl]');if(!b)return;
+  hlColor=b.dataset.hl;
+  $('hlbar').querySelectorAll('.hl-sw').forEach(x=>x.classList.toggle('on',x===b));
+};
+
+function applyHlRange(ck,s,e,col){
+  let list=hls[ck]?hls[ck].slice():[];
+  const next=[];
+  list.forEach(r=>{
+    if(r.e<=s || r.s>=e){next.push(r);return;}
+    if(r.s<s)next.push({s:r.s,e:s,c:r.c});
+    if(r.e>e)next.push({s:e,e:r.e,c:r.c});
+  });
+  if(col!=='x')next.push({s,e,c:col});
+  next.sort((a,b)=>a.s-b.s);
+  if(next.length)hls[ck]=next; else delete hls[ck];
+  try{localStorage.setItem(HLKEY,JSON.stringify(hls))}catch(ex){}
+}
+
+function handleMarkSelection(){
+  if(!hlMode||editMode)return;
+  const sel=window.getSelection();
+  if(!sel||!sel.rangeCount||sel.isCollapsed)return;
+  const range=sel.getRangeAt(0);
+  const aEl=range.startContainer.nodeType===3?range.startContainer.parentElement:range.startContainer;
+  const bEl=range.endContainer.nodeType===3?range.endContainer.parentElement:range.endContainer;
+  const ce=aEl.closest('.ce');
+  if(!ce||ce!==bEl.closest('.ce'))return;
+  const pre=document.createRange();
+  pre.selectNodeContents(ce);
+  pre.setEnd(range.startContainer,range.startOffset);
+  const s=pre.toString().length;
+  const len=range.toString().length;
+  if(len<1)return;
+  const ck=cKey(ce.dataset.kind,ce.dataset.si,ce.dataset.ii,ce.dataset.sbi);
+  applyHlRange(ck,s,s+len,hlColor);
+  sel.removeAllRanges();
+  renderMain();
+}
+
+$('main').addEventListener('mouseup',handleMarkSelection);
+$('main').addEventListener('touchend',()=>setTimeout(handleMarkSelection,20));
+$('main').addEventListener('click',e=>{
+  if(!hlMode||editMode||hlColor!=='x')return;
+  const mk=e.target.closest('mark[class^="hl-"]');
+  const ce=e.target.closest('.ce');
+  if(!mk||!ce)return;
+  const pre=document.createRange();
+  pre.selectNodeContents(ce);
+  pre.setEndBefore(mk);
+  const s=pre.toString().length,len=mk.textContent.length;
+  const ck=cKey(ce.dataset.kind,ce.dataset.si,ce.dataset.ii,ce.dataset.sbi);
+  applyHlRange(ck,s,s+len,'x');
+  renderMain();
+});
 
 $('main').addEventListener('focusout',e=>{
   if(!editMode)return;
