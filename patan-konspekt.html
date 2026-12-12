@@ -14,8 +14,10 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);font-family:sy
 header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--bd);padding:8px 14px}
 .top-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .back{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);text-decoration:none;font-weight:700;font-size:16px;flex:none}
-.tbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px 0}
-.tbar::-webkit-scrollbar{display:none}
+.tbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;flex:1;min-width:0;padding:2px 0;scroll-behavior:smooth}
+.tbar::-webkit-scrollbar{height:5px}
+.tbar::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+.tarr{min-width:28px;padding:0 6px;font-size:16px;cursor:pointer}
 .chip{flex:none;padding:5px 11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .qrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -78,7 +80,9 @@ body.editing .edel{display:inline-block}
   <div class="top-row">
     <a class="back" href="./index.html" title="На главную">&lt;</a>
     <a class="back" href="./patan-bilety.html" title="Открыть в виде схемы" style="font-size:13px;padding:0 9px;width:auto">🗺 Схема</a>
+    <button class="back tarr" id="tprev" title="Прокрутить билеты влево">‹</button>
     <div class="tbar" id="tbar"></div>
+    <button class="back tarr" id="tnext" title="Прокрутить билеты вправо">›</button>
     <button class="back ubtn" id="undobtn" title="Отменить последнее изменение" hidden>↶</button>
     <button class="back ebtn" id="editbtn" title="Редактировать таблицу">✎</button>
   </div>
@@ -577,6 +581,12 @@ window.addEventListener('focus',()=>{
   try{mindNotes=JSON.parse(localStorage.getItem(NKEY)||'{}')}catch(ex){}
   renderBars();renderMain();
 });
+
+$('tbar').addEventListener('wheel',e=>{
+  if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('tbar').scrollLeft+=e.deltaY;}
+},{passive:false});
+$('tprev').onclick=()=>{$('tbar').scrollBy({left:-260,behavior:'smooth'})};
+$('tnext').onclick=()=>{$('tbar').scrollBy({left:260,behavior:'smooth'})};
 
 $('tbar').onclick=e=>{
   const b=e.target.closest('[data-ti]');if(!b)return;
