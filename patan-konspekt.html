@@ -93,6 +93,22 @@ mark[class^="hl-"]{border-radius:3px;padding:0 2px;color:inherit;box-decoration-
   .hl-sw.hl-p,mark.hl-p{background:#4c1d95}
 }
 body.marking .ce{cursor:text}
+.cbtn{font-size:15px;min-width:34px;cursor:pointer;transition:.15s}
+body.checking .cbtn{background:#16a34a;color:#fff;border-color:#16a34a}
+.chk-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;width:100%}
+.chk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;color:var(--mu)}
+.chk-dots{display:flex;gap:5px;flex-wrap:wrap}
+.chk-dot{width:10px;height:10px;border-radius:50%;background:var(--bd)}
+.chk-dot.ok{background:#16a34a}.chk-dot.mid{background:#d97706}.chk-dot.no{background:#dc2626}.chk-dot.cur{box-shadow:0 0 0 2px var(--ac)}
+.chk-q{font-size:18px;font-weight:700;color:var(--ink);margin:8px 0 4px}
+.chk-hint{font-size:13px;color:var(--mu);margin-bottom:14px}
+.chk-ans{margin:12px 0}
+.chk-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chk-b{flex:1;min-width:96px;padding:11px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.chk-b.show{background:var(--ac);color:#fff;border-color:var(--ac)}
+.chk-b.ok{background:#16a34a;color:#fff;border-color:#16a34a}
+.chk-b.mid{background:#d97706;color:#fff;border-color:#d97706}
+.chk-b.no{background:#dc2626;color:#fff;border-color:#dc2626}
 </style>
 </head>
 <body>
@@ -104,6 +120,7 @@ body.marking .ce{cursor:text}
     <div class="tbar" id="tbar"></div>
     <button class="back tarr" id="tnext" title="Прокрутить билеты вправо">›</button>
     <button class="back ubtn" id="undobtn" title="Отменить последнее изменение" hidden>↶</button>
+    <button class="back cbtn" id="chkbtn" title="Проверка себя по подпунктам">🎯</button>
     <button class="back mbtn" id="mkbtn" title="Выделить маркером">🖍</button>
     <button class="back ebtn" id="editbtn" title="Редактировать таблицу">✎</button>
   </div>
@@ -130,7 +147,9 @@ const PKEY='patan-bilety-edits-v1';
 const HKEY='patan-bilety-history-v1';
 const HLKEY='patan-bilety-hl-v1';
 const NKEY='patan-exam-notes-v1';
-let ti=0,qi=0,qf='',editMode=false,hlMode=false,hlColor='y';
+const CKEY='patan-check-v1';
+let ti=0,qi=0,qf='',editMode=false,hlMode=false,hlColor='y',chkMode=false,chkQ=[],chkI=0,chkRev=false;
+let chkRes={};try{chkRes=JSON.parse(localStorage.getItem(CKEY)||'{}')}catch(e){chkRes={}}
 let edits={};
 try{edits=JSON.parse(localStorage.getItem(PKEY)||'{}')}catch(e){edits={}}
 let hist=[];
@@ -495,7 +514,36 @@ function renderBars(){
   $('qbar').innerHTML=qb;
 }
 
+function startCheck(onlyWeak){
+  const q=getEffQ(ti,qi),qk=qKey(ti,qi);
+  const secs=q.secs.map((s,si)=>({s,si})).filter(x=>!x.s.deleted);
+  const saved=chkRes[qk]||{};
+  chkQ=onlyWeak?secs.filter(x=>saved[x.si]!=='ok'):secs;
+  if(!chkQ.length)chkQ=secs;
+  chkI=0;chkRev=false;
+}
+function renderCheck(){
+  const t=TICKETS[ti],q=getEffQ(ti,qi),qk=qKey(ti,qi);
+  const saved=chkRes[qk]||{};
+  const allSecs=q.secs.map((s,si)=>({s,si})).filter(x=>!x.s.deleted);
+  const dots=allSecs.map((x)=>{
+    const r=saved[x.si]||'';
+    const isCur=chkQ[chkI]&&chkQ[chkI].si===x.si;
+    return '<span class="chk-dot'+(r?' '+r:'')+(isCur?' cur':'')+'" title="'+esc(x.s.t)+'"></span>';
+  }).join('');
+  if(!chkQ.length || chkI>=chkQ.length){
+    let ok=0,mid=0,no=0;
+    allSecs.forEach(x=>{const r=saved[x.si];if(r==='ok')ok++;else if(r==='mid')mid++;else if(r==='no')no++;});
+    const weak=allSecs.length-ok;
+    $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>'+esc(t.title)+' · Проверка завершена</span><div class="chk-dots">'+dots+'</div></div><div class="chk-q">'+esc(q.full)+'</div><div class="chk-hint">Знаю: <b>'+ok+'</b> · Частично: <b>'+mid+'</b> · Не знаю: <b>'+no+'</b> (из '+allSecs.length+')</div><div class="chk-btns">'+(weak?'<button class="chk-b mid" id="chkWeak">Повторить слабые ('+weak+')</button>':'')+'<button class="chk-b show" id="chkAgain">Пройти заново</button><button class="chk-b" id="chkExit">К таблицам</button></div></div>';
+    return;
+  }
+  const cur=chkQ[chkI],s=cur.s;
+  const cnt=s.items.filter(it=>!it.deleted).length;
+  $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Подпункт '+(chkI+1)+' из '+chkQ.length+' · '+esc(t.title)+'</span><div class="chk-dots">'+dots+'</div></div><div class="chk-q">Вспомни и перечисли: '+esc(s.t)+'</div><div class="chk-hint">Пунктов в этом разделе: '+cnt+(s.pg?' · '+esc(s.pg):'')+'</div>'+(chkRev?'<div class="chk-ans">'+renderSection(s,cur.si)+'</div><div class="chk-btns"><button class="chk-b ok" data-rate="ok">Знаю</button><button class="chk-b mid" data-rate="mid">Частично</button><button class="chk-b no" data-rate="no">Не знаю</button></div>':'<div class="chk-btns"><button class="chk-b show" id="chkShow">Показать ответ</button></div>')+'</div>';
+}
 function renderMain(){
+  if(chkMode){renderCheck();syncUndoBtn();return;}
   const t=TICKETS[ti];
   const f=qf.trim().toLowerCase();
   const q=getEffQ(ti,qi);
@@ -559,9 +607,35 @@ function commitCell(el){
   renderMain();
 }
 
+$('chkbtn').onclick=()=>{
+  chkMode=!chkMode;
+  if(chkMode){
+    if(editMode){editMode=false;document.body.classList.remove('editing');}
+    if(hlMode){hlMode=false;document.body.classList.remove('marking');}
+    startCheck(false);
+  }
+  document.body.classList.toggle('checking',chkMode);
+  renderMain();
+};
+$('main').addEventListener('click',e=>{
+  if(!chkMode)return;
+  if(e.target.id==='chkShow'){chkRev=true;renderMain();return;}
+  if(e.target.id==='chkAgain'){startCheck(false);renderMain();return;}
+  if(e.target.id==='chkWeak'){startCheck(true);renderMain();return;}
+  if(e.target.id==='chkExit'){chkMode=false;document.body.classList.remove('checking');renderMain();return;}
+  const rb=e.target.closest('[data-rate]');
+  if(rb){
+    const qk=qKey(ti,qi),cur=chkQ[chkI];
+    if(!chkRes[qk])chkRes[qk]={};
+    chkRes[qk][cur.si]=rb.dataset.rate;
+    try{localStorage.setItem(CKEY,JSON.stringify(chkRes))}catch(ex){}
+    chkI++;chkRev=false;renderMain();window.scrollTo(0,0);
+  }
+});
 $('editbtn').onclick=()=>{
   editMode=!editMode;
   if(editMode&&hlMode){hlMode=false;document.body.classList.remove('marking');}
+  if(editMode&&chkMode){chkMode=false;document.body.classList.remove('checking');}
   document.body.classList.toggle('editing',editMode);
   renderMain();
 };
@@ -569,6 +643,7 @@ $('editbtn').onclick=()=>{
 $('mkbtn').onclick=()=>{
   hlMode=!hlMode;
   if(hlMode&&editMode){editMode=false;document.body.classList.remove('editing');}
+  if(hlMode&&chkMode){chkMode=false;document.body.classList.remove('checking');}
   document.body.classList.toggle('marking',hlMode);
   renderMain();
 };
@@ -722,11 +797,11 @@ $('tnext').onclick=()=>{$('tbar').scrollBy({left:260,behavior:'smooth'})};
 
 $('tbar').onclick=e=>{
   const b=e.target.closest('[data-ti]');if(!b)return;
-  ti=+b.dataset.ti;renderBars();renderMain();window.scrollTo(0,0);
+  ti=+b.dataset.ti;if(chkMode)startCheck(false);renderBars();renderMain();window.scrollTo(0,0);
 };
 $('qbar').onclick=e=>{
   const b=e.target.closest('[data-qi]');if(!b)return;
-  qi=+b.dataset.qi;renderBars();renderMain();window.scrollTo(0,0);
+  qi=+b.dataset.qi;if(chkMode)startCheck(false);renderBars();renderMain();window.scrollTo(0,0);
 };
 $('srch').oninput=e=>{qf=e.target.value;renderMain()};
 
