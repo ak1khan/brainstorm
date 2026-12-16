@@ -281,8 +281,8 @@ function splitSubPair(txt){
   idx=txt.indexOf(' при ');
   if(idx>5 && idx<68)return [txt.slice(0,idx).trim(), txt.slice(idx+1).trim()];
   idx=txt.indexOf(' (');
-  if(idx>3 && idx<56 && /)[;.]?$/.test(txt.trim())){
-    return [txt.slice(0,idx).trim(), txt.slice(idx+2).trim().replace(/)[;.]?$/,'').trim()];
+  if(idx>3 && idx<56 && /\)[;.]?$/.test(txt.trim())){
+    return [txt.slice(0,idx).trim(), txt.slice(idx+2).trim().replace(/\)[;.]?$/,'').trim()];
   }
   return [txt.trim(), ''];
 }
