@@ -6,6 +6,7 @@
 <title>Конспекты по билетам (таблицы) — Патанатомия</title>
 <link rel="icon" type="image/png" href="./favicon.png">
 <link rel="apple-touch-icon" href="./logo.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#f6f7f9;--card:#ffffff;--ink:#101216;--tx:#1b1f24;--mu:#5d6470;--bd:#d8dee6;--ac:#2563eb;--hd:#eef2f8;--sub:#f9fafb;--tag:#fff8db;--ed:#8b5cf6;--edbg:#f3e8ff;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#12151a;--card:#1b2028;--ink:#eef1f6;--tx:#eceff3;--mu:#9aa3b2;--bd:#2c333f;--ac:#6b9bff;--hd:#222a36;--sub:#161a21;--tag:#2b2514;--ed:#a78bfa;--edbg:#2d1f47;color-scheme:dark}}
@@ -114,6 +115,31 @@ body.checking .cbtn{background:#16a34a;color:#fff;border-color:#16a34a}
 body.reviewing .rbtn{background:#2563eb;color:#fff;border-color:#2563eb}
 .chk-meta{font-size:12px;color:var(--ac);font-weight:700;margin-bottom:4px}
 .chk-b small{display:block;font-size:11px;font-weight:500;opacity:.88;margin-top:2px}
+.minebtn{font-size:15px;min-width:34px;cursor:pointer;transition:.15s}
+.minebtn[hidden]{display:none}
+body.mining .minebtn{background:#0891b2;color:#fff;border-color:#0891b2}
+.mine-wrap{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;width:100%}
+.mine-hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mine-title{font-size:17px;font-weight:800;color:var(--ink)}
+.mine-bar{height:8px;background:var(--bd);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.mine-bar i{display:block;height:100%;background:linear-gradient(90deg,#fbbf24,#22d3ee,#a855f7);transition:width .3s}
+.mine-inv{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.mine-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:12px;font-weight:600;cursor:pointer}
+.mine-pill.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.mine-sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+.mine-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(22px,1fr));gap:4px;padding:10px;border-radius:10px;background:#14171d;border:1px solid var(--bd)}
+.ore{aspect-ratio:1;border-radius:4px;cursor:pointer;position:relative;border:1px solid rgba(255,255,255,.08);transition:transform .12s,box-shadow .12s}
+.ore:hover{transform:scale(1.22);z-index:2;box-shadow:0 0 0 2px #fff}
+.ore.sel{box-shadow:0 0 0 2px #38bdf8;transform:scale(1.18);z-index:2}
+.ore.due{box-shadow:inset 0 0 0 2px #f59e0b}
+.ore-0{background:radial-gradient(circle at 30% 30%,#6b7280 0%,#4b5563 60%,#374151 100%)}
+.ore-1{background:radial-gradient(circle at 28% 32%,#111827 0 22%,transparent 24%),radial-gradient(circle at 70% 66%,#090d16 0 24%,transparent 26%),#4b5563}
+.ore-2{background:radial-gradient(circle at 30% 32%,#e7cba9 0 22%,transparent 25%),radial-gradient(circle at 72% 64%,#d6b08c 0 23%,transparent 26%),#525866}
+.ore-3{background:radial-gradient(circle at 28% 30%,#fde047 0 22%,transparent 25%),radial-gradient(circle at 70% 68%,#f59e0b 0 24%,transparent 27%),#525866}
+.ore-4{background:radial-gradient(circle at 30% 30%,#67e8f9 0 24%,transparent 27%),radial-gradient(circle at 70% 68%,#06b6d4 0 25%,transparent 28%),#334155;box-shadow:0 0 6px rgba(34,211,238,.35)}
+.ore-5{background:radial-gradient(circle at 30% 30%,#e879f9 0 24%,transparent 27%),radial-gradient(circle at 70% 68%,#f43f5e 0 24%,transparent 27%),#2e1a2b;box-shadow:0 0 8px rgba(192,132,252,.5)}
+.mine-pop{margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.mine-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#f9fafb;border:1px solid #38bdf8;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:700;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
 </style>
 </head>
 <body>
@@ -124,6 +150,7 @@ body.reviewing .rbtn{background:#2563eb;color:#fff;border-color:#2563eb}
     <div class="tbar" id="tbar"></div>
     <button class="back tarr" id="tnext" title="Прокрутить билеты вправо">›</button>
     <button class="back ubtn" id="undobtn" title="Отменить последнее изменение" hidden>↶</button>
+    <button class="back minebtn" id="minebtn" title="Шахта знаний (админ)" hidden>⛏</button>
     <button class="back rbtn" id="revbtn" title="Общее повторение пройденных вопросов">🔁<span id="revcnt"></span></button>
     <button class="back cbtn" id="chkbtn" title="Проверка себя по подпунктам">🎯</button>
     <button class="back mbtn" id="mkbtn" title="Выделить маркером">🖍</button>
@@ -523,6 +550,77 @@ function renderBars(){
   $('qbar').innerHTML=qb;
 }
 
+const SUPA_URL='https://rzkxktgcxpqnswtaxgoi.supabase.co';
+const SUPA_KEY='sb_publishable_JgbuThXHczjYsH1BkwM1Eg_C2J6ZUTI';
+const ORE_NAMES=['Камень','Уголь','Железо','Золото','Алмаз','Незерит'];
+const ORE_ICO=['🪨','⬛','⬜','🟨','💎','🔥'];
+let isAdmin=false,mineMode=false,mineFilter='all',mineSel=null;
+async function checkAdminMine(){
+  try{
+    if(!window.supabase||!window.supabase.createClient)return;
+    const sb=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+    const {data:sd}=await sb.auth.getSession();
+    const u=sd&&sd.session&&sd.session.user;
+    if(!u)return;
+    const {data,error}=await sb.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();
+    if(!error&&data&&data.user_id){
+      isAdmin=true;
+      const mb=$('minebtn');if(mb)mb.hidden=false;
+    }
+  }catch(e){}
+}
+function showMineToast(msg){
+  if(!isAdmin)return;
+  const old=document.querySelector('.mine-toast');if(old)old.remove();
+  const d=document.createElement('div');d.className='mine-toast';d.textContent=msg;
+  document.body.appendChild(d);setTimeout(()=>d.remove(),2300);
+}
+function collectMineBlocks(){
+  const blocks=[],now=Date.now();
+  TICKETS.forEach((t,tIdx)=>t.questions.forEach((q,qIdx)=>{
+    const eff=getEffQ(tIdx,qIdx);
+    eff.secs.forEach((s,si)=>{
+      if(s.deleted)return;
+      const rec=srs[srsId(tIdx,qIdx,si)];
+      const lvl=rec?(rec.lvl||0):0;
+      const due=!!(rec&&rec.next<=now);
+      blocks.push({id:srsId(tIdx,qIdx,si),ti:tIdx,qi:qIdx,si,t:t.title,qTitle:q.title,sTitle:s.t,lvl,rec,due});
+    });
+  }));
+  return blocks;
+}
+function renderMine(){
+  const blocks=collectMineBlocks();
+  const counts=[0,0,0,0,0,0];
+  let dueCnt=0;
+  blocks.forEach(b=>{counts[b.lvl]++;if(b.due)dueCnt++;});
+  const mined=blocks.length-counts[0];
+  const pct=blocks.length?Math.round(mined/blocks.length*100):0;
+  const shown=blocks.filter(b=>{
+    if(mineFilter==='all')return true;
+    if(mineFilter==='due')return b.due;
+    return String(b.lvl)===mineFilter;
+  });
+  const pills=[
+    '<button class="mine-pill'+(mineFilter==='all'?' on':'')+'" data-mf="all">Все ('+blocks.length+')</button>',
+    '<button class="mine-pill'+(mineFilter==='due'?' on':'')+'" data-mf="due" style="border-color:#d97706">⏰ К повтору ('+dueCnt+')</button>',
+    ...ORE_NAMES.map((nm,lv)=>'<button class="mine-pill'+(mineFilter===String(lv)?' on':'')+'" data-mf="'+lv+'"><span class="mine-sw ore-'+lv+'"></span>'+nm+': '+counts[lv]+'</button>')
+  ].join('');
+  const grid=shown.map(b=>{
+    const isSel=mineSel&&mineSel.id===b.id;
+    const tip=b.t+' · '+b.qTitle+' · '+b.sTitle+' ['+ORE_NAMES[b.lvl]+']';
+    return '<div class="ore ore-'+b.lvl+(b.due?' due':'')+(isSel?' sel':'')+'" data-mid="'+esc(b.id)+'" title="'+esc(tip)+'"></div>';
+  }).join('');
+  let pop='';
+  if(mineSel){
+    const b=blocks.find(x=>x.id===mineSel.id);
+    if(b){
+      const nextStr=b.rec?(b.due?'пора повторять!':('через '+fmtLeft(b.rec.next-Date.now()))):'ещё не изучено';
+      pop='<div class="mine-pop"><div><div style="font-size:12px;color:var(--mu)">'+esc(b.t)+' · '+esc(b.qTitle)+'</div><div style="font-weight:700;margin:2px 0">'+ORE_ICO[b.lvl]+' '+esc(b.sTitle)+'</div><div style="font-size:12px;color:var(--mu)">Руда: <b>'+ORE_NAMES[b.lvl]+'</b> ('+b.lvl+'/5) · Повтор: '+nextStr+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chk-b show" style="flex:none;padding:8px 12px" id="mineGoChk">⛏ Добыть</button><button class="chk-b" style="flex:none;padding:8px 12px" id="mineGoTbl">📋 Таблица</button></div></div>';
+    }
+  }
+  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">⛏ Шахта знаний · Добыто '+mined+' из '+blocks.length+' ('+pct+'%)</div><button class="chk-b" style="flex:none;padding:6px 12px" id="mineExit">К таблицам</button></div><div class="mine-bar"><i style="width:'+pct+'%"></i></div><div class="mine-inv">'+pills+'</div><div class="mine-grid">'+grid+'</div>'+pop+'</div>';
+}
 function srsId(tIdx,qIdx,si){return qKey(tIdx,qIdx)+'|'+si}
 function seedSrsFromChk(){
   let changed=false,now=Date.now();
@@ -550,9 +648,12 @@ function recordSrs(tIdx,qIdx,si,rate){
     else{next=cur.next;}
   }else if(rate==='mid'){lvl=Math.max(0,lvl-1);next=now+12*3600e3;}
   else{lvl=0;next=now+SRS_INT[0];}
+  const prevLvl=cur?(cur.lvl||0):0;
   srs[id]={ti:tIdx,qi:qIdx,si,lvl,last:now,next,rate};
   try{localStorage.setItem(SKEY,JSON.stringify(srs))}catch(e){}
   syncRevBtn();
+  if(lvl>prevLvl)showMineToast('⛏ '+ORE_ICO[lvl]+' '+ORE_NAMES[prevLvl]+' → '+ORE_NAMES[lvl]+'!');
+  else if(lvl<prevLvl)showMineToast('🪨 Сброс до: '+ORE_NAMES[lvl]);
 }
 function getDueItems(includeFuture){
   const now=Date.now(),out=[];
@@ -645,6 +746,7 @@ function renderCheck(){
   $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Подпункт '+(chkI+1)+' из '+chkQ.length+' · '+esc(t.title)+' <button id="chkShufBtn" style="margin-left:6px;padding:2px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;cursor:pointer">'+(chkShuf?'🔀 Рандом':'🔢 По порядку')+'</button></span><div class="chk-dots">'+dots+'</div></div><div class="chk-q">Вспомни и перечисли: '+esc(s.t)+'</div><div class="chk-hint">Пунктов в этом разделе: '+cnt+(s.pg?' · '+esc(s.pg):'')+'</div>'+(chkRev?'<div class="chk-ans">'+renderSection(s,cur.si)+'</div><div class="chk-btns"><button class="chk-b ok" data-rate="ok">Знаю</button><button class="chk-b mid" data-rate="mid">Частично</button><button class="chk-b no" data-rate="no">Не знаю</button></div>':'<div class="chk-btns"><button class="chk-b show" id="chkShow">Показать ответ</button></div>')+'</div>';
 }
 function renderMain(){
+  if(mineMode){renderMine();syncUndoBtn();syncRevBtn();return;}
   if(revMode){renderReview();syncUndoBtn();syncRevBtn();return;}
   if(chkMode){renderCheck();syncUndoBtn();syncRevBtn();return;}
   const t=TICKETS[ti];
@@ -710,7 +812,45 @@ function commitCell(el){
   renderMain();
 }
 
+$('minebtn').onclick=()=>{
+  if(!isAdmin)return;
+  mineMode=!mineMode;
+  if(mineMode){
+    if(editMode){editMode=false;document.body.classList.remove('editing');}
+    if(hlMode){hlMode=false;document.body.classList.remove('marking');}
+    if(chkMode){chkMode=false;document.body.classList.remove('checking');}
+    if(revMode){revMode=false;document.body.classList.remove('reviewing');}
+  if(mineMode){mineMode=false;document.body.classList.remove('mining');}
+  }
+  document.body.classList.toggle('mining',mineMode);
+  renderMain();
+};
+$('main').addEventListener('click',e=>{
+  if(!mineMode)return;
+  if(e.target.id==='mineExit'){mineMode=false;document.body.classList.remove('mining');renderMain();return;}
+  const mf=e.target.closest('[data-mf]');
+  if(mf){mineFilter=mf.dataset.mf;renderMain();return;}
+  const ob=e.target.closest('[data-mid]');
+  if(ob){mineSel={id:ob.dataset.mid};renderMain();return;}
+  if(e.target.id==='mineGoTbl'&&mineSel){
+    const b=collectMineBlocks().find(x=>x.id===mineSel.id);
+    if(b){ti=b.ti;qi=b.qi;mineMode=false;document.body.classList.remove('mining');renderBars();renderMain();window.scrollTo(0,0);}
+    return;
+  }
+  if(e.target.id==='mineGoChk'&&mineSel){
+    const b=collectMineBlocks().find(x=>x.id===mineSel.id);
+    if(b){
+      ti=b.ti;qi=b.qi;mineMode=false;document.body.classList.remove('mining');
+      chkMode=true;document.body.classList.add('checking');
+      const eff=getEffQ(ti,qi);
+      chkQ=[{s:eff.secs[b.si],si:b.si}];chkI=0;chkRev=false;
+      renderBars();renderMain();window.scrollTo(0,0);
+    }
+    return;
+  }
+});
 $('revbtn').onclick=()=>{
+  if(mineMode){mineMode=false;document.body.classList.remove('mining');}
   revMode=!revMode;
   if(revMode){
     if(editMode){editMode=false;document.body.classList.remove('editing');}
@@ -759,6 +899,7 @@ $('editbtn').onclick=()=>{
   if(editMode&&hlMode){hlMode=false;document.body.classList.remove('marking');}
   if(editMode&&chkMode){chkMode=false;document.body.classList.remove('checking');}
   if(editMode&&revMode){revMode=false;document.body.classList.remove('reviewing');}
+  if(editMode&&mineMode){mineMode=false;document.body.classList.remove('mining');}
   document.body.classList.toggle('editing',editMode);
   renderMain();
 };
@@ -768,6 +909,7 @@ $('mkbtn').onclick=()=>{
   if(hlMode&&editMode){editMode=false;document.body.classList.remove('editing');}
   if(hlMode&&chkMode){chkMode=false;document.body.classList.remove('checking');}
   if(hlMode&&revMode){revMode=false;document.body.classList.remove('reviewing');}
+  if(hlMode&&mineMode){mineMode=false;document.body.classList.remove('mining');}
   document.body.classList.toggle('marking',hlMode);
   renderMain();
 };
@@ -852,7 +994,7 @@ $('undobtn').onclick=()=>{
   try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(ex){}
   try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(ex){}
   if(typeof h.ti==='number' && typeof h.qi==='number'){ti=h.ti;qi=h.qi;}
-  seedSrsFromChk();renderBars();renderMain();
+  seedSrsFromChk();renderBars();renderMain();checkAdminMine();
 };
 
 $('main').onclick=e=>{
