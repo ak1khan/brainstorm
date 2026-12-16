@@ -169,12 +169,19 @@ body.tracking .trkbtn{background:var(--ac);color:#fff;border-color:var(--ac)}
 .sec-prog-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:5px}
 .sec-prog-bar{height:7px;background:var(--bd);border-radius:99px;overflow:hidden}
 .sec-prog-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),#16a34a);transition:width .25s}
+.ordbtn{font-size:12.5px;padding:0 9px;width:auto;cursor:pointer;white-space:nowrap}
+body.chrono .ordbtn{background:var(--ac);color:#fff;border-color:var(--ac)}
+.cnav{display:inline-flex;gap:6px;margin-left:8px}
+.cnav button{padding:2px 8px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;font-weight:600;cursor:pointer}
+.cnav button:hover{border-color:var(--ac);color:var(--ac)}
+.chip.locked{opacity:.48;border-style:dashed}
 </style>
 </head>
 <body>
 <header>
   <div class="top-row">
     <a class="back" href="./index.html" title="На главную">&lt;</a>
+    <button class="back ordbtn" id="ordbtn" title="Переключить: по билетам / по порядку разделов">🎫 Билеты</button>
     <button class="back tarr" id="tprev" title="Прокрутить билеты влево">‹</button>
     <div class="tbar" id="tbar"></div>
     <button class="back tarr" id="tnext" title="Прокрутить билеты вправо">›</button>
@@ -210,6 +217,9 @@ const HLKEY='mikra-bilety-hl-v1';
 const NKEY='mikra-exam-notes-v1';
 const CKEY='mikra-check-v1';
 const SKEY='mikra-srs-v1';
+const OKEY='mikra-ord-mode-v1';
+let ordMode=localStorage.getItem(OKEY)==='1';
+let cbi=0;
 const SRS_INT=[10*60e3, 24*3600e3, 3*24*3600e3, 7*24*3600e3, 14*24*3600e3, 21*24*3600e3];
 const SRS_LBL=['10 мин','1 дн','3 дн','7 дн','14 дн','21 дн'];
 let ti=0,qi=0,qf='',editMode=false,hlMode=false,hlColor='y',chkMode=false,revMode=false,chkQ=[],chkI=0,chkRev=false,chkShuf=true;
@@ -569,14 +579,42 @@ function renderSection(s,si){
 }
 
 function renderBars(){
-  $('tbar').innerHTML=TICKETS.map((t,i)=>'<button class="chip'+(i===ti?' on':'')+'" data-ti="'+i+'">'+esc(t.title)+'</button>').join('');
-  const qs=TICKETS[ti].questions;
-  let qb='';
-  qs.forEach((q,i)=>{
-    const hasEd=!!edits[qKey(ti,i)];
-    qb+='<button class="qchip'+(qi===i?' on':'')+'" data-qi="'+i+'">Вопрос '+(i+1)+(hasEd?' ✎':'')+'</button>';
-  });
-  $('qbar').innerHTML=qb;
+  const ob=$('ordbtn');
+  if(ob)ob.textContent=ordMode?'📚 По порядку':'🎫 Билеты';
+  document.body.classList.toggle('chrono',ordMode);
+  if(!ordMode){
+    $('tbar').innerHTML=TICKETS.map((t,i)=>'<button class="chip'+(i===ti?' on':'')+'" data-ti="'+i+'">'+esc(t.title)+'</button>').join('');
+    const qs=TICKETS[ti].questions;
+    let qb='';
+    qs.forEach((q,i)=>{
+      const hasEd=!!edits[qKey(ti,i)];
+      qb+='<button class="qchip'+(qi===i?' on':'')+'" data-qi="'+i+'">Вопрос '+(i+1)+(hasEd?' ✎':'')+'</button>';
+    });
+    $('qbar').innerHTML=qb;
+  }else{
+    const blks=getSecBlocks();
+    const maxUnl=maxUnlockedSecIdx(blks);
+    const curSec=getTrkSec(TICKETS[ti].questions[qi]);
+    let sIdx=blks.findIndex(b=>b.label===curSec);
+    if(sIdx<0 || sIdx>maxUnl){sIdx=maxUnl;ti=blks[sIdx].items[0].ti;qi=blks[sIdx].items[0].qi;}
+    cbi=sIdx;
+    $('tbar').innerHTML=blks.map((b,i)=>{
+      const locked=i>maxUnl;
+      const dn=b.items.filter(x=>isQDone(x.ti,x.qi)).length;
+      const doneAll=dn===b.items.length;
+      const shortLbl=b.label.length>26?(b.label.slice(0,25)+'…'):b.label;
+      return '<button class="chip'+(i===cbi?' on':'')+(locked?' locked':'')+'" data-cbi="'+i+'" title="'+esc(b.label)+' ('+dn+'/'+b.items.length+')">'+(locked?'🔒 ':(doneAll?'✔ ':''))+esc(shortLbl)+'</button>';
+    }).join('');
+    const blk=blks[cbi]||blks[0];
+    let qb='';
+    blk.items.forEach(item=>{
+      const hasEd=!!edits[qKey(item.ti,item.qi)];
+      const qdn=isQDone(item.ti,item.qi);
+      const on=(item.ti===ti&&item.qi===qi);
+      qb+='<button class="qchip'+(on?' on':'')+'" data-ci="'+item.ci+'" title="'+esc(item.short)+'">'+(qdn?'✔ ':'')+'№ '+item.pnum+(hasEd?' ✎':'')+'</button>';
+    });
+    $('qbar').innerHTML=qb;
+  }
 }
 
 const SUPA_URL='https://rzkxktgcxpqnswtaxgoi.supabase.co';
@@ -601,6 +639,38 @@ function getTrkSec(q){
   if(/вирус|бактериофаг|фагов|ивановск/.test(s))return '3. Общая вирусология и бактериофаги';
   if(/антибиотик|химиотерап|лекарственн|геном|плазмид|генетическ|биотехнологи/.test(s))return '2. Генетика, биотехнология и антибиотики';
   return '1. Общая микробиология и экология';
+}
+const CHRONO=(function(){
+  const seen=new Set(),arr=[];
+  TICKETS.forEach((t,tIdx)=>t.questions.forEach((q,qIdx)=>{
+    const clean=q.full.replace(/^№\s*\d+\.\s*/,'').trim();
+    if(seen.has(clean))return;seen.add(clean);
+    const sec=getTrkSec(q);
+    arr.push({sec,secNum:parseInt(sec)||99,ti:tIdx,qi:qIdx,short:q.title});
+  }));
+  arr.sort((a,b)=>a.secNum-b.secNum);
+  arr.forEach((x,i)=>{x.pnum=i+1;});
+  return arr;
+})();
+function findChronoIdx(tIdx,qIdx){
+  let ci=CHRONO.findIndex(x=>x.ti===tIdx&&x.qi===qIdx);
+  if(ci>=0)return ci;
+  const clean=TICKETS[tIdx].questions[qIdx].full.replace(/^№\s*\d+\.\s*/,'').trim();
+  return CHRONO.findIndex(x=>TICKETS[x.ti].questions[x.qi].full.replace(/^№\s*\d+\.\s*/,'').trim()===clean);
+}
+function getSecBlocks(){
+  const map={},order=[];
+  CHRONO.forEach((item,idx)=>{
+    if(!map[item.sec]){map[item.sec]={label:item.sec,items:[]};order.push(item.sec);}
+    map[item.sec].items.push({...item,ci:idx});
+  });
+  return order.map(k=>map[k]);
+}
+function isSecComplete(blk){return blk.items.every(x=>isQDone(x.ti,x.qi));}
+function maxUnlockedSecIdx(blks){
+  let m=0;
+  for(let i=0;i<blks.length-1;i++){if(isSecComplete(blks[i]))m=i+1;else break;}
+  return m;
 }
 function renderSecProgHtml(tIdx,qIdx){
   const sec=getTrkSec(TICKETS[tIdx].questions[qIdx]);
@@ -628,7 +698,7 @@ function toggleQDone(tIdx,qIdx){
   const k=EXAM_SUBJ+':'+qKey(tIdx,qIdx);
   trkDone[k]=!isQDone(tIdx,qIdx);
   try{localStorage.setItem(TDKEY,JSON.stringify(trkDone))}catch(e){}
-  renderMain();
+  renderBars();renderMain();
 }
 function renderTracker(){
   const seen=new Set(),secOrder=[],secStats={};
@@ -966,7 +1036,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard">'+renderSecProgHtml(ti,qi)+'<h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
+    html='<section class="qcard">'+renderSecProgHtml(ti,qi)+'<h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(ordMode?'<span class="cnav"><button id="cPrev">← Пред.</button><button id="cNext">След. →</button></span>':'')+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
@@ -1307,11 +1377,65 @@ $('tbar').addEventListener('wheel',e=>{
 $('tprev').onclick=()=>{$('tbar').scrollBy({left:-260,behavior:'smooth'})};
 $('tnext').onclick=()=>{$('tbar').scrollBy({left:260,behavior:'smooth'})};
 
+$('ordbtn').onclick=()=>{
+  ordMode=!ordMode;
+  try{localStorage.setItem(OKEY,ordMode?'1':'0')}catch(ex){}
+  if(ordMode){
+    const ci=findChronoIdx(ti,qi);
+    if(ci>=0){ti=CHRONO[ci].ti;qi=CHRONO[ci].qi;}
+    else{ti=CHRONO[0].ti;qi=CHRONO[0].qi;}
+  }
+  renderBars();renderMain();
+};
+$('main').addEventListener('click',e=>{
+  if(e.target.id==='cPrev'||e.target.id==='cNext'){
+    const ci=findChronoIdx(ti,qi);
+    const nextCi=e.target.id==='cPrev'?Math.max(0,ci-1):Math.min(CHRONO.length-1,ci+1);
+    const cand=CHRONO[nextCi];
+    const blks=getSecBlocks(),maxUnl=maxUnlockedSecIdx(blks);
+    const candSec=blks.findIndex(b=>b.label===cand.sec);
+    if(candSec>maxUnl){
+      const prev=blks[maxUnl],rem=prev.items.filter(x=>!isQDone(x.ti,x.qi)).length;
+      const old=document.querySelector('.mine-toast');if(old)old.remove();
+      const d=document.createElement('div');d.className='mine-toast';d.textContent='🔒 Заверши текущий раздел (осталось '+rem+' вопр.), чтобы открыть следующий';
+      document.body.appendChild(d);setTimeout(()=>d.remove(),2400);return;
+    }
+    ti=cand.ti;qi=cand.qi;
+    if(chkMode)startCheck(false);
+    renderBars();renderMain();window.scrollTo(0,0);
+  }
+});
 $('tbar').onclick=e=>{
+  const cb=e.target.closest('[data-cbi]');
+  if(cb){
+    const blks=getSecBlocks(),maxUnl=maxUnlockedSecIdx(blks),idx=+cb.dataset.cbi;
+    if(idx>maxUnl){
+      const prev=blks[maxUnl],rem=prev.items.filter(x=>!isQDone(x.ti,x.qi)).length;
+      const old=document.querySelector('.mine-toast');if(old)old.remove();
+      const d=document.createElement('div');d.className='mine-toast';d.textContent='🔒 Сначала заверши '+prev.label+' (осталось '+rem+' вопр.)';
+      document.body.appendChild(d);setTimeout(()=>d.remove(),2400);return;
+    }
+    cbi=idx;
+    const first=blks[cbi].items[0];
+    ti=first.ti;qi=first.qi;
+    if(revMode){revMode=false;document.body.classList.remove('reviewing');}
+    if(trkMode){trkMode=false;document.body.classList.remove('tracking');}
+    if(chkMode)startCheck(false);
+    renderBars();renderMain();window.scrollTo(0,0);return;
+  }
   const b=e.target.closest('[data-ti]');if(!b)return;
   ti=+b.dataset.ti;if(revMode){revMode=false;document.body.classList.remove('reviewing');}if(chkMode)startCheck(false);renderBars();renderMain();window.scrollTo(0,0);
 };
 $('qbar').onclick=e=>{
+  const cbtn=e.target.closest('[data-ci]');
+  if(cbtn){
+    const item=CHRONO[+cbtn.dataset.ci];
+    ti=item.ti;qi=item.qi;
+    if(revMode){revMode=false;document.body.classList.remove('reviewing');}
+    if(trkMode){trkMode=false;document.body.classList.remove('tracking');}
+    if(chkMode)startCheck(false);
+    renderBars();renderMain();window.scrollTo(0,0);return;
+  }
   const b=e.target.closest('[data-qi]');if(!b)return;
   qi=+b.dataset.qi;if(revMode){revMode=false;document.body.classList.remove('reviewing');}if(chkMode)startCheck(false);renderBars();renderMain();window.scrollTo(0,0);
 };
