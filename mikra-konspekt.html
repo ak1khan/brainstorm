@@ -163,7 +163,6 @@ body.leading .leadbtn{background:#eab308;color:#101216;border-color:#eab308}
     <button class="back ubtn" id="undobtn" title="Отменить последнее изменение" hidden>↶</button>
     <button class="back minebtn" id="minebtn" title="Шахта знаний (админ)" hidden>⛏</button>
     <button class="back rbtn" id="revbtn" title="Общее повторение пройденных вопросов">🔁<span id="revcnt"></span></button>
-    <button class="back cbtn" id="chkbtn" title="Проверка себя по подпунктам">🎯</button>
     <button class="back mbtn" id="mkbtn" title="Выделить маркером">🖍</button>
     <button class="back ebtn" id="editbtn" title="Редактировать таблицу">✎</button>
   </div>
@@ -994,7 +993,7 @@ $('revbtn').onclick=()=>{
   document.body.classList.toggle('reviewing',revMode);
   renderMain();
 };
-$('chkbtn').onclick=()=>{
+if($('chkbtn'))$('chkbtn').onclick=()=>{
   if(revMode){revMode=false;document.body.classList.remove('reviewing');}
   chkMode=!chkMode;
   if(chkMode){
