@@ -714,6 +714,7 @@ function renderTracker(){
   const left=total-done,pct=total?(done/total*100):0;
   const days=Math.max(0,Math.ceil((new Date('2027-01-21T09:00:00')-new Date())/(24*3600e3)));
   const pace=days>0?(left/days).toFixed(1):'—';
+  secOrder.sort((a,b)=>parseInt(a)-parseInt(b));
   const rows=secOrder.map(sec=>{
     const st=secStats[sec],p=st.tot?Math.round(st.done/st.tot*100):0;
     return '<tr data-trkti="'+st.ti+'" data-trkqi="'+st.qi+'" style="cursor:pointer"><td><b>'+esc(sec)+'</b></td><td>'+st.tot+'</td><td style="color:#16a34a;font-weight:700">'+st.done+'</td><td>'+(st.tot-st.done)+'</td><td><span class="trk-mb"><i style="width:'+p+'%"></i></span><b>'+p+'%</b></td></tr>';
