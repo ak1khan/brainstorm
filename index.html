@@ -197,10 +197,7 @@ async function loadExamLead() {
   examLeadBusy = true; examLeadErr = ""; render();
   try {
     await syncLocalExamProgressToCloud();
-    const { data, error } = await sb
-      .from("exam_progress")
-      .select("user_id,user_email,subject,studied_questions,studied_sections,mastered_sections,updated_at")
-      .order("studied_sections", { ascending: false });
+    const { data, error } = await sb.rpc("get_admin_exam_leaderboard");
     if (error) throw error;
     examLeadRows = data || [];
   } catch (e) {
