@@ -209,6 +209,12 @@ async function loadExamLead() {
   examLeadBusy = false; render();
 }
 function setExamLeadTab(t) { examLeadTab = t; render(); }
+function fmtLeadName(email) {
+  const e = (email || "").toLowerCase();
+  if (e.includes("ilitsme")) return "Omar";
+  if (e.includes("galimat")) return "Halimusik";
+  return email || "—";
+}
 function renderExamLeadBox() {
   if (!isAdmin) return "";
   let inner = "";
@@ -239,7 +245,7 @@ function renderExamLeadBox() {
           const dt = u.upd ? new Date(u.upd).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }) : "—";
           return `<tr style="border-bottom:1px solid var(--bd);${isMe?"font-weight:700":""}">
             <td style="padding:6px 4px">${med[i] || ("#" + (i + 1))}</td>
-            <td style="padding:6px 4px;word-break:break-all">${esc(u.email)}${isMe ? " (ты)" : ""}</td>
+            <td style="padding:6px 4px;word-break:break-all">${esc(fmtLeadName(u.email))}${isMe ? " (ты)" : ""}</td>
             <td style="padding:6px 4px;text-align:right">${u.q}</td>
             <td style="padding:6px 4px;text-align:right">${u.s}</td>
             <td style="padding:6px 4px;text-align:right">${u.m}</td>
