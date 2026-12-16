@@ -140,6 +140,9 @@ body.mining .minebtn{background:#0891b2;color:#fff;border-color:#0891b2}
 .ore-5{background:radial-gradient(circle at 30% 30%,#e879f9 0 24%,transparent 27%),radial-gradient(circle at 70% 68%,#f43f5e 0 24%,transparent 27%),#2e1a2b;box-shadow:0 0 8px rgba(192,132,252,.5)}
 .mine-pop{margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
 .mine-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#f9fafb;border:1px solid #38bdf8;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:700;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
+.qchk-bot{margin-top:14px;display:flex;justify-content:center}
+.qchk-bot button{width:100%;max-width:420px;padding:11px 16px;border-radius:10px;border:1px solid #16a34a;background:#16a34a;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+.qchk-bot button:hover{opacity:.92}
 </style>
 </head>
 <body>
@@ -772,7 +775,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'</section>';
+    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button></div></section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
@@ -826,6 +829,7 @@ $('minebtn').onclick=()=>{
   renderMain();
 };
 $('main').addEventListener('click',e=>{
+  if(e.target.id==='chkBottom'){chkMode=true;if(editMode){editMode=false;document.body.classList.remove('editing');}if(hlMode){hlMode=false;document.body.classList.remove('marking');}if(revMode){revMode=false;document.body.classList.remove('reviewing');}if(mineMode){mineMode=false;document.body.classList.remove('mining');}document.body.classList.add('checking');startCheck(false);renderMain();window.scrollTo(0,0);return;}
   if(!mineMode)return;
   if(e.target.id==='mineExit'){mineMode=false;document.body.classList.remove('mining');renderMain();return;}
   const mf=e.target.closest('[data-mf]');
