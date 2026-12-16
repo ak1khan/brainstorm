@@ -151,6 +151,20 @@ body.leading .leadbtn{background:#eab308;color:#101216;border-color:#eab308}
 .lead-tbl th,.lead-tbl td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:left}
 .lead-tbl th{font-size:11.5px;text-transform:uppercase;color:var(--mu);background:var(--sub)}
 .lead-me{background:var(--edbg)}
+.trkbtn{font-size:15px;min-width:34px;cursor:pointer;transition:.15s}
+body.tracking .trkbtn{background:var(--ac);color:#fff;border-color:var(--ac)}
+.trk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.trk-kpi{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.trk-l{font-size:11.5px;color:var(--mu);font-weight:600;margin-bottom:3px}
+.trk-v{font-size:22px;font-weight:800;color:var(--ink);line-height:1.1}
+.trk-s{font-size:11px;color:var(--mu);margin-top:3px}
+.trk-bar{height:9px;background:var(--bd);border-radius:99px;overflow:hidden;margin-bottom:14px}
+.trk-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),#16a34a);transition:width .25s}
+.trk-mb{height:7px;width:72px;background:var(--bd);border-radius:99px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}
+.trk-mb i{display:block;height:100%;background:#16a34a}
+.qchk-bot{gap:8px;flex-wrap:wrap}
+.qdone-btn{padding:11px 14px;border-radius:10px;border:1.5px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.qdone-btn.on{background:#16a34a;color:#fff;border-color:#16a34a}
 </style>
 </head>
 <body>
@@ -162,6 +176,7 @@ body.leading .leadbtn{background:#eab308;color:#101216;border-color:#eab308}
     <button class="back tarr" id="tnext" title="Прокрутить билеты вправо">›</button>
     <button class="back ubtn" id="undobtn" title="Отменить последнее изменение" hidden>↶</button>
     <button class="back minebtn" id="minebtn" title="Шахта знаний (админ)" hidden>⛏</button>
+    <button class="back trkbtn" id="trkbtn" title="Дашборд прогресса">📊</button>
     <button class="back rbtn" id="revbtn" title="Общее повторение пройденных вопросов">🔁<span id="revcnt"></span></button>
     <button class="back mbtn" id="mkbtn" title="Выделить маркером">🖍</button>
     <button class="back ebtn" id="editbtn" title="Редактировать таблицу">✎</button>
@@ -567,6 +582,60 @@ const ORE_ICO=['🪨','⬛','⬜','🟨','💎','🔥'];
 const EXAM_SUBJ='mikra';
 let sbClient=null,sbUser=null,isAdmin=false,mineMode=false,mineFilter='all',mineSel=null;
 let leadMode=false,leadTab='all',leadRows=[],leadLoading=false,leadErr='';
+const TDKEY='exam-tracker-done-v1';
+let trkMode=false,trkDone={};
+try{trkDone=JSON.parse(localStorage.getItem(TDKEY)||'{}')}catch(e){trkDone={}}
+function getTrkSec(q){
+  const s=(q.full||'').toLowerCase();
+  if(q.num===3){
+    if(/вирус|грипп|онкоген|полиомиел|энтеровирус|гепатит|коксаки|кори|арбовирус|энцефалит|орви|герпес|бешенств|вич|спид/.test(s))return 'Частная вирусология';
+    return 'Частная бактериология и микология';
+  }
+  if(/вакцин|анатоксин|сыворотк|иммуноглобулин|моноклональн|диагностические препарат/.test(s))return 'Вакцины, сыворотки и ИБП';
+  if(/реакция|иммунофермент|радиоиммун|серологич|кумбса|экспресс|диагностик|маркирован|методы лабораторной/.test(s))return 'Серологические реакции и диагностика';
+  if(/иммун|комплемент|интерферон|мечников|фагоцит|лимфоцит|антител|антиген|гиперчувствительн|анафилакт|толерантн/.test(s))return 'Общая и клиническая иммунология';
+  if(/вирус|бактериофаг|фагов|ивановск/.test(s))return 'Общая вирусология и бактериофаги';
+  if(/антибиотик|химиотерап|лекарственн|геном|плазмид|генетическ|биотехнологи/.test(s))return 'Генетика, биотехнология и антибиотики';
+  return 'Общая микробиология и экология';
+}
+function isQDone(tIdx,qIdx){
+  const qk=qKey(tIdx,qIdx),k=EXAM_SUBJ+':'+qk;
+  if(trkDone[k]===true)return true;
+  if(trkDone[k]===false)return false;
+  const eff=getEffQ(tIdx,qIdx);
+  const activeSecs=eff.secs.filter(s=>!s.deleted).length;
+  if(!activeSecs)return false;
+  let ok=0;
+  Object.keys(srs).forEach(id=>{if(id.startsWith(qk+'|')&&(srs[id].lvl||0)>=1)ok++;});
+  return ok>=activeSecs;
+}
+function toggleQDone(tIdx,qIdx){
+  const k=EXAM_SUBJ+':'+qKey(tIdx,qIdx);
+  trkDone[k]=!isQDone(tIdx,qIdx);
+  try{localStorage.setItem(TDKEY,JSON.stringify(trkDone))}catch(e){}
+  renderMain();
+}
+function renderTracker(){
+  const seen=new Set(),secOrder=[],secStats={};
+  let total=0,done=0;
+  TICKETS.forEach((t,tIdx)=>t.questions.forEach((q,qIdx)=>{
+    const key=q.full.replace(/^№\s*\d+\.\s*/,'').trim();
+    if(seen.has(key))return;
+    seen.add(key);
+    const sec=getTrkSec(q);
+    if(!secStats[sec]){secStats[sec]={tot:0,done:0,ti:tIdx,qi:qIdx};secOrder.push(sec);}
+    secStats[sec].tot++;total++;
+    if(isQDone(tIdx,qIdx)){secStats[sec].done++;done++;}
+  }));
+  const left=total-done,pct=total?(done/total*100):0;
+  const days=Math.max(0,Math.ceil((new Date('2027-01-14T09:00:00')-new Date())/(24*3600e3)));
+  const pace=days>0?(left/days).toFixed(1):'—';
+  const rows=secOrder.map(sec=>{
+    const st=secStats[sec],p=st.tot?Math.round(st.done/st.tot*100):0;
+    return '<tr data-trkti="'+st.ti+'" data-trkqi="'+st.qi+'" style="cursor:pointer"><td><b>'+esc(sec)+'</b></td><td>'+st.tot+'</td><td style="color:#16a34a;font-weight:700">'+st.done+'</td><td>'+(st.tot-st.done)+'</td><td><span class="trk-mb"><i style="width:'+p+'%"></i></span><b>'+p+'%</b></td></tr>';
+  }).join('');
+  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">📊 Дашборд подготовки · Экзамен 14 января</div><button class="chk-b" style="flex:none;padding:6px 12px" id="trkExit">К таблицам</button></div><div class="trk-kpis"><div class="trk-kpi"><div class="trk-l">Всего вопросов</div><div class="trk-v">'+total+'</div></div><div class="trk-kpi"><div class="trk-l">Выучено</div><div class="trk-v" style="color:#16a34a">'+done+'</div><div class="trk-s">авто (🎯) + ручные ✔</div></div><div class="trk-kpi"><div class="trk-l">Осталось</div><div class="trk-v">'+left+'</div></div><div class="trk-kpi"><div class="trk-l">Прогресс</div><div class="trk-v" style="color:var(--ac)">'+pct.toFixed(1)+'%</div></div><div class="trk-kpi"><div class="trk-l">До экзамена</div><div class="trk-v">'+(days?days+' дн':'сегодня')+'</div><div class="trk-s">темп: <b>'+pace+' вопр./день</b></div></div></div><div class="trk-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div><div class="tblw"><table class="lead-tbl"><thead><tr><th>Раздел</th><th>Всего</th><th>Выучено</th><th>Осталось</th><th>Прогресс</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
 function computeSrsStats(map){
   const vals=Object.values(map||{});
   const studied_sections=vals.length;
@@ -853,6 +922,7 @@ function renderCheck(){
   $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Подпункт '+(chkI+1)+' из '+chkQ.length+' · '+esc(t.title)+' <button id="chkShufBtn" style="margin-left:6px;padding:2px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;cursor:pointer">'+(chkShuf?'🔀 Рандом':'🔢 По порядку')+'</button></span><div class="chk-dots">'+dots+'</div></div><div class="chk-q">Вспомни и перечисли: '+esc(s.t)+'</div><div class="chk-hint">Пунктов в этом разделе: '+cnt+(s.pg?' · '+esc(s.pg):'')+'</div>'+(chkRev?'<div class="chk-ans">'+renderSection(s,cur.si)+'</div><div class="chk-btns"><button class="chk-b ok" data-rate="ok">Знаю</button><button class="chk-b mid" data-rate="mid">Частично</button><button class="chk-b no" data-rate="no">Не знаю</button></div>':'<div class="chk-btns"><button class="chk-b show" id="chkShow">Показать ответ</button></div>')+'</div>';
 }
 function renderMain(){
+  if(trkMode){renderTracker();syncUndoBtn();syncRevBtn();return;}
   if(leadMode){renderLead();syncUndoBtn();syncRevBtn();return;}
   if(mineMode){renderMine();syncUndoBtn();syncRevBtn();return;}
   if(revMode){renderReview();syncUndoBtn();syncRevBtn();return;}
@@ -880,7 +950,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button></div></section>';
+    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
@@ -930,6 +1000,8 @@ if($('leadbtn'))$('leadbtn').onclick=()=>{
     if(revMode){revMode=false;document.body.classList.remove('reviewing');}
     if(mineMode){mineMode=false;document.body.classList.remove('mining');}
   if(leadMode){leadMode=false;document.body.classList.remove('leading');}
+  if(trkMode){trkMode=false;document.body.classList.remove('tracking');}
+  if(trkMode){trkMode=false;document.body.classList.remove('tracking');}
     loadLeaderboard();
   }
   document.body.classList.toggle('leading',leadMode);
@@ -981,7 +1053,28 @@ $('main').addEventListener('click',e=>{
     return;
   }
 });
+$('trkbtn').onclick=()=>{
+  trkMode=!trkMode;
+  if(trkMode){
+    if(editMode){editMode=false;document.body.classList.remove('editing');}
+    if(hlMode){hlMode=false;document.body.classList.remove('marking');}
+    if(chkMode){chkMode=false;document.body.classList.remove('checking');}
+    if(revMode){revMode=false;document.body.classList.remove('reviewing');}
+    if(mineMode){mineMode=false;document.body.classList.remove('mining');}
+    if(leadMode){leadMode=false;document.body.classList.remove('leading');}
+  }
+  document.body.classList.toggle('tracking',trkMode);
+  renderMain();
+};
+$('main').addEventListener('click',e=>{
+  if(e.target.id==='qDoneBtn'){toggleQDone(ti,qi);return;}
+  if(!trkMode)return;
+  if(e.target.id==='trkExit'){trkMode=false;document.body.classList.remove('tracking');renderMain();return;}
+  const r=e.target.closest('[data-trkti]');
+  if(r){ti=+r.dataset.trkti;qi=+r.dataset.trkqi;trkMode=false;document.body.classList.remove('tracking');renderBars();renderMain();window.scrollTo(0,0);}
+});
 $('revbtn').onclick=()=>{
+  if(trkMode){trkMode=false;document.body.classList.remove('tracking');}
   if(mineMode){mineMode=false;document.body.classList.remove('mining');}
   revMode=!revMode;
   if(revMode){
@@ -1033,6 +1126,7 @@ $('editbtn').onclick=()=>{
   if(editMode&&revMode){revMode=false;document.body.classList.remove('reviewing');}
   if(editMode&&mineMode){mineMode=false;document.body.classList.remove('mining');}
   if(editMode&&leadMode){leadMode=false;document.body.classList.remove('leading');}
+  if(editMode&&trkMode){trkMode=false;document.body.classList.remove('tracking');}
   document.body.classList.toggle('editing',editMode);
   renderMain();
 };
@@ -1044,6 +1138,7 @@ $('mkbtn').onclick=()=>{
   if(hlMode&&revMode){revMode=false;document.body.classList.remove('reviewing');}
   if(hlMode&&mineMode){mineMode=false;document.body.classList.remove('mining');}
   if(hlMode&&leadMode){leadMode=false;document.body.classList.remove('leading');}
+  if(hlMode&&trkMode){trkMode=false;document.body.classList.remove('tracking');}
   document.body.classList.toggle('marking',hlMode);
   renderMain();
 };
