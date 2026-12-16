@@ -210,6 +210,7 @@ function fmtLeadName(email) {
   const e = (email || "").toLowerCase();
   if (e.includes("ilitsme")) return "Omar";
   if (e.includes("galimat")) return "Halimusik";
+  if (e.includes("osmaev")) return "Adam";
   return email || "—";
 }
 function renderExamLeadBox() {
@@ -225,6 +226,8 @@ function renderExamLeadBox() {
     else {
       const agg = {};
       examLeadRows.forEach(r => {
+        const em = (r.user_email || "").toLowerCase();
+        if (em === "oakihanov@gmail.com" || em === "ioakihanov@gmail.com") return;
         if (examLeadTab !== "all" && r.subject !== examLeadTab) return;
         const k = r.user_id;
         if (!agg[k]) agg[k] = { id: r.user_id, email: r.user_email || r.user_id.slice(0, 8), q: 0, s: 0, m: 0, upd: r.updated_at };
