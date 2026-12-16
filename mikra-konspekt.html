@@ -1156,12 +1156,14 @@ function renderMain(){
   syncUndoBtn();
 }
 
+function activeTQ(){return (revMode && chkQ[chkI])?[chkQ[chkI].ti,chkQ[chkI].qi]:[ti,qi];}
 function commitCell(el){
   const kind=el.dataset.kind;if(!kind)return;
   const val=el.innerText.replace(/\r?\n/g,' ').trim();
-  const eff=getEffQ(ti,qi);
+  const [aTi,aQi]=activeTQ();
+  const eff=getEffQ(aTi,aQi);
   const si=+el.dataset.si,ii=+el.dataset.ii,sbi=+el.dataset.sbi;
-  if(kind==='qfull'){eff.full=val||TICKETS[ti].questions[qi].full;}
+  if(kind==='qfull'){eff.full=val||TICKETS[aTi].questions[aQi].full;}
   else if(kind==='sect'){eff.secs[si].t=val||'Раздел';}
   else if(kind==='secpg'){eff.secs[si].pg=val;}
   else if(kind==='itk'||kind==='itv'){
@@ -1185,7 +1187,7 @@ function commitCell(el){
   }else if(kind==='subpg'){
     eff.secs[si].items[ii].sub[sbi].pg=val;
   }
-  saveQ(ti,qi,eff);
+  saveQ(aTi,aQi,eff);
   renderBars();
   renderMain();
 }
@@ -1323,8 +1325,7 @@ $('main').addEventListener('click',e=>{
 $('editbtn').onclick=()=>{
   editMode=!editMode;
   if(editMode&&hlMode){hlMode=false;document.body.classList.remove('marking');}
-  if(editMode&&chkMode){chkMode=false;document.body.classList.remove('checking');}
-  if(editMode&&revMode){revMode=false;document.body.classList.remove('reviewing');}
+
   if(editMode&&mineMode){mineMode=false;document.body.classList.remove('mining');}
   if(editMode&&leadMode){leadMode=false;document.body.classList.remove('leading');}
   if(editMode&&trkMode){trkMode=false;document.body.classList.remove('tracking');}
@@ -1456,10 +1457,10 @@ $('main').onclick=e=>{
   }
   const addR=e.target.closest('[data-addrow]');
   if(addR){
-    const si=+addR.dataset.addrow;
-    const eff=getEffQ(ti,qi);
+    const [aTi,aQi]=activeTQ(),si=+addR.dataset.addrow;
+    const eff=getEffQ(aTi,aQi);
     eff.secs[si].items.push({txt:'Новое понятие — Описание',k:'Новое понятие',v:'Описание',origK:'',origV:'',pg:'',edited:true,added:true,deleted:false,sub:[]});
-    saveQ(ti,qi,eff);renderBars();renderMain();return;
+    saveQ(aTi,aQi,eff);renderBars();renderMain();return;
   }
   if(e.target.id==='addsec'){
     const eff=getEffQ(ti,qi);
@@ -1468,11 +1469,11 @@ $('main').onclick=e=>{
   }
   const del=e.target.closest('[data-del]');
   if(del){
-    const eff=getEffQ(ti,qi),si=+del.dataset.si,ii=+del.dataset.ii,sbi=+del.dataset.sbi;
+    const [aTi,aQi]=activeTQ(),eff=getEffQ(aTi,aQi),si=+del.dataset.si,ii=+del.dataset.ii,sbi=+del.dataset.sbi;
     if(del.dataset.del==='sec')eff.secs[si].deleted=true;
     else if(del.dataset.del==='item')eff.secs[si].items[ii].deleted=true;
     else if(del.dataset.del==='sub')eff.secs[si].items[ii].sub[sbi].deleted=true;
-    saveQ(ti,qi,eff);renderBars();renderMain();
+    saveQ(aTi,aQi,eff);renderBars();renderMain();
   }
 };
 
