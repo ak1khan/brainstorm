@@ -149,7 +149,6 @@ let examLeadRows = [];
 let examLeadBusy = false;
 let examLeadErr = "";
 async function toggleExamLead() {
-  if (!isAdmin) return;
   showExamLead = !showExamLead;
   if (showExamLead) await loadExamLead();
   else render();
@@ -193,11 +192,11 @@ async function syncLocalExamProgressToCloud() {
   }
 }
 async function loadExamLead() {
-  if (!sb || !isAdmin) return;
+  if (!sb) return;
   examLeadBusy = true; examLeadErr = ""; render();
   try {
     await syncLocalExamProgressToCloud();
-    const { data, error } = await sb.rpc("get_admin_exam_leaderboard");
+    const { data, error } = await sb.rpc("get_exam_leaderboard");
     if (error) throw error;
     examLeadRows = data || [];
   } catch (e) {
@@ -214,7 +213,7 @@ function fmtLeadName(email) {
   return email || "—";
 }
 function renderExamLeadBox() {
-  if (!isAdmin) return "";
+  if (!sb) return "";
   let inner = "";
   if (showExamLead) {
     const tabs = [["all","Все"],["patan","Патан"],["mikra","Микра"]].map(([k, lbl]) =>
@@ -272,7 +271,7 @@ function renderExamLeadBox() {
     </div>`;
   }
   return `<button class="s" style="margin-top:12px;border-color:var(--ac);color:var(--ac);font-weight:600" onclick="toggleExamLead()">
-    🏆 Рейтинг по экзаменам (админ) ${showExamLead ? "▲" : "▼"}
+    🏆 Рейтинг по экзаменам ${showExamLead ? "▲" : "▼"}
   </button>${inner}`;
 }
 let showAuthForm = false;
