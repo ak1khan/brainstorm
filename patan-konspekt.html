@@ -696,6 +696,7 @@ function toggleQDone(tIdx,qIdx){
   const k=EXAM_SUBJ+':'+qKey(tIdx,qIdx);
   trkDone[k]=!isQDone(tIdx,qIdx);
   try{localStorage.setItem(TDKEY,JSON.stringify(trkDone))}catch(e){}
+  pushExamCloud();
   renderBars();renderMain();
 }
 function renderTracker(){
@@ -720,11 +721,22 @@ function renderTracker(){
   $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">📊 Дашборд подготовки · Экзамен 21 января</div><button class="chk-b" style="flex:none;padding:6px 12px" id="trkExit">К таблицам</button></div><div class="trk-kpis"><div class="trk-kpi"><div class="trk-l">Всего вопросов</div><div class="trk-v">'+total+'</div></div><div class="trk-kpi"><div class="trk-l">Выучено</div><div class="trk-v" style="color:#16a34a">'+done+'</div><div class="trk-s">авто (🎯) + ручные ✔</div></div><div class="trk-kpi"><div class="trk-l">Осталось</div><div class="trk-v">'+left+'</div></div><div class="trk-kpi"><div class="trk-l">Прогресс</div><div class="trk-v" style="color:var(--ac)">'+pct.toFixed(1)+'%</div></div><div class="trk-kpi"><div class="trk-l">До экзамена</div><div class="trk-v">'+(days?days+' дн':'сегодня')+'</div><div class="trk-s">темп: <b>'+pace+' вопр./день</b></div></div></div><div class="trk-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div><div class="tblw"><table class="lead-tbl"><thead><tr><th>Раздел</th><th>Всего</th><th>Выучено</th><th>Осталось</th><th>Прогресс</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
 function computeSrsStats(map){
-  const vals=Object.values(map||{});
-  const studied_sections=vals.length;
-  const studied_questions=new Set(vals.map(x=>x.ti+'_'+x.qi)).size;
-  const mastered_sections=vals.filter(x=>(x.lvl||0)>=1).length;
-  return {studied_sections,studied_questions,mastered_sections};
+  const vals=Object.values(map||{}).filter(x=>x&&typeof x.ti==='number');
+  const qSet=new Set(vals.map(x=>x.ti+'_'+x.qi));
+  let studied_sections=vals.length;
+  let mastered_sections=vals.filter(x=>(x.lvl||0)>=1).length;
+  TICKETS.forEach((t,tIdx)=>t.questions.forEach((q,qIdx)=>{
+    const k=EXAM_SUBJ+':'+qKey(tIdx,qIdx);
+    if(trkDone[k]===true){
+      if(!qSet.has(tIdx+'_'+qIdx)){
+        qSet.add(tIdx+'_'+qIdx);
+        const sc=getEffQ(tIdx,qIdx).secs.filter(s=>!s.deleted).length;
+        studied_sections+=sc;
+        mastered_sections+=sc;
+      }
+    }
+  }));
+  return {studied_sections,studied_questions:qSet.size,mastered_sections};
 }
 async function pushExamCloud(){
   if(!sbClient||!sbUser)return;
@@ -760,7 +772,8 @@ async function pullExamCloud(){
       syncRevBtn();
       if(mineMode||revMode)renderMain();
     }
-    if(localNewer && Object.keys(srs).length)await pushExamCloud();
+    const stNow=computeSrsStats(srs);
+    if((localNewer && Object.keys(srs).length) || (stNow.studied_questions>0 && !data))await pushExamCloud();
   }catch(e){}
 }
 async function loadLeaderboard(){
