@@ -647,10 +647,32 @@ const EXAM_SUBJ='mikra';
 let sbClient=null,sbUser=null,isAdmin=false,mineMode=false,mineFilter='all',mineSel=null;
 let leadMode=false,leadTab='all',leadRows=[],leadLoading=false,leadErr='';
 const TMRKEY='mikra-timer-v1';
-let tmr={sec:0,runSince:0};
-try{const x=JSON.parse(localStorage.getItem(TMRKEY)||'{}');if(typeof x.sec==='number')tmr.sec=x.sec;if(typeof x.runSince==='number')tmr.runSince=x.runSince;}catch(e){}
+let tmr={sec:0,runSince:0,runQ:'',q:{}};
+try{
+  const x=JSON.parse(localStorage.getItem(TMRKEY)||'{}');
+  if(typeof x.sec==='number')tmr.sec=x.sec;
+  if(typeof x.runSince==='number')tmr.runSince=x.runSince;
+  if(typeof x.runQ==='string')tmr.runQ=x.runQ;
+  if(x.q && typeof x.q==='object')tmr.q=x.q;
+}catch(e){}
+function flushTimer(){
+  if(!tmr.runSince)return;
+  const dt=Math.max(0,(Date.now()-tmr.runSince)/1000);
+  const k=tmr.runQ||qKey(ti,qi);
+  tmr.q[k]=(tmr.q[k]||0)+dt;
+  tmr.sec+=dt;
+  tmr.runSince=Date.now();
+  tmr.runQ=qKey(ti,qi);
+  saveTmr();
+}
 function getStudySec(){
   return Math.floor(tmr.sec + (tmr.runSince?Math.max(0,(Date.now()-tmr.runSince)/1000):0));
+}
+function getQSec(tIdx,qIdx){
+  const k=qKey(tIdx,qIdx);
+  const base=tmr.q[k]||0;
+  const add=(tmr.runSince && (tmr.runQ||qKey(ti,qi))===k)?Math.max(0,(Date.now()-tmr.runSince)/1000):0;
+  return Math.floor(base+add);
 }
 function saveTmr(){try{localStorage.setItem(TMRKEY,JSON.stringify(tmr))}catch(e){}}
 function fmtTimerBtn(sec){
@@ -664,15 +686,23 @@ function fmtStudyLong(sec){
   return h?(h+' ч '+m+' мин'):(m+' мин');
 }
 function syncTmrUi(){
-  const b=$('tmrbtn');if(!b)return;
-  b.textContent=(tmr.runSince?'⏸ ':'⏱ ')+fmtTimerBtn(getStudySec());
-  b.classList.toggle('on',!!tmr.runSince);
+  const curK=qKey(ti,qi);
+  if(tmr.runSince && tmr.runQ && tmr.runQ!==curK){flushTimer();}
+  const b=$('tmrbtn');
+  const qSec=getQSec(ti,qi);
+  if(b){
+    b.textContent=(tmr.runSince?'⏸ ':'⏱ ')+fmtTimerBtn(qSec);
+    b.classList.toggle('on',!!tmr.runSince);
+    b.title='Этот вопрос: '+fmtTimerBtn(qSec)+' · Всего по предмету: '+fmtStudyLong(getStudySec());
+  }
+  const qb=$('qtmrBadge');
+  if(qb)qb.textContent='⏱ '+fmtTimerBtn(qSec);
 }
 function toggleTimer(){
   if(tmr.runSince){
-    tmr.sec=getStudySec();tmr.runSince=0;saveTmr();syncTmrUi();pushExamCloud();
+    flushTimer();tmr.runSince=0;saveTmr();syncTmrUi();pushExamCloud();
   }else{
-    tmr.runSince=Date.now();saveTmr();syncTmrUi();
+    tmr.runQ=qKey(ti,qi);tmr.runSince=Date.now();saveTmr();syncTmrUi();
   }
 }
 setInterval(()=>{
@@ -680,7 +710,7 @@ setInterval(()=>{
   syncTmrUi();
   if(getStudySec()%30===0)pushExamCloud();
 },1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&tmr.runSince){tmr.sec=getStudySec();tmr.runSince=Date.now();saveTmr();pushExamCloud();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&tmr.runSince){flushTimer();pushExamCloud();}});
 const TDKEY='exam-tracker-done-v1';
 let trkMode=false,trkDone={};
 try{trkDone=JSON.parse(localStorage.getItem(TDKEY)||'{}')}catch(e){trkDone={}}
@@ -1111,7 +1141,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard">'+renderSecProgHtml(ti,qi)+'<h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(ordMode?'<span class="cnav"><button id="cPrev">← Пред.</button><button id="cNext">След. →</button></span>':'')+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
+    html='<section class="qcard">'+renderSecProgHtml(ti,qi)+'<h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+' <span id="qtmrBadge" style="margin-left:8px;padding:1px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--sub);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">⏱ '+fmtTimerBtn(getQSec(ti,qi))+'</span>'+(ordMode?'<span class="cnav"><button id="cPrev">← Пред.</button><button id="cNext">След. →</button></span>':'')+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
