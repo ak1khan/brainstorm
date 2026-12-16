@@ -154,10 +154,49 @@ async function toggleExamLead() {
   if (showExamLead) await loadExamLead();
   else render();
 }
+async function syncLocalExamProgressToCloud() {
+  if (!sb || !user) return;
+  let doneMap = {};
+  try { doneMap = JSON.parse(localStorage.getItem("exam-tracker-done-v1") || "{}"); } catch (e) {}
+  for (const [subj, srsKey] of [["patan", "patan-srs-v1"], ["mikra", "mikra-srs-v1"]]) {
+    let srsObj = {};
+    try { srsObj = JSON.parse(localStorage.getItem(srsKey) || "{}"); } catch (e) {}
+    const vals = Object.values(srsObj).filter(x => x && typeof x.ti === "number");
+    const qSet = new Set(vals.map(x => "t" + (x.ti + 1) + "_q" + x.qi));
+    let studied_sections = vals.length;
+    let mastered_sections = vals.filter(x => (x.lvl || 0) >= 1).length;
+    const pref = subj + ":";
+    Object.keys(doneMap).forEach(k => {
+      if (k.startsWith(pref) && doneMap[k] === true) {
+        const qk = k.slice(pref.length);
+        if (!qSet.has(qk)) {
+          qSet.add(qk);
+          studied_sections += 1;
+          mastered_sections += 1;
+        }
+      }
+    });
+    if (qSet.size > 0 || studied_sections > 0) {
+      try {
+        await sb.from("exam_progress").upsert({
+          user_id: user.id,
+          subject: subj,
+          user_email: user.email || "",
+          srs: srsObj,
+          studied_sections,
+          studied_questions: qSet.size,
+          mastered_sections,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id,subject" });
+      } catch (e) {}
+    }
+  }
+}
 async function loadExamLead() {
   if (!sb || !isAdmin) return;
   examLeadBusy = true; examLeadErr = ""; render();
   try {
+    await syncLocalExamProgressToCloud();
     const { data, error } = await sb
       .from("exam_progress")
       .select("user_id,user_email,subject,studied_questions,studied_sections,mastered_sections,updated_at")
@@ -356,6 +395,7 @@ async function pushCloud() {
 
 async function pullCloud() {
   if (!sb || !user) return;
+  syncLocalExamProgressToCloud();
   syncStatus = "saving";
   updateSyncBadge();
   try {
