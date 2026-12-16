@@ -114,6 +114,11 @@ body.checking .cbtn{background:#16a34a;color:#fff;border-color:#16a34a}
 body.reviewing .rbtn{background:#2563eb;color:#fff;border-color:#2563eb}
 .chk-meta{font-size:12px;color:var(--ac);font-weight:700;margin-bottom:4px}
 .chk-b small{display:block;font-size:11px;font-weight:500;opacity:.88;margin-top:2px}
+.ordbtn{font-size:12.5px;padding:0 9px;width:auto;cursor:pointer;white-space:nowrap}
+body.chrono .ordbtn{background:var(--ac);color:#fff;border-color:var(--ac)}
+.cnav{display:inline-flex;gap:6px;margin-left:8px}
+.cnav button{padding:2px 8px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;font-weight:600;cursor:pointer}
+.cnav button:hover{border-color:var(--ac);color:var(--ac)}
 </style>
 </head>
 <body>
@@ -121,6 +126,7 @@ body.reviewing .rbtn{background:#2563eb;color:#fff;border-color:#2563eb}
   <div class="top-row">
     <a class="back" href="./index.html" title="На главную">&lt;</a>
     <a class="back" href="./patan-bilety.html" title="Открыть в виде схемы" style="font-size:13px;padding:0 9px;width:auto">🗺 Схема</a>
+    <button class="back ordbtn" id="ordbtn" title="Переключить: по билетам / по порядку учебника (1–120)">🎫 Билеты</button>
     <button class="back tarr" id="tprev" title="Прокрутить билеты влево">‹</button>
     <div class="tbar" id="tbar"></div>
     <button class="back tarr" id="tnext" title="Прокрутить билеты вправо">›</button>
@@ -155,6 +161,17 @@ const HLKEY='patan-bilety-hl-v1';
 const NKEY='patan-exam-notes-v1';
 const CKEY='patan-check-v1';
 const SKEY='patan-srs-v1';
+const OKEY='patan-ord-mode-v1';
+const CHRONO=[];
+TICKETS.forEach((t,tIdx)=>t.questions.forEach((q,qIdx)=>CHRONO.push({pnum:q.pnum||0,ti:tIdx,qi:qIdx,short:q.short||q.title})));
+CHRONO.sort((a,b)=>a.pnum-b.pnum);
+const CBLOCKS=[];
+for(let i=0;i<CHRONO.length;i+=10){
+  const st=i+1,en=Math.min(i+10,CHRONO.length);
+  CBLOCKS.push({label:(st<=40?'Общая ':'Частная ')+st+'–'+en,start:i,end:en});
+}
+let ordMode=localStorage.getItem(OKEY)==='1';
+let cbi=0;
 const SRS_INT=[10*60e3, 24*3600e3, 3*24*3600e3, 7*24*3600e3, 14*24*3600e3, 21*24*3600e3];
 const SRS_LBL=['10 мин','1 дн','3 дн','7 дн','14 дн','21 дн'];
 let ti=0,qi=0,qf='',editMode=false,hlMode=false,hlColor='y',chkMode=false,revMode=false,chkQ=[],chkI=0,chkRev=false,chkShuf=true;
@@ -514,15 +531,34 @@ function renderSection(s,si){
   }
 }
 
+function findChronoIdx(tIdx,qIdx){return CHRONO.findIndex(x=>x.ti===tIdx&&x.qi===qIdx)}
 function renderBars(){
-  $('tbar').innerHTML=TICKETS.map((t,i)=>'<button class="chip'+(i===ti?' on':'')+'" data-ti="'+i+'">'+esc(t.title)+'</button>').join('');
-  const qs=TICKETS[ti].questions;
-  let qb='';
-  qs.forEach((q,i)=>{
-    const hasEd=!!edits[qKey(ti,i)];
-    qb+='<button class="qchip'+(qi===i?' on':'')+'" data-qi="'+i+'">Вопрос '+(i+1)+(hasEd?' ✎':'')+'</button>';
-  });
-  $('qbar').innerHTML=qb;
+  const ob=$('ordbtn');
+  if(ob)ob.textContent=ordMode?'📚 По порядку':'🎫 Билеты';
+  document.body.classList.toggle('chrono',ordMode);
+  if(!ordMode){
+    $('tbar').innerHTML=TICKETS.map((t,i)=>'<button class="chip'+(i===ti?' on':'')+'" data-ti="'+i+'">'+esc(t.title)+'</button>').join('');
+    const qs=TICKETS[ti].questions;
+    let qb='';
+    qs.forEach((q,i)=>{
+      const hasEd=!!edits[qKey(ti,i)];
+      qb+='<button class="qchip'+(qi===i?' on':'')+'" data-qi="'+i+'">Вопрос '+(i+1)+(hasEd?' ✎':'')+'</button>';
+    });
+    $('qbar').innerHTML=qb;
+  }else{
+    const ci=findChronoIdx(ti,qi);
+    if(ci>=0)cbi=Math.floor(ci/10);
+    $('tbar').innerHTML=CBLOCKS.map((b,i)=>'<button class="chip'+(i===cbi?' on':'')+'" data-cbi="'+i+'">'+esc(b.label)+'</button>').join('');
+    const blk=CBLOCKS[cbi]||CBLOCKS[0];
+    let qb='';
+    for(let idx=blk.start;idx<blk.end;idx++){
+      const item=CHRONO[idx];
+      const hasEd=!!edits[qKey(item.ti,item.qi)];
+      const on=(item.ti===ti&&item.qi===qi);
+      qb+='<button class="qchip'+(on?' on':'')+'" data-ci="'+idx+'" title="'+esc(item.short)+'">№ '+item.pnum+(hasEd?' ✎':'')+'</button>';
+    }
+    $('qbar').innerHTML=qb;
+  }
 }
 
 function srsId(tIdx,qIdx,si){return qKey(tIdx,qIdx)+'|'+si}
@@ -668,7 +704,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'</section>';
+    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(ordMode?'<span class="cnav"><button id="cPrev">← Пред.</button><button id="cNext">След. →</button></span>':'')+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'</section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
@@ -917,11 +953,46 @@ $('tbar').addEventListener('wheel',e=>{
 $('tprev').onclick=()=>{$('tbar').scrollBy({left:-260,behavior:'smooth'})};
 $('tnext').onclick=()=>{$('tbar').scrollBy({left:260,behavior:'smooth'})};
 
+$('ordbtn').onclick=()=>{
+  ordMode=!ordMode;
+  try{localStorage.setItem(OKEY,ordMode?'1':'0')}catch(ex){}
+  if(ordMode){
+    const ci=findChronoIdx(ti,qi);
+    if(ci<0){ti=CHRONO[0].ti;qi=CHRONO[0].qi;}
+  }
+  renderBars();renderMain();
+};
+$('main').addEventListener('click',e=>{
+  if(e.target.id==='cPrev'||e.target.id==='cNext'){
+    const ci=findChronoIdx(ti,qi);
+    const nextCi=e.target.id==='cPrev'?Math.max(0,ci-1):Math.min(CHRONO.length-1,ci+1);
+    ti=CHRONO[nextCi].ti;qi=CHRONO[nextCi].qi;
+    if(chkMode)startCheck(false);
+    renderBars();renderMain();window.scrollTo(0,0);
+  }
+});
 $('tbar').onclick=e=>{
+  const cb=e.target.closest('[data-cbi]');
+  if(cb){
+    cbi=+cb.dataset.cbi;
+    const first=CHRONO[CBLOCKS[cbi].start];
+    ti=first.ti;qi=first.qi;
+    if(revMode){revMode=false;document.body.classList.remove('reviewing');}
+    if(chkMode)startCheck(false);
+    renderBars();renderMain();window.scrollTo(0,0);return;
+  }
   const b=e.target.closest('[data-ti]');if(!b)return;
   ti=+b.dataset.ti;if(revMode){revMode=false;document.body.classList.remove('reviewing');}if(chkMode)startCheck(false);renderBars();renderMain();window.scrollTo(0,0);
 };
 $('qbar').onclick=e=>{
+  const cbtn=e.target.closest('[data-ci]');
+  if(cbtn){
+    const item=CHRONO[+cbtn.dataset.ci];
+    ti=item.ti;qi=item.qi;
+    if(revMode){revMode=false;document.body.classList.remove('reviewing');}
+    if(chkMode)startCheck(false);
+    renderBars();renderMain();window.scrollTo(0,0);return;
+  }
   const b=e.target.closest('[data-qi]');if(!b)return;
   qi=+b.dataset.qi;if(revMode){revMode=false;document.body.classList.remove('reviewing');}if(chkMode)startCheck(false);renderBars();renderMain();window.scrollTo(0,0);
 };
