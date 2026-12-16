@@ -1129,7 +1129,8 @@ $('undobtn').onclick=()=>{
   try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(ex){}
   try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(ex){}
   if(typeof h.ti==='number' && typeof h.qi==='number'){ti=h.ti;qi=h.qi;}
-  seedSrsFromChk();renderBars();renderMain();checkAdminMine();
+  (function(){const p=new URLSearchParams(location.search);const pt=p.get('t'),pq=p.get('q');if(pt!==null&&TICKETS[+pt])ti=+pt;if(pq!==null&&TICKETS[ti].questions[+pq])qi=+pq;})();
+seedSrsFromChk();renderBars();renderMain();checkAdminMine();
 };
 
 $('main').onclick=e=>{
