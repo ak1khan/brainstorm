@@ -271,6 +271,21 @@ function splitPair(txt){
   return [null, txt];
 }
 
+function splitSubPair(txt){
+  const p=splitPair(txt);
+  if(p[0])return p;
+  let idx=txt.indexOf(' → ');
+  if(idx>1 && idx<65)return [txt.slice(0,idx).trim(), '→ '+txt.slice(idx+3).trim()];
+  idx=txt.indexOf('; ');
+  if(idx>3 && idx<68 && idx<txt.length-4)return [txt.slice(0,idx).trim(), txt.slice(idx+2).trim()];
+  idx=txt.indexOf(' при ');
+  if(idx>5 && idx<68)return [txt.slice(0,idx).trim(), txt.slice(idx+1).trim()];
+  idx=txt.indexOf(' (');
+  if(idx>3 && idx<56 && /)[;.]?$/.test(txt.trim())){
+    return [txt.slice(0,idx).trim(), txt.slice(idx+2).trim().replace(/)[;.]?$/,'').trim()];
+  }
+  return [txt.trim(), ''];
+}
 function qKey(tIdx,qIdx){return 't'+TICKETS[tIdx].num+'_q'+qIdx}
 
 function splitStored(txt,hadKey){
@@ -335,8 +350,8 @@ function cloneBase(q){
         return {
           txt:it.txt,k,v,origK:k,origV:v,pg:it.pg||'',edited:false,added:false,deleted:false,
           sub:(it.sub||[]).map(sb=>{
-            const [bsk,bsv]=splitPair(sb.txt);
-            const sk=bsk||'',sv=bsk?bsv:sb.txt;
+            const [bsk,bsv]=splitSubPair(sb.txt);
+            const sk=bsk||'',sv=bsv||'';
             return {txt:sb.txt,k:sk,v:sv,origK:sk,origV:sv,pg:sb.pg||'',edited:false,added:false,deleted:false};
           })
         };
@@ -574,8 +589,12 @@ function renderSection(s,si){
           if(idx===0){
             rowsHtml+='<td class="k" rowspan="'+activeSub.length+'"><span class="ce"'+edAttr+' data-kind="leadk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(origLeadK,leadK,cKey('leadk',si,ii))+'</span>'+(leadV||editMode?'<div class="ce"'+edAttr+' data-kind="leadv" data-si="'+si+'" data-ii="'+ii+'" style="font-weight:400;font-size:12.5px;color:var(--mu);margin-top:3px">'+renderDiff(origLeadV,leadV,cKey('leadv',si,ii))+'</div>':'')+'</td>';
           }
-          rowsHtml+='<td class="subk"><span class="ce"'+edAttr+' data-kind="subk" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origK,sb.k,cKey('subk',si,ii,sbi))+'</span></td>';
-          rowsHtml+='<td><div class="valw"><span class="ce"'+edAttr+' data-kind="subv" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origV,sb.v,cKey('subv',si,ii,sbi))+'</span><button class="edel" data-del="sub" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'" title="Удалить">×</button></div></td></tr>';
+          if(!sb.v && !editMode){
+            rowsHtml+='<td class="subk" colspan="2"><span class="ce" data-kind="subk" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origK,sb.k,cKey('subk',si,ii,sbi))+'</span></td></tr>';
+          }else{
+            rowsHtml+='<td class="subk"><span class="ce"'+edAttr+' data-kind="subk" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origK,sb.k,cKey('subk',si,ii,sbi))+'</span></td>';
+            rowsHtml+='<td><div class="valw"><span class="ce"'+edAttr+' data-kind="subv" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'">'+renderDiff(sb.origV,sb.v,cKey('subv',si,ii,sbi))+'</span><button class="edel" data-del="sub" data-si="'+si+'" data-ii="'+ii+'" data-sbi="'+sbi+'" title="Удалить">×</button></div></td></tr>';
+          }
         });
       }else{
         rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k,cKey('itk',si,ii))+'</span></td><td class="subk"></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
