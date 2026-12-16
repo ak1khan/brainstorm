@@ -554,6 +554,15 @@ function saveQ(tIdx,qIdx,eff){
     patch._compiled=compileForMindmap(eff);
     edits[k]=patch;
   }
+  const normFull=base.full.replace(/^№\s*\d+\.\s*/,'').trim();
+  TICKETS.forEach((tt,t2)=>tt.questions.forEach((qq,q2)=>{
+    if(t2===tIdx && q2===qIdx)return;
+    if(qq.full.replace(/^№\s*\d+\.\s*/,'').trim()===normFull){
+      const k2=qKey(t2,q2);
+      if(!hasAny)delete edits[k2];
+      else edits[k2]=JSON.parse(JSON.stringify(edits[k]));
+    }
+  }));
   if(JSON.stringify(prev)!==JSON.stringify(edits[k]||null)){
     pushHistory(tIdx,qIdx,prev);
   }
@@ -1072,7 +1081,7 @@ function renderReview(){
     $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Общее повторение · Изучено вопросов: '+studiedQs+' (подпунктов: '+allStudied.length+')</span></div><div class="chk-q">'+(dueNow?'Осталось к повтору: '+dueNow:'На сейчас всё повторено!')+'</div><div class="chk-hint">Ближайший повтор по расписанию: <b>'+waitTxt+'</b>. Интервалы: 10 мин → 12 ч (частично) → 1 дн → 3 дн → 7 дн → 14 дн → 21 дн.</div><div class="chk-btns">'+(dueNow?'<button class="chk-b show" id="revDue">Повторить к сроку ('+dueNow+')</button>':'')+'<button class="chk-b mid" id="revEarly">Повторить пройденное досрочно ('+allStudied.length+')</button><button class="chk-b" id="revExit">К таблицам</button></div></div>';
     return;
   }
-  const cur=chkQ[chkI],t=TICKETS[cur.ti],s=cur.s;
+  const cur=chkQ[chkI],t=TICKETS[cur.ti],liveQ=getEffQ(cur.ti,cur.qi),s=(liveQ&&liveQ.secs[cur.si])||cur.s;
   const cnt=s.items.filter(it=>!it.deleted).length;
   const lvl=cur.rec.lvl||0;
   const isDue=Date.now()>=(cur.rec.next||0);
@@ -1108,7 +1117,7 @@ function renderCheck(){
     $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>'+esc(t.title)+' · Проверка завершена</span><div class="chk-dots">'+dots+'</div></div><div class="chk-q">'+esc(q.full)+'</div><div class="chk-hint">Знаю: <b>'+ok+'</b> · Частично: <b>'+mid+'</b> · Не знаю: <b>'+no+'</b> (из '+allSecs.length+')</div><div class="chk-btns">'+(weak?'<button class="chk-b mid" id="chkWeak">Повторить слабые ('+weak+')</button>':'')+'<button class="chk-b show" id="chkAgain">Пройти заново</button><button class="chk-b" id="chkExit">К таблицам</button></div></div>';
     return;
   }
-  const cur=chkQ[chkI],s=cur.s;
+  const cur=chkQ[chkI],s=(q&&q.secs[cur.si])||cur.s;
   const cnt=s.items.filter(it=>!it.deleted).length;
   $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Подпункт '+(chkI+1)+' из '+chkQ.length+' · '+esc(t.title)+' <button id="chkShufBtn" style="margin-left:6px;padding:2px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;cursor:pointer">'+(chkShuf?'🔀 Рандом':'🔢 По порядку')+'</button></span><div class="chk-dots">'+dots+'</div></div><div class="chk-q">Вспомни и перечисли: '+esc(s.t)+'</div><div class="chk-hint">Пунктов в этом разделе: '+cnt+(s.pg?' · '+esc(s.pg):'')+'</div>'+(chkRev?'<div class="chk-ans">'+renderSection(s,cur.si)+'</div><div class="chk-btns"><button class="chk-b ok" data-rate="ok">Знаю</button><button class="chk-b mid" data-rate="mid">Частично</button><button class="chk-b no" data-rate="no">Не знаю</button></div>':'<div class="chk-btns"><button class="chk-b show" id="chkShow">Показать ответ</button></div>')+'</div>';
 }
