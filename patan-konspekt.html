@@ -170,6 +170,11 @@ body.tracking .trkbtn{background:var(--ac);color:#fff;border-color:var(--ac)}
 .qchk-bot{gap:8px;flex-wrap:wrap}
 .qdone-btn{padding:11px 14px;border-radius:10px;border:1.5px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .qdone-btn.on{background:#16a34a;color:#fff;border-color:#16a34a}
+.sec-prog{margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--sub);border:1px solid var(--bd)}
+.sec-prog-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:5px}
+.sec-prog-bar{height:7px;background:var(--bd);border-radius:99px;overflow:hidden}
+.sec-prog-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),#16a34a);transition:width .25s}
+.chip.locked{opacity:.48;border-style:dashed}
 </style>
 </head>
 <body>
@@ -598,17 +603,27 @@ function renderBars(){
     });
     $('qbar').innerHTML=qb;
   }else{
-    const ci=findChronoIdx(ti,qi);
-    if(ci>=0)cbi=Math.floor(ci/10);
-    $('tbar').innerHTML=CBLOCKS.map((b,i)=>'<button class="chip'+(i===cbi?' on':'')+'" data-cbi="'+i+'">'+esc(b.label)+'</button>').join('');
-    const blk=CBLOCKS[cbi]||CBLOCKS[0];
+    const blks=getSecBlocks();
+    const maxUnl=maxUnlockedSecIdx(blks);
+    const curSec=getTrkSec(TICKETS[ti].questions[qi]);
+    let sIdx=blks.findIndex(b=>b.label===curSec);
+    if(sIdx<0 || sIdx>maxUnl){sIdx=maxUnl;ti=blks[sIdx].items[0].ti;qi=blks[sIdx].items[0].qi;}
+    cbi=sIdx;
+    $('tbar').innerHTML=blks.map((b,i)=>{
+      const locked=i>maxUnl;
+      const dn=b.items.filter(x=>isQDone(x.ti,x.qi)).length;
+      const doneAll=dn===b.items.length;
+      const shortLbl=b.label.length>26?(b.label.slice(0,25)+'…'):b.label;
+      return '<button class="chip'+(i===cbi?' on':'')+(locked?' locked':'')+'" data-cbi="'+i+'" title="'+esc(b.label)+' ('+dn+'/'+b.items.length+')">'+(locked?'🔒 ':(doneAll?'✔ ':''))+esc(shortLbl)+'</button>';
+    }).join('');
+    const blk=blks[cbi]||blks[0];
     let qb='';
-    for(let idx=blk.start;idx<blk.end;idx++){
-      const item=CHRONO[idx];
+    blk.items.forEach(item=>{
       const hasEd=!!edits[qKey(item.ti,item.qi)];
+      const qdn=isQDone(item.ti,item.qi);
       const on=(item.ti===ti&&item.qi===qi);
-      qb+='<button class="qchip'+(on?' on':'')+'" data-ci="'+idx+'" title="'+esc(item.short)+'">№ '+item.pnum+(hasEd?' ✎':'')+'</button>';
-    }
+      qb+='<button class="qchip'+(on?' on':'')+'" data-ci="'+item.ci+'" title="'+esc(item.short)+'">'+(qdn?'✔ ':'')+'№ '+item.pnum+(hasEd?' ✎':'')+'</button>';
+    });
     $('qbar').innerHTML=qb;
   }
 }
@@ -625,18 +640,46 @@ let trkMode=false,trkDone={};
 try{trkDone=JSON.parse(localStorage.getItem(TDKEY)||'{}')}catch(e){trkDone={}}
 function getTrkSec(q){
   const p=q.pnum||0;
-  if(p<=17)return 'Введение, клетка, дистрофии и некроз';
-  if(p<=26)return 'Нарушения крово- и лимфообращения';
-  if(p<=32)return 'Воспаление, иммунопатология и компенсация';
-  if(p<=40)return 'Опухоли (общая онкология)';
-  if(p<=45)return 'Болезни системы крови';
-  if(p<=56)return 'Сердечно-сосудистая система и ревматизм';
-  if(p<=64)return 'Болезни органов дыхания';
-  if(p<=77)return 'ЖКТ, печень и поджелудочная железа';
-  if(p<=89)return 'Болезни почек';
-  if(p<=95)return 'Половые органы, молочная железа и беременность';
-  if(p<=100)return 'Эндокринная система';
-  return 'Инфекционные болезни и сепсис';
+  if(p<=17)return '1. Введение, клетка, дистрофии и некроз';
+  if(p<=26)return '2. Нарушения крово- и лимфообращения';
+  if(p<=32)return '3. Воспаление, иммунопатология и компенсация';
+  if(p<=40)return '4. Опухоли (общая онкология)';
+  if(p<=45)return '5. Болезни системы крови';
+  if(p<=56)return '6. Сердечно-сосудистая система и ревматизм';
+  if(p<=64)return '7. Болезни органов дыхания';
+  if(p<=77)return '8. ЖКТ, печень и поджелудочная железа';
+  if(p<=89)return '9. Болезни почек';
+  if(p<=95)return '10. Половые органы, молочная железа и беременность';
+  if(p<=100)return '11. Эндокринная система';
+  return '12. Инфекционные болезни и сепсис';
+}
+function getSecBlocks(){
+  const map={},order=[];
+  CHRONO.forEach((item,idx)=>{
+    const sec=getTrkSec(TICKETS[item.ti].questions[item.qi]);
+    if(!map[sec]){map[sec]={label:sec,items:[]};order.push(sec);}
+    map[sec].items.push({...item,ci:idx});
+  });
+  return order.map(k=>map[k]);
+}
+function isSecComplete(blk){
+  return blk.items.every(x=>isQDone(x.ti,x.qi));
+}
+function maxUnlockedSecIdx(blks){
+  let m=0;
+  for(let i=0;i<blks.length-1;i++){
+    if(isSecComplete(blks[i]))m=i+1; else break;
+  }
+  return m;
+}
+function renderSecProgHtml(tIdx,qIdx){
+  const sec=getTrkSec(TICKETS[tIdx].questions[qIdx]);
+  const blks=getSecBlocks();
+  const blk=blks.find(b=>b.label===sec);
+  if(!blk)return '';
+  const tot=blk.items.length,dn=blk.items.filter(x=>isQDone(x.ti,x.qi)).length;
+  const pct=tot?Math.round(dn/tot*100):0;
+  return '<div class="sec-prog"><div class="sec-prog-top"><span>'+esc(sec)+'</span><span>'+dn+' / '+tot+' ('+pct+'%)</span></div><div class="sec-prog-bar"><i style="width:'+pct+'%"></i></div></div>';
 }
 function isQDone(tIdx,qIdx){
   const qk=qKey(tIdx,qIdx),k=EXAM_SUBJ+':'+qk;
@@ -653,7 +696,7 @@ function toggleQDone(tIdx,qIdx){
   const k=EXAM_SUBJ+':'+qKey(tIdx,qIdx);
   trkDone[k]=!isQDone(tIdx,qIdx);
   try{localStorage.setItem(TDKEY,JSON.stringify(trkDone))}catch(e){}
-  renderMain();
+  renderBars();renderMain();
 }
 function renderTracker(){
   const seen=new Set(),secOrder=[],secStats={};
@@ -990,7 +1033,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(ordMode?'<span class="cnav"><button id="cPrev">← Пред.</button><button id="cNext">След. →</button></span>':'')+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
+    html='<section class="qcard">'+renderSecProgHtml(ti,qi)+'<h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+(ordMode?'<span class="cnav"><button id="cPrev">← Пред.</button><button id="cNext">След. →</button></span>':'')+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
@@ -1344,7 +1387,16 @@ $('main').addEventListener('click',e=>{
   if(e.target.id==='cPrev'||e.target.id==='cNext'){
     const ci=findChronoIdx(ti,qi);
     const nextCi=e.target.id==='cPrev'?Math.max(0,ci-1):Math.min(CHRONO.length-1,ci+1);
-    ti=CHRONO[nextCi].ti;qi=CHRONO[nextCi].qi;
+    const cand=CHRONO[nextCi];
+    const blks=getSecBlocks(),maxUnl=maxUnlockedSecIdx(blks);
+    const candSec=blks.findIndex(b=>b.label===getTrkSec(TICKETS[cand.ti].questions[cand.qi]));
+    if(candSec>maxUnl){
+      const prev=blks[maxUnl],rem=prev.items.filter(x=>!isQDone(x.ti,x.qi)).length;
+      const old=document.querySelector('.mine-toast');if(old)old.remove();
+      const d=document.createElement('div');d.className='mine-toast';d.textContent='🔒 Заверши текущий раздел (осталось '+rem+' вопр.), чтобы открыть следующий';
+      document.body.appendChild(d);setTimeout(()=>d.remove(),2400);return;
+    }
+    ti=cand.ti;qi=cand.qi;
     if(chkMode)startCheck(false);
     renderBars();renderMain();window.scrollTo(0,0);
   }
@@ -1352,8 +1404,16 @@ $('main').addEventListener('click',e=>{
 $('tbar').onclick=e=>{
   const cb=e.target.closest('[data-cbi]');
   if(cb){
-    cbi=+cb.dataset.cbi;
-    const first=CHRONO[CBLOCKS[cbi].start];
+    const blks=getSecBlocks(),maxUnl=maxUnlockedSecIdx(blks),idx=+cb.dataset.cbi;
+    if(idx>maxUnl){
+      const prev=blks[maxUnl],rem=prev.items.filter(x=>!isQDone(x.ti,x.qi)).length;
+      const old=document.querySelector('.mine-toast');if(old)old.remove();
+      const d=document.createElement('div');d.className='mine-toast';d.textContent='🔒 Сначала заверши '+prev.label+' (осталось '+rem+' вопр.)';
+      document.body.appendChild(d);setTimeout(()=>d.remove(),2400);
+      return;
+    }
+    cbi=idx;
+    const first=blks[cbi].items[0];
     ti=first.ti;qi=first.qi;
     if(revMode){revMode=false;document.body.classList.remove('reviewing');}
     if(chkMode)startCheck(false);
