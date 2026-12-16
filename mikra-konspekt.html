@@ -143,6 +143,14 @@ body.mining .minebtn{background:#0891b2;color:#fff;border-color:#0891b2}
 .qchk-bot{margin-top:14px;display:flex;justify-content:center}
 .qchk-bot button{width:100%;max-width:420px;padding:11px 16px;border-radius:10px;border:1px solid #16a34a;background:#16a34a;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
 .qchk-bot button:hover{opacity:.92}
+.leadbtn{font-size:15px;min-width:34px;cursor:pointer;transition:.15s}
+.leadbtn[hidden]{display:none}
+body.leading .leadbtn{background:#eab308;color:#101216;border-color:#eab308}
+.lead-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.lead-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.lead-tbl th,.lead-tbl td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:left}
+.lead-tbl th{font-size:11.5px;text-transform:uppercase;color:var(--mu);background:var(--sub)}
+.lead-me{background:var(--edbg)}
 </style>
 </head>
 <body>
@@ -153,6 +161,7 @@ body.mining .minebtn{background:#0891b2;color:#fff;border-color:#0891b2}
     <div class="tbar" id="tbar"></div>
     <button class="back tarr" id="tnext" title="Прокрутить билеты вправо">›</button>
     <button class="back ubtn" id="undobtn" title="Отменить последнее изменение" hidden>↶</button>
+    <button class="back leadbtn" id="leadbtn" title="Рейтинг по экзаменам (админ)" hidden>🏆</button>
     <button class="back minebtn" id="minebtn" title="Шахта знаний (админ)" hidden>⛏</button>
     <button class="back rbtn" id="revbtn" title="Общее повторение пройденных вопросов">🔁<span id="revcnt"></span></button>
     <button class="back cbtn" id="chkbtn" title="Проверка себя по подпунктам">🎯</button>
@@ -557,18 +566,114 @@ const SUPA_URL='https://rzkxktgcxpqnswtaxgoi.supabase.co';
 const SUPA_KEY='sb_publishable_JgbuThXHczjYsH1BkwM1Eg_C2J6ZUTI';
 const ORE_NAMES=['Камень','Уголь','Железо','Золото','Алмаз','Незерит'];
 const ORE_ICO=['🪨','⬛','⬜','🟨','💎','🔥'];
-let isAdmin=false,mineMode=false,mineFilter='all',mineSel=null;
+const EXAM_SUBJ='mikra';
+let sbClient=null,sbUser=null,isAdmin=false,mineMode=false,mineFilter='all',mineSel=null;
+let leadMode=false,leadTab='all',leadRows=[],leadLoading=false,leadErr='';
+function computeSrsStats(map){
+  const vals=Object.values(map||{});
+  const studied_sections=vals.length;
+  const studied_questions=new Set(vals.map(x=>x.ti+'_'+x.qi)).size;
+  const mastered_sections=vals.filter(x=>(x.lvl||0)>=1).length;
+  return {studied_sections,studied_questions,mastered_sections};
+}
+async function pushExamCloud(){
+  if(!sbClient||!sbUser)return;
+  try{
+    const st=computeSrsStats(srs);
+    await sbClient.from('exam_progress').upsert({
+      user_id:sbUser.id,
+      subject:EXAM_SUBJ,
+      user_email:sbUser.email||'',
+      srs,
+      studied_sections:st.studied_sections,
+      studied_questions:st.studied_questions,
+      mastered_sections:st.mastered_sections,
+      updated_at:new Date().toISOString()
+    },{onConflict:'user_id,subject'});
+  }catch(e){}
+}
+async function pullExamCloud(){
+  if(!sbClient||!sbUser)return;
+  try{
+    const {data,error}=await sbClient.from('exam_progress').select('srs').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
+    if(error)return;
+    let localNewer=false,cloudChanged=false;
+    const remote=(data&&data.srs)||{};
+    Object.keys(remote).forEach(k=>{
+      if(!srs[k] || (remote[k].last||0)>(srs[k].last||0)){srs[k]=remote[k];cloudChanged=true;}
+    });
+    Object.keys(srs).forEach(k=>{
+      if(!remote[k] || (srs[k].last||0)>(remote[k].last||0))localNewer=true;
+    });
+    if(cloudChanged){
+      try{localStorage.setItem(SKEY,JSON.stringify(srs))}catch(ex){}
+      syncRevBtn();
+      if(mineMode||revMode)renderMain();
+    }
+    if(localNewer && Object.keys(srs).length)await pushExamCloud();
+  }catch(e){}
+}
+async function loadLeaderboard(){
+  if(!sbClient||!isAdmin)return;
+  leadLoading=true;leadErr='';renderMain();
+  try{
+    const {data,error}=await sbClient.from('exam_progress').select('user_id,user_email,subject,studied_questions,studied_sections,mastered_sections,updated_at').order('studied_sections',{ascending:false});
+    if(error)throw error;
+    leadRows=data||[];
+  }catch(e){leadErr=e.message||'Ошибка загрузки';}
+  leadLoading=false;renderMain();
+}
+function fmtAgo(iso){
+  if(!iso)return '—';
+  const d=new Date(iso);
+  return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+}
+function renderLead(){
+  const tabs=[['all','Все экзамены'],['patan','Патанатомия'],['mikra','Микробиология']].map(([k,lbl])=>
+    '<button class="mine-pill'+(leadTab===k?' on':'')+'" data-ltab="'+k+'">'+lbl+'</button>'
+  ).join('');
+  let body='';
+  if(leadLoading){body='<div class="empty">Загрузка рейтинга...</div>';}
+  else if(leadErr){body='<div class="empty" style="color:#ef4444">'+esc(leadErr)+'</div>';}
+  else{
+    const agg={};
+    leadRows.forEach(r=>{
+      if(leadTab!=='all' && r.subject!==leadTab)return;
+      const key=r.user_id;
+      if(!agg[key])agg[key]={id:r.user_id,email:r.user_email||r.user_id.slice(0,8),q:0,s:0,m:0,upd:r.updated_at};
+      agg[key].q+=r.studied_questions||0;
+      agg[key].s+=r.studied_sections||0;
+      agg[key].m+=r.mastered_sections||0;
+      if(r.updated_at && (!agg[key].upd || r.updated_at>agg[key].upd))agg[key].upd=r.updated_at;
+    });
+    const list=Object.values(agg).sort((a,b)=>b.m-a.m || b.s-a.s || b.q-a.q);
+    if(!list.length){
+      body='<div class="empty">Пока нет сохранённого прогресса по экзаменам. Пройди проверку (🎯) — данные сразу появятся здесь.</div>';
+    }else{
+      const medals=['🥇','🥈','🥉'];
+      const rows=list.map((u,i)=>{
+        const isMe=sbUser&&u.id===sbUser.id;
+        return '<tr class="'+(isMe?'lead-me':'')+'"><td><b>'+(medals[i]||('#'+(i+1)))+'</b></td><td>'+esc(u.email)+(isMe?' <span style="font-size:11px;color:var(--ed);font-weight:700">(ты)</span>':'')+'</td><td><b>'+u.q+'</b></td><td>'+u.s+'</td><td><b>'+u.m+'</b></td><td style="font-size:12px;color:var(--mu)">'+fmtAgo(u.upd)+'</td></tr>';
+      }).join('');
+      body='<div class="tblw"><table class="lead-tbl"><thead><tr><th>#</th><th>Пользователь</th><th>Вопросов</th><th>Подпунктов</th><th>Выучено (≥1 дн)</th><th>Активность</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    }
+  }
+  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">🏆 Рейтинг по экзаменам (только админ)</div><div style="display:flex;gap:6px"><button class="chk-b" style="flex:none;padding:6px 10px" id="leadRef">🔄 Обновить</button><button class="chk-b" style="flex:none;padding:6px 12px" id="leadExit">К таблицам</button></div></div><div class="lead-tabs">'+tabs+'</div>'+body+'</div>';
+}
 async function checkAdminMine(){
   try{
     if(!window.supabase||!window.supabase.createClient)return;
-    const sb=window.supabase.createClient(SUPA_URL,SUPA_KEY);
-    const {data:sd}=await sb.auth.getSession();
+    sbClient=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+    const {data:sd}=await sbClient.auth.getSession();
     const u=sd&&sd.session&&sd.session.user;
     if(!u)return;
-    const {data,error}=await sb.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();
+    sbUser=u;
+    await pullExamCloud();
+    const {data,error}=await sbClient.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();
     if(!error&&data&&data.user_id){
       isAdmin=true;
       const mb=$('minebtn');if(mb)mb.hidden=false;
+      const lb=$('leadbtn');if(lb)lb.hidden=false;
     }
   }catch(e){}
 }
@@ -655,6 +760,7 @@ function recordSrs(tIdx,qIdx,si,rate){
   srs[id]={ti:tIdx,qi:qIdx,si,lvl,last:now,next,rate};
   try{localStorage.setItem(SKEY,JSON.stringify(srs))}catch(e){}
   syncRevBtn();
+  pushExamCloud();
   if(lvl>prevLvl)showMineToast('⛏ '+ORE_ICO[lvl]+' '+ORE_NAMES[prevLvl]+' → '+ORE_NAMES[lvl]+'!');
   else if(lvl<prevLvl)showMineToast('🪨 Сброс до: '+ORE_NAMES[lvl]);
 }
@@ -749,6 +855,7 @@ function renderCheck(){
   $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Подпункт '+(chkI+1)+' из '+chkQ.length+' · '+esc(t.title)+' <button id="chkShufBtn" style="margin-left:6px;padding:2px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;cursor:pointer">'+(chkShuf?'🔀 Рандом':'🔢 По порядку')+'</button></span><div class="chk-dots">'+dots+'</div></div><div class="chk-q">Вспомни и перечисли: '+esc(s.t)+'</div><div class="chk-hint">Пунктов в этом разделе: '+cnt+(s.pg?' · '+esc(s.pg):'')+'</div>'+(chkRev?'<div class="chk-ans">'+renderSection(s,cur.si)+'</div><div class="chk-btns"><button class="chk-b ok" data-rate="ok">Знаю</button><button class="chk-b mid" data-rate="mid">Частично</button><button class="chk-b no" data-rate="no">Не знаю</button></div>':'<div class="chk-btns"><button class="chk-b show" id="chkShow">Показать ответ</button></div>')+'</div>';
 }
 function renderMain(){
+  if(leadMode){renderLead();syncUndoBtn();syncRevBtn();return;}
   if(mineMode){renderMine();syncUndoBtn();syncRevBtn();return;}
   if(revMode){renderReview();syncUndoBtn();syncRevBtn();return;}
   if(chkMode){renderCheck();syncUndoBtn();syncRevBtn();return;}
@@ -815,7 +922,30 @@ function commitCell(el){
   renderMain();
 }
 
+$('leadbtn').onclick=()=>{
+  if(!isAdmin)return;
+  leadMode=!leadMode;
+  if(leadMode){
+    if(editMode){editMode=false;document.body.classList.remove('editing');}
+    if(hlMode){hlMode=false;document.body.classList.remove('marking');}
+    if(chkMode){chkMode=false;document.body.classList.remove('checking');}
+    if(revMode){revMode=false;document.body.classList.remove('reviewing');}
+    if(mineMode){mineMode=false;document.body.classList.remove('mining');}
+  if(leadMode){leadMode=false;document.body.classList.remove('leading');}
+    loadLeaderboard();
+  }
+  document.body.classList.toggle('leading',leadMode);
+  renderMain();
+};
+$('main').addEventListener('click',e=>{
+  if(!leadMode)return;
+  if(e.target.id==='leadExit'){leadMode=false;document.body.classList.remove('leading');renderMain();return;}
+  if(e.target.id==='leadRef'){loadLeaderboard();return;}
+  const lt=e.target.closest('[data-ltab]');
+  if(lt){leadTab=lt.dataset.ltab;renderMain();return;}
+});
 $('minebtn').onclick=()=>{
+  if(leadMode){leadMode=false;document.body.classList.remove('leading');}
   if(!isAdmin)return;
   mineMode=!mineMode;
   if(mineMode){
@@ -904,6 +1034,7 @@ $('editbtn').onclick=()=>{
   if(editMode&&chkMode){chkMode=false;document.body.classList.remove('checking');}
   if(editMode&&revMode){revMode=false;document.body.classList.remove('reviewing');}
   if(editMode&&mineMode){mineMode=false;document.body.classList.remove('mining');}
+  if(editMode&&leadMode){leadMode=false;document.body.classList.remove('leading');}
   document.body.classList.toggle('editing',editMode);
   renderMain();
 };
@@ -914,6 +1045,7 @@ $('mkbtn').onclick=()=>{
   if(hlMode&&chkMode){chkMode=false;document.body.classList.remove('checking');}
   if(hlMode&&revMode){revMode=false;document.body.classList.remove('reviewing');}
   if(hlMode&&mineMode){mineMode=false;document.body.classList.remove('mining');}
+  if(hlMode&&leadMode){leadMode=false;document.body.classList.remove('leading');}
   document.body.classList.toggle('marking',hlMode);
   renderMain();
 };
