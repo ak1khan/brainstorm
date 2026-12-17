@@ -255,6 +255,8 @@ let hist=[];
 try{hist=JSON.parse(localStorage.getItem(HKEY)||'[]');if(!Array.isArray(hist))hist=[]}catch(e){hist=[]}
 let hls={};
 try{hls=JSON.parse(localStorage.getItem(HLKEY)||'{}')}catch(e){hls={}}
+let editsTs=Number(localStorage.getItem(PKEY+'-ts')||0)||0;
+function touchEdits(){editsTs=Date.now();try{localStorage.setItem(PKEY+'-ts',String(editsTs))}catch(ex){}if(typeof pushExamCloud==='function')pushExamCloud();}
 let mindNotes={};
 try{mindNotes=JSON.parse(localStorage.getItem(NKEY)||'{}')}catch(e){mindNotes={}}
 
@@ -650,6 +652,7 @@ function saveQ(tIdx,qIdx,eff){
     pushHistory(tIdx,qIdx,prev);
   }
   try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(e){}
+  touchEdits();
 }
 
 function renderSection(s,si){
@@ -926,6 +929,9 @@ async function pushExamCloud(){
       srs,
       trk_done:getSubjTrkPayload(),
       q_timers:tmr.byQ||{},
+      edits,
+      highlights:hls,
+      edits_updated_at:editsTs,
       studied_sections:st.studied_sections,
       studied_questions:st.studied_questions,
       mastered_sections:st.mastered_sections,
@@ -937,9 +943,9 @@ async function pushExamCloud(){
 async function pullExamCloud(){
   if(!sbClient||!sbUser)return;
   try{
-    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,trk_done,q_timers').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
+    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,trk_done,q_timers,edits,highlights,edits_updated_at').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
     if(error)return;
-    let localNewer=false,cloudChanged=false,chkChanged=false,trkChanged=false,tmrChanged=false;
+    let localNewer=false,cloudChanged=false,chkChanged=false,trkChanged=false,tmrChanged=false,editsChanged=false;
     const remote=(data&&data.srs)||{};
     Object.keys(remote).forEach(k=>{
       if(!srs[k] || (remote[k].last||0)>(srs[k].last||0)){
@@ -994,15 +1000,27 @@ async function pullExamCloud(){
     if(data && typeof data.study_seconds==='number' && data.study_seconds>getStudySec()){
       tmr.sec=data.study_seconds;if(tmr.runSince)tmr.runSince=Date.now();tmrChanged=true;
     }
+    const rEdTs=Number((data&&data.edits_updated_at)||0);
+    if(rEdTs>editsTs){
+      edits=(data&&data.edits)||{};
+      hls=(data&&data.highlights)||{};
+      editsTs=rEdTs;
+      try{localStorage.setItem(PKEY,JSON.stringify(edits));localStorage.setItem(HLKEY,JSON.stringify(hls));localStorage.setItem(PKEY+'-ts',String(editsTs));}catch(ex){}
+      editsChanged=true;
+    }else if(editsTs>rEdTs || (!rEdTs && (Object.keys(edits).length||Object.keys(hls).length))){
+      if(!editsTs){editsTs=Date.now();try{localStorage.setItem(PKEY+'-ts',String(editsTs))}catch(ex){}}
+      localNewer=true;
+    }
     if(tmrChanged){saveTmr();syncTmrUi();}
-    if(cloudChanged||chkChanged||trkChanged||tmrChanged){
+    if(cloudChanged||chkChanged||trkChanged||tmrChanged||editsChanged){
       syncRevBtn();
       if(!editMode){renderBars();renderMain();}
     }
     const stNow=computeSrsStats(srs);
     const locSec=getStudySec();
     const hasLocalTrk=Object.keys(trkDone).some(k=>k.startsWith(pref));
-    if((localNewer && (Object.keys(srs).length||hasLocalTrk||Object.keys(tmr.byQ).length)) || (stNow.studied_questions>0 && !data) || (locSec>((data&&data.study_seconds)||0)))await pushExamCloud();
+    const hasLocalEd=Object.keys(edits).length||Object.keys(hls).length||editsTs>rEdTs;
+    if((localNewer && (Object.keys(srs).length||hasLocalTrk||Object.keys(tmr.byQ).length||hasLocalEd)) || (stNow.studied_questions>0 && !data) || (locSec>((data&&data.study_seconds)||0)))await pushExamCloud();
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sbUser&&!editMode)pullExamCloud();});
@@ -1491,6 +1509,7 @@ function applyHlRange(ck,s,e,col){
   next.sort((a,b)=>a.s-b.s);
   if(next.length)hls[ck]=next; else delete hls[ck];
   try{localStorage.setItem(HLKEY,JSON.stringify(hls))}catch(ex){}
+  touchEdits();
 }
 
 function handleMarkSelection(){
@@ -1552,6 +1571,7 @@ $('undobtn').onclick=()=>{
   else edits[h.qk]=h.prev;
   try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(ex){}
   try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(ex){}
+  touchEdits();
   if(typeof h.ti==='number' && typeof h.qi==='number'){ti=h.ti;qi=h.qi;}
   (function(){const p=new URLSearchParams(location.search);const pt=p.get('t'),pq=p.get('q');if(pt!==null&&TICKETS[+pt])ti=+pt;if(pq!==null&&TICKETS[ti].questions[+pq])qi=+pq;})();
 syncTmrUi();seedSrsFromChk();renderBars();renderMain();checkAdminMine();
@@ -1565,6 +1585,7 @@ $('main').onclick=e=>{
       pushHistory(ti,qi,edits[k]);
       delete edits[k];
       try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(ex){}
+      touchEdits();
       renderBars();renderMain();
     }
     return;
@@ -1573,6 +1594,7 @@ $('main').onclick=e=>{
     if(!confirm('Сбросить все ваши правки во всех билетах к исходному виду?'))return;
     edits={};hist=[];
     try{localStorage.removeItem(PKEY);localStorage.removeItem(HKEY)}catch(ex){}
+    touchEdits();
     renderBars();renderMain();
     return;
   }
