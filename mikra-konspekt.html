@@ -199,6 +199,15 @@ body.editing .chk-ans .sec-h{display:flex}
 .chk-ans .tblw{border-radius:8px}
 .qtitle-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .mnem-badge{flex:none;padding:3px 10px;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font-size:13px;font-weight:800;letter-spacing:.08em;white-space:nowrap;box-shadow:0 2px 8px rgba(245,158,11,.35)}
+.pace-box{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:14px}
+.pace-hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;font-weight:700;font-size:14px;color:var(--ink)}
+.pace-inps{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:12.5px;color:var(--mu)}
+.pace-inps label{display:inline-flex;align-items:center;gap:5px}
+.pace-inps input{width:56px;padding:4px 6px;border-radius:7px;border:1px solid var(--bd);background:var(--card);color:var(--ink);font:inherit;font-weight:700;text-align:center}
+.pace-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.pace-opt{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.45;color:var(--tx)}
+.pace-opt b{color:var(--ink)}
+.pace-opt .ptag{font-size:11px;font-weight:700;color:var(--ac);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
 </style>
 </head>
 <body>
@@ -890,7 +899,7 @@ function toggleQDone(tIdx,qIdx){
 }
 function renderTracker(){
   const seen=new Set(),secOrder=[],secStats={};
-  let total=0,done=0;
+  let total=0,done=0,doneToday=0;
   TICKETS.forEach((t,tIdx)=>t.questions.forEach((q,qIdx)=>{
     const key=q.full.replace(/^№\s*\d+\.\s*/,'').trim();
     if(seen.has(key))return;
@@ -898,32 +907,111 @@ function renderTracker(){
     const sec=getTrkSec(q);
     if(!secStats[sec]){secStats[sec]={tot:0,done:0,ti:tIdx,qi:qIdx};secOrder.push(sec);}
     secStats[sec].tot++;total++;
-    if(isQDone(tIdx,qIdx)){secStats[sec].done++;done++;}
+    if(isQDone(tIdx,qIdx)){secStats[sec].done++;done++;if(isQDoneToday(tIdx,qIdx))doneToday++;}
   }));
   const left=total-done,pct=total?(done/total*100):0;
   const days=Math.max(0,Math.ceil((new Date('2027-01-14T09:00:00')-new Date())/(24*3600e3)));
   const pace=days>0?(left/days).toFixed(1):'—';
+  const leftStart=Math.max(0,total-Math.max(0,done-doneToday));
+  const planToday=days>0?Math.ceil(leftStart/days):left;
+  const hitToday=doneToday>=planToday&&planToday>0;
   secOrder.sort((a,b)=>parseInt(a)-parseInt(b));
   const rows=secOrder.map(sec=>{
     const st=secStats[sec],p=st.tot?Math.round(st.done/st.tot*100):0;
     return '<tr data-trkti="'+st.ti+'" data-trkqi="'+st.qi+'" style="cursor:pointer"><td><b>'+esc(sec)+'</b></td><td>'+st.tot+'</td><td style="color:#16a34a;font-weight:700">'+st.done+'</td><td>'+(st.tot-st.done)+'</td><td><span class="trk-mb"><i style="width:'+p+'%"></i></span><b>'+p+'%</b></td></tr>';
   }).join('');
-  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">📊 Дашборд подготовки · Экзамен 14 января</div><button class="chk-b" style="flex:none;padding:6px 12px" id="trkExit">К таблицам</button></div><div class="trk-kpis"><div class="trk-kpi"><div class="trk-l">Всего вопросов</div><div class="trk-v">'+total+'</div></div><div class="trk-kpi"><div class="trk-l">Выучено</div><div class="trk-v" style="color:#16a34a">'+done+'</div><div class="trk-s">авто (🎯) + ручные ✔</div></div><div class="trk-kpi"><div class="trk-l">Осталось</div><div class="trk-v">'+left+'</div></div><div class="trk-kpi"><div class="trk-l">Прогресс</div><div class="trk-v" style="color:var(--ac)">'+pct.toFixed(1)+'%</div></div><div class="trk-kpi"><div class="trk-l">Время учёбы</div><div class="trk-v" style="color:#16a34a">'+fmtStudyLong(getStudySec())+'</div><div class="trk-s">таймер вверху ⏱</div></div><div class="trk-kpi"><div class="trk-l">До экзамена</div><div class="trk-v">'+(days?days+' дн':'сегодня')+'</div><div class="trk-s">темп: <b>'+pace+' вопр./день</b></div></div></div><div class="trk-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div><div class="tblw"><table class="lead-tbl"><thead><tr><th>Раздел</th><th>Всего</th><th>Выучено</th><th>Осталось</th><th>Прогресс</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">📊 Дашборд подготовки · Экзамен 14 января</div><button class="chk-b" style="flex:none;padding:6px 12px" id="trkExit">К таблицам</button></div><div class="trk-kpis"><div class="trk-kpi"><div class="trk-l">Всего вопросов</div><div class="trk-v">'+total+'</div></div><div class="trk-kpi"><div class="trk-l">Выучено</div><div class="trk-v" style="color:#16a34a">'+done+'</div><div class="trk-s">авто (🎯) + ручные ✔</div></div><div class="trk-kpi"><div class="trk-l">Осталось</div><div class="trk-v">'+left+'</div></div><div class="trk-kpi"><div class="trk-l">Прогресс</div><div class="trk-v" style="color:var(--ac)">'+pct.toFixed(1)+'%</div></div><div class="trk-kpi"><div class="trk-l">Время учёбы</div><div class="trk-v" style="color:#16a34a">'+fmtStudyLong(getStudySec())+'</div><div class="trk-s">таймер вверху ⏱</div></div><div class="trk-kpi"><div class="trk-l">План на сегодня</div><div class="trk-v" style="color:'+(hitToday?'#16a34a':'var(--ac)')+'">'+doneToday+' / '+planToday+'</div><div class="trk-s">'+(hitToday?'✔ План выполнен!':'осталось сегодня: '+Math.max(0,planToday-doneToday))+'</div></div><div class="trk-kpi"><div class="trk-l">До экзамена</div><div class="trk-v">'+(days?days+' дн':'сегодня')+'</div><div class="trk-s">темп: <b>'+pace+' вопр./день</b></div></div></div><div class="trk-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+renderPaceCalcHtml(left,days)+'<div class="tblw"><table class="lead-tbl"><thead><tr><th>Раздел</th><th>Всего</th><th>Выучено</th><th>Осталось</th><th>Прогресс</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function localDateKey(ts){
+  const d=ts?new Date(ts):new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function isQDoneToday(tIdx,qIdx){
+  if(!isQDone(tIdx,qIdx))return false;
+  const todayStr=localDateKey();
+  const qk=qKey(tIdx,qIdx),k=EXAM_SUBJ+':'+qk;
+  if(trkDone[k]===true && trkDoneTs[k])return localDateKey(trkDoneTs[k])===todayStr;
+  const eff=getEffQ(tIdx,qIdx);
+  const activeSecs=eff.secs.filter(s=>!s.deleted).length;
+  if(!activeSecs)return false;
+  let ok=0,maxTs=0;
+  Object.keys(srs).forEach(id=>{
+    if(id.startsWith(qk+'|')&&(srs[id].lvl||0)>=1){
+      ok++;
+      if((srs[id].last||0)>maxTs)maxTs=srs[id].last||0;
+    }
+  });
+  return ok>=activeSecs && maxTs>0 && localDateKey(maxTs)===todayStr;
+}
+let paceCfg={t:3,b:6,n:5};
+try{const pc=JSON.parse(localStorage.getItem('exam-pace-cfg-v1')||'{}');if(pc.t)paceCfg.t=+pc.t;if(pc.b)paceCfg.b=+pc.b;if(pc.n)paceCfg.n=+pc.n;}catch(e){}
+function savePaceCfg(){try{localStorage.setItem('exam-pace-cfg-v1',JSON.stringify(paceCfg))}catch(e){}}
+function fmtFutureDate(addDays){
+  const d=new Date(Date.now()+addDays*24*3600e3);
+  return d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+}
+function renderPaceCalcHtml(left,days){
+  const T=Math.max(0.5,Number(paceCfg.t)||3);
+  const B=Math.max(1,Number(paceCfg.b)||6);
+  const N=Math.max(1,Math.min(Math.max(1,days-1),Math.round(Number(paceCfg.n)||5)));
+  const curPace=days>0?(left/days):0;
+  let body='';
+  if(days<=0||left<=0){
+    body='<div class="pace-opt">🎉 Все вопросы выучены!</div>';
+  }else if(curPace<=T+1e-9){
+    body='<div class="pace-opt" style="border-color:#16a34a">✅ Текущий темп (<b>'+curPace.toFixed(1)+' вопр./день</b>) уже не выше цели <b>'+T+'/день</b>. Просто держи по <b>'+Math.ceil(curPace)+' вопр./день</b>!</div>';
+  }else{
+    const extra=Math.ceil(left-T*days);
+    let opt1='';
+    if(B<=T){
+      opt1='<div class="pace-opt"><div class="ptag">Вариант 1 · Ударный темп</div>Задай ударный темп <b>больше '+T+'</b>, чтобы снизить средний темп.</div>';
+    }else{
+      const k=Math.ceil((left-T*days)/(B-T));
+      if(k>=days){
+        const finD=Math.ceil(left/B);
+        opt1='<div class="pace-opt"><div class="ptag">Вариант 1 · По '+B+' вопр./день</div>При темпе <b>'+B+' вопр./день</b> ты полностью закроешь предмет за <b>'+finD+' дн.</b> (к '+fmtFutureDate(finD)+').</div>';
+      }else{
+        const totB=Math.min(left,k*B);
+        const remAfter=Math.max(0,left-totB),daysAfter=Math.max(1,days-k);
+        opt1='<div class="pace-opt"><div class="ptag">Вариант 1 · Ударный темп ('+B+'/день)</div>Учи по <b>'+B+' вопр./день</b> ближайшие <b>'+k+' дн.</b> (всего '+totB+' вопр.) → с <b>'+fmtFutureDate(k)+'</b> темп упадёт до <b>'+(remAfter/daysAfter).toFixed(1)+' вопр./день</b> (≤ '+T+').</div>';
+      }
+    }
+    let opt2='';
+    if(days<=1){
+      opt2='<div class="pace-opt"><div class="ptag">Вариант 2 · За срок</div>До экзамена остался 1 день — нужно закрыть оставшиеся <b>'+left+'</b> вопр.</div>';
+    }else{
+      const X=Math.max(1,Math.ceil(left-T*(days-N)));
+      const perDay=X/N;
+      const perDayCeil=Math.ceil(perDay);
+      opt2='<div class="pace-opt"><div class="ptag">Вариант 2 · Выйти за '+N+' дн.</div>Учи по <b>'+perDayCeil+' вопр./день</b> ('+perDay.toFixed(1)+'/д, всего '+X+' вопр.) ближайшие <b>'+N+' дн.</b> → с <b>'+fmtFutureDate(N)+'</b> темп станет <b>≤ '+T+' вопр./день</b>.</div>';
+    }
+    body='<div style="font-size:12px;color:var(--mu);margin-bottom:8px">Сейчас темп <b>'+curPace.toFixed(1)+' вопр./день</b> — это на <b>+'+extra+' вопр.</b> выше цели <b>'+T+'/день</b>.</div><div class="pace-grid">'+opt1+opt2+'</div>';
+  }
+  return '<div class="pace-box"><div class="pace-hdr"><span>⚡ Как выйти на желаемый темп</span></div><div class="pace-inps"><label>Хочу темп <input type="number" step="0.5" min="0.5" max="30" id="pcT" value="'+T+'"> /день</label><label>Ударно <input type="number" step="1" min="1" max="50" id="pcB" value="'+B+'"> /день</label><label>Выйти за <input type="number" step="1" min="1" max="60" id="pcN" value="'+N+'"> дн.</label></div><div id="paceRes">'+body+'</div></div>';
 }
 function computeSrsStats(map){
   const vals=Object.values(map||{}).filter(x=>x&&typeof x.ti==='number');
   let studied_sections=vals.length;
   let mastered_sections=vals.filter(x=>(x.lvl||0)>=1).length;
-  let fullDone=0;
+  let fullDone=0,doneToday=0,totalQs=0;
+  const seenQ=new Set();
   TICKETS.forEach((t,tIdx)=>t.questions.forEach((q,qIdx)=>{
-    if(isQDone(tIdx,qIdx))fullDone++;
+    const dk=q.full.replace(/^№\s*\d+\.\s*/,'').trim();if(seenQ.has(dk))return;seenQ.add(dk);
+    totalQs++;
+    if(isQDone(tIdx,qIdx)){
+      fullDone++;
+      if(isQDoneToday(tIdx,qIdx))doneToday++;
+    }
   }));
   try{
     const dc=JSON.parse(localStorage.getItem('exam-done-cnt-v1')||'{}');
     dc[EXAM_SUBJ]=fullDone;
     localStorage.setItem('exam-done-cnt-v1',JSON.stringify(dc));
+    const ps=JSON.parse(localStorage.getItem('exam-plan-stats-v1')||'{}');
+    ps[EXAM_SUBJ]={date:localDateKey(),done:fullDone,today:doneToday,total:totalQs};
+    localStorage.setItem('exam-plan-stats-v1',JSON.stringify(ps));
   }catch(e){}
-  return {studied_sections,studied_questions:fullDone,mastered_sections};
+  return {studied_sections,studied_questions:fullDone,mastered_sections,done_today:doneToday};
 }
 function getSubjTrkPayload(){
   const out={},pref=EXAM_SUBJ+':';
@@ -949,6 +1037,8 @@ async function pushExamCloud(){
       studied_sections:st.studied_sections,
       studied_questions:st.studied_questions,
       mastered_sections:st.mastered_sections,
+      done_today:st.done_today||0,
+      done_today_date:localDateKey(),
       study_seconds:getStudySec(),
       updated_at:new Date().toISOString()
     },{onConflict:'user_id,subject'});
@@ -1608,6 +1698,18 @@ $('main').addEventListener('click',e=>{
   renderMain();
 });
 
+$('main').addEventListener('input',e=>{
+  if(e.target.id==='pcT'||e.target.id==='pcB'||e.target.id==='pcN'){
+    const tEl=$('pcT'),bEl=$('pcB'),nEl=$('pcN');
+    if(tEl&&tEl.value)paceCfg.t=Math.max(0.5,+tEl.value);
+    if(bEl&&bEl.value)paceCfg.b=Math.max(1,+bEl.value);
+    if(nEl&&nEl.value)paceCfg.n=Math.max(1,+nEl.value);
+    savePaceCfg();
+    const id=e.target.id;
+    renderTracker();
+    const el=$(id);if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length);}catch(ex){}}
+  }
+});
 $('main').addEventListener('focusout',e=>{
   if(!editMode)return;
   const ce=e.target.closest('.ce');
@@ -1633,7 +1735,7 @@ $('undobtn').onclick=()=>{
   touchEdits();
   if(typeof h.ti==='number' && typeof h.qi==='number'){ti=h.ti;qi=h.qi;}
   (function(){const p=new URLSearchParams(location.search);const pt=p.get('t'),pq=p.get('q');if(pt!==null&&TICKETS[+pt])ti=+pt;if(pq!==null&&TICKETS[ti].questions[+pq])qi=+pq;})();
-syncTmrUi();seedSrsFromChk();renderBars();renderMain();checkAdminMine();
+syncTmrUi();seedSrsFromChk();computeSrsStats(srs);renderBars();renderMain();checkAdminMine();
 };
 
 $('main').onclick=e=>{

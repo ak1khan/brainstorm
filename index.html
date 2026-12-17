@@ -77,6 +77,16 @@ input{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px so
 .study-opt .n{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--mu);margin-top:1px}
 .study-opt.right{border-color:var(--ok);background:var(--okbg);font-weight:600}
 .study-opt.right .n{background:var(--ok);border-color:var(--ok);color:var(--on)}
+.plan-card{margin-top:14px;padding:14px;border-radius:14px;border:1px solid var(--bd);background:var(--card)}
+.plan-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.plan-bar{height:8px;background:var(--bd);border-radius:99px;overflow:hidden;margin-bottom:10px}
+.plan-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),#16a34a);transition:width .25s}
+.plan-sub{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;background:var(--bg);border:1px solid var(--bd);font-size:13px;margin-top:6px}
+.plan-calc{margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+.plan-inps{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:12.5px;color:var(--mu)}
+.plan-inps label{display:inline-flex;align-items:center;gap:4px}
+.plan-inps input{width:54px;padding:4px 5px;border-radius:7px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-weight:700;text-align:center}
+.plan-opt{background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:9px 11px;font-size:12.5px;line-height:1.45;margin-top:6px}
 </style>
 </head>
 <body>
@@ -238,6 +248,169 @@ function fmtLeadName(email) {
   if (e.includes("osmaev")) return "Adam";
   return email || "—";
 }
+
+let myExamPlan = { patan: null, mikra: null };
+let showPaceCalc = false;
+let paceTab = "mikra";
+let paceCfg = { t: 3, b: 6, n: 5 };
+try {
+  const pc = JSON.parse(localStorage.getItem("exam-pace-cfg-v1") || "{}");
+  if (pc.t) paceCfg.t = +pc.t;
+  if (pc.b) paceCfg.b = +pc.b;
+  if (pc.n) paceCfg.n = +pc.n;
+} catch (e) {}
+function localDateKey(ts) {
+  const d = ts ? new Date(ts) : new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function loadLocalPlanCache() {
+  try {
+    const ps = JSON.parse(localStorage.getItem("exam-plan-stats-v1") || "{}");
+    const today = localDateKey();
+    for (const s of ["patan", "mikra"]) {
+      if (ps[s]) {
+        myExamPlan[s] = {
+          done: ps[s].done || 0,
+          today: ps[s].date === today ? (ps[s].today || 0) : 0,
+          total: ps[s].total || (s === "patan" ? 120 : 119)
+        };
+      }
+    }
+  } catch (e) {}
+}
+loadLocalPlanCache();
+async function pullMyExamPlan() {
+  if (!sb || !user) return;
+  try {
+    const { data, error } = await sb.from("exam_progress").select("subject,studied_questions,done_today,done_today_date").eq("user_id", user.id);
+    if (error || !data) return;
+    const today = localDateKey();
+    data.forEach(r => {
+      if (r.subject !== "patan" && r.subject !== "mikra") return;
+      const tot = r.subject === "patan" ? 120 : 119;
+      myExamPlan[r.subject] = {
+        done: r.studied_questions || 0,
+        today: r.done_today_date === today ? (r.done_today || 0) : 0,
+        total: tot
+      };
+    });
+    render();
+  } catch (e) {}
+}
+function getSubjPlanData(subj) {
+  const isP = subj === "patan";
+  const total = (myExamPlan[subj] && myExamPlan[subj].total) || (isP ? 120 : 119);
+  const done = (myExamPlan[subj] && myExamPlan[subj].done) || 0;
+  const today = (myExamPlan[subj] && myExamPlan[subj].today) || 0;
+  const examIso = isP ? "2027-01-21T09:00:00" : "2027-01-14T09:00:00";
+  const days = Math.max(1, Math.ceil((new Date(examIso) - new Date()) / (24 * 3600e3)));
+  const left = Math.max(0, total - done);
+  const leftStart = Math.max(0, total - Math.max(0, done - today));
+  const planToday = Math.ceil(leftStart / days);
+  const pace = left / days;
+  return { subj, name: isP ? "🔬 Патан" : "🦠 Микра", examLbl: isP ? "21 янв" : "14 янв", total, done, today, left, days, planToday, pace };
+}
+function togglePaceCalc() { showPaceCalc = !showPaceCalc; render(); }
+function setPaceTab(t) { paceTab = t; render(); }
+function onPaceInput(key, val) {
+  const v = parseFloat(val);
+  if (!isNaN(v) && v > 0) {
+    paceCfg[key] = v;
+    try { localStorage.setItem("exam-pace-cfg-v1", JSON.stringify(paceCfg)); } catch (e) {}
+    const box = document.getElementById("idxPaceRes");
+    if (box) box.innerHTML = buildIdxPaceResHtml();
+  }
+}
+function fmtFutRu(addD) {
+  const d = new Date(Date.now() + addD * 24 * 3600e3);
+  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+}
+function calcSinglePaceHtml(label, left, days) {
+  const T = Math.max(0.5, Number(paceCfg.t) || 3);
+  const B = Math.max(1, Number(paceCfg.b) || 6);
+  const N = Math.max(1, Math.min(Math.max(1, days - 1), Math.round(Number(paceCfg.n) || 5)));
+  const cur = days > 0 ? left / days : 0;
+  if (left <= 0) return `<div class="plan-opt">🎉 <b>${label}</b>: все вопросы выучены!</div>`;
+  if (cur <= T + 1e-9) {
+    return `<div class="plan-opt" style="border-color:var(--ok)">✅ <b>${label}</b>: темп уже <b>${cur.toFixed(1)} вопр./день</b> (≤ ${T}). Просто держи по <b>${Math.ceil(cur)}/день</b>!</div>`;
+  }
+  const extra = Math.ceil(left - T * days);
+  let o1 = "";
+  if (B <= T) {
+    o1 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 1 · Ударный темп:</b> задай значение больше ${T} вопр./день.</div>`;
+  } else {
+    const k = Math.ceil((left - T * days) / (B - T));
+    if (k >= days) {
+      const fin = Math.ceil(left / B);
+      o1 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 1 · По ${B} вопр./день:</b> полностью закроешь за <b>${fin} дн.</b> (к ${fmtFutRu(fin)}).</div>`;
+    } else {
+      const totB = Math.min(left, k * B);
+      const rem = Math.max(0, left - totB), remD = Math.max(1, days - k);
+      o1 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 1 · Ударно по ${B}/день:</b> учи так ближайшие <b>${k} дн.</b> (всего ${totB} вопр.) → с <b>${fmtFutRu(k)}</b> темп станет <b>${(rem / remD).toFixed(1)}/день</b> (≤ ${T}).</div>`;
+    }
+  }
+  let o2 = "";
+  if (days <= 1) {
+    o2 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 2 · За срок:</b> остался 1 день (${left} вопр.).</div>`;
+  } else {
+    const X = Math.max(1, Math.ceil(left - T * (days - N)));
+    const pd = X / N;
+    o2 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 2 · Выйти за ${N} дн.:</b> учи по <b>${Math.ceil(pd)} вопр./день</b> (${pd.toFixed(1)}/д, всего ${X} вопр.) → с <b>${fmtFutRu(N)}</b> темп станет <b>≤ ${T}/день</b>.</div>`;
+  }
+  return `<div class="mu" style="font-size:12px;margin-bottom:4px"><b>${label}</b>: сейчас <b>${cur.toFixed(1)}/день</b> (лишних <b>+${extra} вопр.</b> сверх цели ${T}/день)</div>${o1}${o2}`;
+}
+function buildIdxPaceResHtml() {
+  const m = getSubjPlanData("mikra"), p = getSubjPlanData("patan");
+  if (paceTab === "mikra") return calcSinglePaceHtml("🦠 Микра", m.left, m.days);
+  if (paceTab === "patan") return calcSinglePaceHtml("🔬 Патан", p.left, p.days);
+  return calcSinglePaceHtml("🦠 Микра", m.left, m.days) + '<div style="height:8px"></div>' + calcSinglePaceHtml("🔬 Патан", p.left, p.days);
+}
+function renderDailyPlanBox() {
+  const m = getSubjPlanData("mikra"), p = getSubjPlanData("patan");
+  const totToday = m.today + p.today;
+  const totPlan = m.planToday + p.planToday;
+  const pct = totPlan > 0 ? Math.min(100, Math.round(totToday / totPlan * 100)) : 100;
+  const hitAll = totPlan > 0 && totToday >= totPlan;
+  const rowHtml = x => {
+    const ok = x.today >= x.planToday && x.planToday > 0;
+    return `<div class="plan-sub">
+      <div><b>${x.name}</b> <span class="mu" style="font-size:11.5px">· ${x.examLbl} (${x.days} дн)</span></div>
+      <div style="text-align:right;white-space:nowrap">
+        <b style="color:${ok ? "var(--ok)" : "var(--tx)"}">${x.today} / ${x.planToday}</b>
+        <span class="mu" style="font-size:11.5px"> · темп ${x.pace.toFixed(1)}/д</span>
+      </div>
+    </div>`;
+  };
+  let calcHtml = "";
+  if (showPaceCalc) {
+    const tabs = [["mikra","🦠 Микра"],["patan","🔬 Патан"],["both","📚 Оба"]].map(([k, lbl]) =>
+      `<button class="s" style="width:auto;margin:0;padding:4px 9px;font-size:12px;${paceTab===k?"border-color:var(--ac);color:var(--ac);font-weight:700":""}" onclick="setPaceTab('${k}')">${lbl}</button>`
+    ).join("");
+    calcHtml = `<div class="plan-calc">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${tabs}</div>
+      <div class="plan-inps">
+        <label>Хочу темп <input type="number" step="0.5" min="0.5" max="30" value="${paceCfg.t}" oninput="onPaceInput('t',this.value)"> /д</label>
+        <label>Ударно <input type="number" step="1" min="1" max="50" value="${paceCfg.b}" oninput="onPaceInput('b',this.value)"> /д</label>
+        <label>За <input type="number" step="1" min="1" max="60" value="${paceCfg.n}" oninput="onPaceInput('n',this.value)"> дн.</label>
+      </div>
+      <div id="idxPaceRes">${buildIdxPaceResHtml()}</div>
+    </div>`;
+  }
+  return `<div class="plan-card">
+    <div class="plan-top">
+      <div><b>🎯 План на сегодня</b> <span class="mu" style="font-size:12px">(оба предмета)</span></div>
+      <div style="font-weight:800;font-size:16px;color:${hitAll ? "var(--ok)" : "var(--ac)"}">${totToday} / ${totPlan} ${hitAll ? "✔" : ""}</div>
+    </div>
+    <div class="plan-bar"><i style="width:${pct}%"></i></div>
+    ${rowHtml(m)}
+    ${rowHtml(p)}
+    <button class="s" style="margin-top:9px;padding:7px 10px;font-size:12.5px" onclick="togglePaceCalc()">
+      ⚡ Как снизить темп (калькулятор) ${showPaceCalc ? "▲" : "▼"}
+    </button>
+    ${calcHtml}
+  </div>`;
+}
+
 function renderExamLeadBox() {
   if (!sb) return "";
   let inner = "";
@@ -478,6 +651,7 @@ async function initAuth() {
       user = data.session.user;
       await checkAdmin();
       await pullCloud();
+      pullMyExamPlan();
     } else if (user) {
       user = null;
       render();
@@ -490,6 +664,7 @@ async function initAuth() {
         showAuthForm = false;
         await checkAdmin();
         await pullCloud();
+        pullMyExamPlan();
       } else if (changed && !user) {
         isAdmin = false;
         syncStatus = "";
@@ -983,6 +1158,7 @@ function renderLanding(app) {
         </div>
       </div>
       ${activeHtml}
+      ${renderDailyPlanBox()}
       ${renderExamLeadBox()}
       ${archiveSection}
     </div>
