@@ -87,6 +87,9 @@ input{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px so
 .plan-inps label{display:inline-flex;align-items:center;gap:4px}
 .plan-inps input{width:54px;padding:4px 5px;border-radius:7px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-weight:700;text-align:center}
 .plan-opt{background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:9px 11px;font-size:12.5px;line-height:1.45;margin-top:6px}
+@keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.82)}}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:4px;vertical-align:middle;animation:livePulse 1.4s infinite}
+.live-tag{display:inline-flex;align-items:center;font-size:11px;font-weight:700;color:#22c55e;margin-top:2px}
 </style>
 </head>
 <body>
@@ -232,16 +235,53 @@ async function syncLocalExamProgressToCloud() {
     } catch (e) {}
   }
 }
-async function loadExamLead() {
-  if (!sb) return;
-  examLeadBusy = true; examLeadErr = ""; render();
+let examLiveCh = null, examLiveOn = false, examLivePoll = null, examLiveTick = null;
+function startExamLive() {
+  if (!sb || examLiveCh) return;
   try {
-    await syncLocalExamProgressToCloud();
-    const { data, error } = await sb.rpc("get_exam_leaderboard_v3");
+    examLiveCh = sb.channel("exam-live")
+      .on("broadcast", { event: "exam_upd" }, () => {
+        if (showExamLead) loadExamLead(true);
+        if (user) pullMyExamPlan();
+      })
+      .subscribe(st => {
+        examLiveOn = (st === "SUBSCRIBED");
+        if (showExamLead) render();
+      });
+  } catch (e) {}
+  if (!examLivePoll) {
+    examLivePoll = setInterval(() => {
+      if (showExamLead && !document.hidden) loadExamLead(true);
+    }, 30000);
+  }
+  if (!examLiveTick) {
+    examLiveTick = setInterval(() => {
+      if (!showExamLead || document.hidden) return;
+      const now = Date.now();
+      document.querySelectorAll("[data-lhb]").forEach(el => {
+        const hb = Number(el.dataset.lhb || 0);
+        const base = Number(el.dataset.lbase || 0);
+        if (!hb) return;
+        const sec = base + Math.max(0, Math.floor((now - hb) / 1000));
+        const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+        const p = n => String(n).padStart(2, "0");
+        el.textContent = h ? (h + "ч " + p(m) + "м " + p(s) + "с") : (m + "м " + p(s) + "с");
+      });
+    }, 1000);
+  }
+}
+async function loadExamLead(silent) {
+  if (!sb) return;
+  startExamLive();
+  if (!silent) { examLeadBusy = true; examLeadErr = ""; render(); }
+  try {
+    if (!silent) await syncLocalExamProgressToCloud();
+    const { data, error } = await sb.rpc("get_exam_leaderboard_v4");
     if (error) throw error;
     examLeadRows = data || [];
+    examLeadErr = "";
   } catch (e) {
-    examLeadErr = e.message || "Ошибка загрузки";
+    if (!silent) examLeadErr = e.message || "Ошибка загрузки";
   }
   examLeadBusy = false; render();
 }
@@ -480,12 +520,16 @@ function renderExamLeadBox() {
         if (em === "oakihanov@gmail.com" || em === "ioakihanov@gmail.com") return;
         if (examLeadTab !== "all" && r.subject !== examLeadTab) return;
         const k = r.user_id;
-        if (!agg[k]) agg[k] = { id: r.user_id, email: r.user_email || r.user_id.slice(0, 8), q: 0, s: 0, m: 0, sec: 0, secToday: 0, upd: r.updated_at };
+        if (!agg[k]) agg[k] = { id: r.user_id, email: r.user_email || r.user_id.slice(0, 8), q: 0, s: 0, m: 0, sec: 0, secToday: 0, upd: r.updated_at, liveSubj: "", liveHb: 0 };
         agg[k].q += r.studied_questions || 0;
         agg[k].s += r.studied_sections || 0;
         agg[k].m += r.mastered_sections || 0;
         agg[k].sec += r.study_seconds || 0;
         if (r.study_today_date === todayStr) agg[k].secToday += r.study_seconds_today || 0;
+        if (r.is_studying && r.last_heartbeat_at) {
+          const hb = Date.parse(r.last_heartbeat_at) || 0;
+          if (hb > agg[k].liveHb) { agg[k].liveHb = hb; agg[k].liveSubj = r.subject; }
+        }
         if (r.updated_at && (!agg[k].upd || r.updated_at > agg[k].upd)) agg[k].upd = r.updated_at;
       });
       const list = Object.values(agg).sort((a, b) => b.q - a.q || b.sec - a.sec);
@@ -494,15 +538,25 @@ function renderExamLeadBox() {
         const med = ["🥇", "🥈", "🥉"];
         const rows = list.map((u, i) => {
           const isMe = user && u.id === user.id;
-          const fmtTm = s => s >= 3600 ? (Math.floor(s/3600)+"ч "+Math.floor((s%3600)/60)+"м") : (s >= 60 ? (Math.floor(s/60)+"м") : (s > 0 ? (s+"с") : "—"));
-          const tm = fmtTm(u.sec), tmT = fmtTm(u.secToday);
-          const dt = u.upd ? new Date(u.upd).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }) : "—";
+          const liveAdd = u.liveHb ? Math.max(0, Math.floor((Date.now() - u.liveHb) / 1000)) : 0;
+          const fmtTm = (s, live) => {
+            if (live) {
+              const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sc = s%60, p = n => String(n).padStart(2,"0");
+              return h ? (h+"ч "+p(m)+"м "+p(sc)+"с") : (m+"м "+p(sc)+"с");
+            }
+            return s >= 3600 ? (Math.floor(s/3600)+"ч "+Math.floor((s%3600)/60)+"м") : (s >= 60 ? (Math.floor(s/60)+"м") : (s > 0 ? (s+"с") : "—"));
+          };
+          const tm = fmtTm(u.sec + liveAdd, !!u.liveHb), tmT = fmtTm(u.secToday + liveAdd, !!u.liveHb);
+          const liveBadge = u.liveHb ? `<div class="live-tag"><span class="live-dot"></span>Учит ${u.liveSubj === "mikra" ? "Микру" : "Патан"}</div>` : "";
+          const dt = u.liveHb ? '<span style="color:#22c55e;font-weight:700">сейчас</span>' : (u.upd ? new Date(u.upd).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }) : "—");
+          const lAttrT = u.liveHb ? ` data-lhb="${u.liveHb}" data-lbase="${u.secToday}"` : "";
+          const lAttrA = u.liveHb ? ` data-lhb="${u.liveHb}" data-lbase="${u.sec}"` : "";
           return `<tr style="border-bottom:1px solid var(--bd);${isMe?"font-weight:700":""}">
             <td style="padding:6px 4px">${med[i] || ("#" + (i + 1))}</td>
-            <td style="padding:6px 4px;word-break:break-all">${esc(fmtLeadName(u.email))}${isMe ? " (ты)" : ""}</td>
+            <td style="padding:6px 4px;word-break:break-word"><div>${esc(fmtLeadName(u.email))}${isMe ? " (ты)" : ""}</div>${liveBadge}</td>
             <td style="padding:6px 4px;text-align:right;font-weight:700">${u.q}</td>
-            <td style="padding:6px 4px;text-align:right;white-space:nowrap;color:var(--ac);font-weight:600">${tmT}</td>
-            <td style="padding:6px 4px;text-align:right;white-space:nowrap;color:var(--ok);font-weight:600">${tm}</td>
+            <td style="padding:6px 4px;text-align:right;white-space:nowrap;color:var(--ac);font-weight:600;font-variant-numeric:tabular-nums"${lAttrT}>${tmT}</td>
+            <td style="padding:6px 4px;text-align:right;white-space:nowrap;color:var(--ok);font-weight:600;font-variant-numeric:tabular-nums"${lAttrA}>${tm}</td>
             <td style="padding:6px 4px;text-align:right;color:var(--mu);font-size:12px">${dt}</td>
           </tr>`;
         }).join("");
@@ -520,7 +574,7 @@ function renderExamLeadBox() {
     inner = `<div class="arch-box">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
         <div style="display:flex;gap:6px">${tabs}</div>
-        <button class="s" style="width:auto;margin:0;padding:5px 10px;font-size:12.5px" onclick="loadExamLead()">🔄 Обновить</button>
+        <div style="display:flex;align-items:center;gap:8px">${examLiveOn ? '<span style="font-size:11.5px;color:#22c55e;font-weight:700"><span class="live-dot"></span>Live</span>' : ''}<button class="s" style="width:auto;margin:0;padding:5px 10px;font-size:12.5px" onclick="loadExamLead()">🔄 Обновить</button></div>
       </div>
       ${body}
     </div>`;

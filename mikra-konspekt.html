@@ -831,7 +831,7 @@ function toggleTimer(){
   if(tmr.runSince){
     flushTimer();tmr.runSince=0;saveTmr();syncTmrUi();pushExamCloud();
   }else{
-    tmr.runQ=qKey(ti,qi);tmr.runSince=Date.now();saveTmr();syncTmrUi();
+    tmr.runQ=qKey(ti,qi);tmr.runSince=Date.now();saveTmr();syncTmrUi();pushExamCloud();
   }
 }
 setInterval(()=>{
@@ -1056,11 +1056,18 @@ function getSubjTrkPayload(){
   });
   return out;
 }
+let liveCh=null;
+function ensureLiveCh(){
+  if(liveCh||!sbClient||!sbClient.channel)return liveCh;
+  try{liveCh=sbClient.channel('exam-live');liveCh.subscribe();}catch(e){}
+  return liveCh;
+}
 async function pushExamCloud(){
   if(!sbClient||!sbUser)return;
   try{
     const st=computeSrsStats(srs);
-    await sbClient.from('exam_progress').upsert({
+    const nowIso=new Date().toISOString();
+    const {error}=await sbClient.from('exam_progress').upsert({
       user_id:sbUser.id,
       subject:EXAM_SUBJ,
       user_email:sbUser.email||'',
@@ -1078,8 +1085,15 @@ async function pushExamCloud(){
       study_seconds:getStudySec(),
       study_seconds_today:getTodayStudySec(),
       study_today_date:localDateKey(),
-      updated_at:new Date().toISOString()
+      is_studying:!!tmr.runSince,
+      timer_started_at:tmr.runSince?new Date(tmr.runSince).toISOString():null,
+      last_heartbeat_at:tmr.runSince?nowIso:null,
+      updated_at:nowIso
     },{onConflict:'user_id,subject'});
+    if(!error){
+      const ch=ensureLiveCh();
+      if(ch)ch.send({type:'broadcast',event:'exam_upd',payload:{subj:EXAM_SUBJ,uid:sbUser.id,studying:!!tmr.runSince}}).catch(()=>{});
+    }
   }catch(e){}
 }
 async function pullExamCloud(){
@@ -1271,6 +1285,7 @@ const SB_OPTS={auth:{persistSession:true,autoRefreshToken:true,detectSessionInUr
       return;
     }
     sbUser=u;
+    ensureLiveCh();
     await pullExamCloud();
     const {data,error}=await sbClient.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();
     if(!error&&data&&data.user_id){
