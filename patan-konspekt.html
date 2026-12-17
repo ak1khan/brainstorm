@@ -67,7 +67,8 @@ tr.grp td.k{background:var(--tag)}
 .ebtn{font-size:15px;min-width:34px;cursor:pointer;transition:.15s}
 .ubtn{margin-left:auto;font-size:17px;min-width:34px;cursor:pointer}
 .ubtn[hidden]{display:none}
-.qreset-inline{margin-left:10px;padding:2px 8px;border-radius:6px;border:1px solid #ef4444;background:transparent;color:#ef4444;font-size:11.5px;font-weight:600;cursor:pointer}
+.qreset-inline{display:none;margin-left:10px;padding:2px 8px;border-radius:6px;border:1px solid #ef4444;background:transparent;color:#ef4444;font-size:11.5px;font-weight:600;cursor:pointer}
+body.editing .qreset-inline{display:inline-block}
 .qreset-inline:hover{background:#ef4444;color:#fff}
 body.editing .ebtn{background:var(--ed);color:#fff;border-color:var(--ed)}
 .ed-mark{background:var(--edbg);border:1px solid var(--ed);border-radius:4px;padding:0 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
@@ -1616,6 +1617,7 @@ $('main').onclick=e=>{
   if(e.target.id==='resetqTop' || e.target.id==='resetq'){
     const k=qKey(ti,qi);
     if(edits[k]){
+      if(!confirm('Сбросить ваши правки в этом вопросе к исходному виду?'))return;
       pushHistory(ti,qi,edits[k]);
       delete edits[k];
       try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(ex){}
