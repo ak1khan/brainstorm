@@ -785,8 +785,10 @@ setInterval(()=>{
 },1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&tmr.runSince){flushTimer();pushExamCloud();}});
 const TDKEY='exam-tracker-done-v1';
-let trkMode=false,trkDone={};
+const TDTSKEY='exam-tracker-done-ts-v1';
+let trkMode=false,trkDone={},trkDoneTs={};
 try{trkDone=JSON.parse(localStorage.getItem(TDKEY)||'{}')}catch(e){trkDone={}}
+try{trkDoneTs=JSON.parse(localStorage.getItem(TDTSKEY)||'{}')}catch(e){trkDoneTs={}}
 function getTrkSec(q){return q.secName||'1. Общая микробиология и экология';}
 const CHRONO=(function(){
   const seen=new Set(),arr=[];
@@ -844,7 +846,8 @@ function isQDone(tIdx,qIdx){
 function toggleQDone(tIdx,qIdx){
   const k=EXAM_SUBJ+':'+qKey(tIdx,qIdx);
   trkDone[k]=!isQDone(tIdx,qIdx);
-  try{localStorage.setItem(TDKEY,JSON.stringify(trkDone))}catch(e){}
+  trkDoneTs[k]=Date.now();
+  try{localStorage.setItem(TDKEY,JSON.stringify(trkDone));localStorage.setItem(TDTSKEY,JSON.stringify(trkDoneTs))}catch(e){}
   pushExamCloud();
   renderBars();renderMain();
 }
@@ -888,6 +891,13 @@ function computeSrsStats(map){
   }));
   return {studied_sections,studied_questions:qSet.size,mastered_sections};
 }
+function getSubjTrkPayload(){
+  const out={},pref=EXAM_SUBJ+':';
+  Object.keys(trkDone).forEach(k=>{
+    if(k.startsWith(pref))out[k]={v:!!trkDone[k],ts:trkDoneTs[k]||0};
+  });
+  return out;
+}
 async function pushExamCloud(){
   if(!sbClient||!sbUser)return;
   try{
@@ -897,6 +907,8 @@ async function pushExamCloud(){
       subject:EXAM_SUBJ,
       user_email:sbUser.email||'',
       srs,
+      trk_done:getSubjTrkPayload(),
+      q_timers:tmr.byQ||{},
       studied_sections:st.studied_sections,
       studied_questions:st.studied_questions,
       mastered_sections:st.mastered_sections,
@@ -908,29 +920,75 @@ async function pushExamCloud(){
 async function pullExamCloud(){
   if(!sbClient||!sbUser)return;
   try{
-    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
+    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,trk_done,q_timers').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
     if(error)return;
-    let localNewer=false,cloudChanged=false;
+    let localNewer=false,cloudChanged=false,chkChanged=false,trkChanged=false,tmrChanged=false;
     const remote=(data&&data.srs)||{};
     Object.keys(remote).forEach(k=>{
-      if(!srs[k] || (remote[k].last||0)>(srs[k].last||0)){srs[k]=remote[k];cloudChanged=true;}
+      if(!srs[k] || (remote[k].last||0)>(srs[k].last||0)){
+        srs[k]=remote[k];
+        cloudChanged=true;
+      }
     });
     Object.keys(srs).forEach(k=>{
       if(!remote[k] || (srs[k].last||0)>(remote[k].last||0))localNewer=true;
+      const rec=srs[k];
+      if(rec && typeof rec.ti==='number' && typeof rec.qi==='number' && typeof rec.si==='number'){
+        const qk=qKey(rec.ti,rec.qi);
+        if(!chkRes[qk])chkRes[qk]={};
+        const r=rec.rate||((rec.lvl||0)>=1?'ok':'no');
+        if(chkRes[qk][rec.si]!==r && (cloudChanged || !chkRes[qk][rec.si])){
+          chkRes[qk][rec.si]=r;
+          chkChanged=true;
+        }
+      }
     });
-    if(cloudChanged){
-      try{localStorage.setItem(SKEY,JSON.stringify(srs))}catch(ex){}
-      syncRevBtn();
-      if(mineMode||revMode)renderMain();
-    }
+    const remoteTrk=(data&&data.trk_done)||{};
+    const pref=EXAM_SUBJ+':';
+    Object.keys(remoteTrk).forEach(k=>{
+      if(!k.startsWith(pref))return;
+      const entry=remoteTrk[k];
+      const rv=typeof entry==='object'&&entry!==null?!!entry.v:!!entry;
+      const rts=typeof entry==='object'&&entry!==null?(entry.ts||0):0;
+      const lts=trkDoneTs[k]||0;
+      if(!(k in trkDone) || rts>lts || (rts===lts && rv && !trkDone[k])){
+        trkDone[k]=rv;
+        trkDoneTs[k]=rts;
+        trkChanged=true;
+      }
+    });
+    Object.keys(trkDone).forEach(k=>{
+      if(!k.startsWith(pref))return;
+      const entry=remoteTrk[k];
+      const rts=typeof entry==='object'&&entry!==null?(entry.ts||0):0;
+      if(!(k in remoteTrk) || (trkDoneTs[k]||0)>rts)localNewer=true;
+    });
+    const remoteQT=(data&&data.q_timers)||{};
+    if(!tmr.byQ)tmr.byQ={};
+    Object.keys(remoteQT).forEach(qk=>{
+      if((remoteQT[qk]||0)>(tmr.byQ[qk]||0)){tmr.byQ[qk]=remoteQT[qk];tmrChanged=true;}
+    });
+    Object.keys(tmr.byQ).forEach(qk=>{
+      if((tmr.byQ[qk]||0)>(remoteQT[qk]||0))localNewer=true;
+    });
+    if(cloudChanged){try{localStorage.setItem(SKEY,JSON.stringify(srs))}catch(ex){}}
+    if(chkChanged){try{localStorage.setItem(CKEY,JSON.stringify(chkRes))}catch(ex){}}
+    if(trkChanged){try{localStorage.setItem(TDKEY,JSON.stringify(trkDone));localStorage.setItem(TDTSKEY,JSON.stringify(trkDoneTs))}catch(ex){}}
     if(data && typeof data.study_seconds==='number' && data.study_seconds>getStudySec()){
-      tmr.sec=data.study_seconds;if(tmr.runSince)tmr.runSince=Date.now();saveTmr();syncTmrUi();
+      tmr.sec=data.study_seconds;if(tmr.runSince)tmr.runSince=Date.now();tmrChanged=true;
+    }
+    if(tmrChanged){saveTmr();syncTmrUi();}
+    if(cloudChanged||chkChanged||trkChanged||tmrChanged){
+      syncRevBtn();
+      if(!editMode){renderBars();renderMain();}
     }
     const stNow=computeSrsStats(srs);
     const locSec=getStudySec();
-    if((localNewer && Object.keys(srs).length) || (stNow.studied_questions>0 && !data) || (locSec>((data&&data.study_seconds)||0)))await pushExamCloud();
+    const hasLocalTrk=Object.keys(trkDone).some(k=>k.startsWith(pref));
+    if((localNewer && (Object.keys(srs).length||hasLocalTrk||Object.keys(tmr.byQ).length)) || (stNow.studied_questions>0 && !data) || (locSec>((data&&data.study_seconds)||0)))await pushExamCloud();
   }catch(e){}
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sbUser&&!editMode)pullExamCloud();});
 async function loadLeaderboard(){
   if(!sbClient||!isAdmin)return;
   leadLoading=true;leadErr='';renderMain();
