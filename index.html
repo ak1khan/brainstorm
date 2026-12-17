@@ -285,23 +285,36 @@ function loadLocalPlanCache() {
 }
 loadLocalPlanCache();
 async function pullMyExamPlan() {
+  loadLocalPlanCache();
   if (!sb || !user) return;
   try {
-    const { data, error } = await sb.from("exam_progress").select("subject,studied_questions,done_today,done_today_date").eq("user_id", user.id);
+    const { data, error } = await sb.from("exam_progress").select("subject,studied_questions,done_today,done_today_date,updated_at").eq("user_id", user.id);
     if (error || !data) return;
     const today = localDateKey();
+    let locMap = {};
+    try { locMap = JSON.parse(localStorage.getItem("exam-plan-stats-v1") || "{}"); } catch (e) {}
     data.forEach(r => {
       if (r.subject !== "patan" && r.subject !== "mikra") return;
       const tot = r.subject === "patan" ? 120 : 119;
-      myExamPlan[r.subject] = {
-        done: r.studied_questions || 0,
-        today: r.done_today_date === today ? (r.done_today || 0) : 0,
-        total: tot
-      };
+      const loc = locMap[r.subject];
+      const locTs = (loc && loc.ts) || 0;
+      const remTs = r.updated_at ? Date.parse(r.updated_at) : 0;
+      const remToday = r.done_today_date === today ? (r.done_today || 0) : 0;
+      const locToday = (loc && loc.date === today) ? (loc.today || 0) : 0;
+      if (loc && locTs > remTs + 2000) {
+        myExamPlan[r.subject] = { done: loc.done || 0, today: locToday, total: loc.total || tot };
+      } else {
+        myExamPlan[r.subject] = {
+          done: Math.max(r.studied_questions || 0, (loc && loc.date === today) ? (loc.done || 0) : 0),
+          today: Math.max(remToday, locToday),
+          total: tot
+        };
+      }
     });
     render();
   } catch (e) {}
 }
+window.addEventListener("pageshow", () => { loadLocalPlanCache(); render(); if (user) pullMyExamPlan(); });
 function getGoalOvr(subj) {
   try {
     const m = JSON.parse(localStorage.getItem("exam-goal-ovr-v1") || "{}");
@@ -705,6 +718,7 @@ async function initAuth() {
       }
     });
     document.addEventListener("visibilitychange", async () => {
+      if (!document.hidden) { loadLocalPlanCache(); if (user) pullMyExamPlan(); render(); }
       if (!document.hidden && sb && !user) {
         const { data: d2 } = await sb.auth.getSession();
         if (d2 && d2.session && d2.session.user) { user = d2.session.user; await checkAdmin(); await pullCloud(); render(); }
