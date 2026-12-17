@@ -20,8 +20,10 @@ header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px
 .tarr{min-width:28px;padding:0 6px;font-size:16px;cursor:pointer}
 .chip{flex:none;padding:5px 11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.qrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.qchip{flex:none;padding:5px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.qrow{display:flex;gap:6px;align-items:center}
+.qbar{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex:1;min-width:0;padding:1px 0}
+.qbar::-webkit-scrollbar{display:none}
+.qchip{flex:none;padding:4px 9px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .qchip.on{background:#ffd84d;color:#101216;border-color:#101216}
 .srch{flex:1;min-width:160px;padding:6px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:13px}
 main{width:100%;padding:8px 8px 32px}
@@ -30,8 +32,10 @@ main{width:100%;padding:8px 8px 32px}
 .qsub{font-size:13px;color:var(--mu);margin:0 0 12px}
 .sec{margin-bottom:14px}
 .sec:last-child{margin-bottom:0}
-.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--hd);border:1px solid var(--bd);border-bottom:0;border-radius:8px 8px 0 0;padding:8px 12px;font-weight:700;font-size:14.5px;color:var(--ink)}
-.sec-pg{font-size:12px;font-weight:600;color:var(--mu);white-space:nowrap}
+.sec-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;background:var(--hd);border:1px solid var(--bd);border-bottom:0;border-radius:8px 8px 0 0;padding:8px 12px;font-weight:700;font-size:14.5px;color:var(--ink)}
+.sec-hl{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.sec-hr{display:flex;align-items:center;gap:6px;flex:none}
+.sec-pg{font-size:11px;font-weight:500;color:var(--mu);opacity:.82;white-space:normal}
 .tblw{width:100%;overflow-x:auto;border:1px solid var(--bd);border-radius:0 0 8px 8px}
 table{width:100%;border-collapse:collapse;table-layout:auto;font-size:14px;line-height:1.45}
 th,td{padding:8px 11px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);vertical-align:top;text-align:left}
@@ -45,6 +49,11 @@ tr.grp td.k{background:var(--tag)}
 .empty{text-align:center;padding:30px;color:var(--mu)}
 @media (max-width:720px){
   header{padding:6px 8px}
+  .top-row{flex-wrap:wrap;gap:4px;margin-bottom:5px}
+  .top-row .back{height:30px;min-width:30px;padding:0 7px;font-size:13.5px;border-radius:8px}
+  .top-row .ordbtn,.top-row .tmrbtn{font-size:12px;padding:0 7px;min-width:auto}
+  .top-row .tarr{display:none}
+  .top-row .tbar{order:10;flex:1 0 100%;margin-top:2px}
   main{padding:0 0 28px}
   .qcard{padding:10px 8px;margin-bottom:10px;border-radius:0;border-left:0;border-right:0}
   .qtitle{font-size:15.5px}
@@ -194,12 +203,12 @@ body.chrono .ordbtn{background:var(--ac);color:#fff;border-color:var(--ac)}
     <button class="back tmrbtn" id="tmrbtn" title="Таймер учёбы (старт / пауза)">⏱ 00:00</button>
     <button class="back trkbtn" id="trkbtn" title="Дашборд прогресса">📊</button>
     <button class="back rbtn" id="revbtn" title="Общее повторение пройденных вопросов">🔁<span id="revcnt"></span></button>
-    <button class="back mbtn" id="mkbtn" title="Выделить маркером">🖍</button>
-    <button class="back ebtn" id="editbtn" title="Редактировать таблицу">✎</button>
+    <button class="back mbtn" id="mkbtn" title="Выделить цветом">🎨</button>
+    <button class="back ebtn" id="editbtn" title="Редактировать таблицу">📝</button>
   </div>
   <div class="qrow">
-    <div id="qbar" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-    <input class="srch" id="srch" type="search" placeholder="Поиск по тексту билета...">
+    <div id="qbar" class="qbar"></div>
+    <input class="srch" id="srch" type="search" placeholder="Поиск по тексту билета..." hidden>
   </div>
   <div class="hlbar" id="hlbar">
     <span>Маркер:</span>
@@ -663,13 +672,13 @@ function renderSection(s,si){
         rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k,cKey('itk',si,ii))+'</span></td><td class="subk"></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
       }
     });
-    return '<div class="sec"><div class="sec-h"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Пункт / группа</th><th>Подпункт</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
+    return '<div class="sec"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr"><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }else{
     s.items.forEach((it,ii)=>{
       if(it.deleted)return;
       rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k,cKey('itk',si,ii))+'</span></td><td><div class="valw"><span class="ce"'+edAttr+' data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
     });
-    return '<div class="sec"><div class="sec-h"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span><span style="display:flex;align-items:center;gap:6px"><span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></span></div><div class="tblw"><table><thead><tr><th>Ключевое понятие</th><th>Содержание</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
+    return '<div class="sec"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr"><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }
 }
 
@@ -706,10 +715,11 @@ function renderBars(){
       const hasEd=!!edits[qKey(item.ti,item.qi)];
       const qdn=isQDone(item.ti,item.qi);
       const on=(item.ti===ti&&item.qi===qi);
-      qb+='<button class="qchip'+(on?' on':'')+'" data-ci="'+item.ci+'" title="'+esc(item.short)+'">'+(qdn?'✔ ':'')+'№ '+item.pnum+(hasEd?' ✎':'')+'</button>';
+      qb+='<button class="qchip'+(on?' on':'')+'" data-ci="'+item.ci+'" title="'+esc(item.short)+'">'+(qdn?'✔ ':'')+item.pnum+(hasEd?' ✎':'')+'</button>';
     });
     $('qbar').innerHTML=qb;
   }
+  const aq=$('qbar').querySelector('.qchip.on');if(aq)aq.scrollIntoView({inline:'center',block:'nearest'});
 }
 
 const SUPA_URL='https://rzkxktgcxpqnswtaxgoi.supabase.co';
@@ -1199,7 +1209,7 @@ function renderReview(){
   ti=cur.ti;qi=cur.qi;
   const secHtml=chkRev?renderSection(s,cur.si):'';
   ti=savedTi;qi=savedQi;
-  $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Повтор '+(chkI+1)+' из '+chkQ.length+' · Этап '+lvl+'/5 <button id="chkShufBtn" style="margin-left:6px;padding:2px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;cursor:pointer">'+(chkShuf?'🔀 Рандом':'🔢 По сроку')+'</button></span></div><div class="chk-meta">'+esc(t.title)+' · '+esc(liveQ.full)+'</div><div class="chk-q">Вспомни и перечисли: '+esc(s.t)+'</div><div class="chk-hint">Пунктов в разделе: '+cnt+(s.pg?' · '+esc(s.pg):'')+'</div>'+(chkRev?'<div class="chk-ans">'+secHtml+'</div><div class="chk-btns"><button class="chk-b ok" data-rate="ok">Знаю<small>'+nextOkLbl+'</small></button><button class="chk-b mid" data-rate="mid">Частично<small>через 12 ч</small></button><button class="chk-b no" data-rate="no">Не знаю<small>через 10 мин</small></button></div>':'<div class="chk-btns"><button class="chk-b show" id="chkShow">Показать ответ</button></div>')+'</div>';
+  $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Повтор '+(chkI+1)+' из '+chkQ.length+' · Этап '+lvl+'/5 <button id="chkShufBtn" style="margin-left:6px;padding:2px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;cursor:pointer">'+(chkShuf?'🔀 Рандом':'🔢 По сроку')+'</button></span></div><div class="chk-meta">Билет '+t.num+' · Вопрос '+(cur.qi+1)+' — '+esc(liveQ.full)+'</div><div class="chk-q">Вспомни и перечисли: '+esc(s.t)+'</div><div class="chk-hint">Пунктов в разделе: '+cnt+(s.pg?' · '+esc(s.pg):'')+'</div>'+(chkRev?'<div class="chk-ans">'+secHtml+'</div><div class="chk-btns"><button class="chk-b ok" data-rate="ok">Знаю<small>'+nextOkLbl+'</small></button><button class="chk-b mid" data-rate="mid">Частично<small>через 12 ч</small></button><button class="chk-b no" data-rate="no">Не знаю<small>через 10 мин</small></button></div>':'<div class="chk-btns"><button class="chk-b show" id="chkShow">Показать ответ</button></div>')+'</div>';
 }
 function startCheck(onlyWeak){
   const q=getEffQ(ti,qi),qk=qKey(ti,qi);
@@ -1228,7 +1238,7 @@ function renderCheck(){
   }
   const cur=chkQ[chkI],s=(q&&q.secs[cur.si])||cur.s;
   const cnt=s.items.filter(it=>!it.deleted).length;
-  $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Подпункт '+(chkI+1)+' из '+chkQ.length+' · '+esc(t.title)+' <button id="chkShufBtn" style="margin-left:6px;padding:2px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;cursor:pointer">'+(chkShuf?'🔀 Рандом':'🔢 По порядку')+'</button></span><div class="chk-dots">'+dots+'</div></div><div class="chk-meta">'+esc(q.full)+'</div><div class="chk-q">Вспомни и перечисли: '+esc(s.t)+'</div><div class="chk-hint">Пунктов в этом разделе: '+cnt+(s.pg?' · '+esc(s.pg):'')+'</div>'+(chkRev?'<div class="chk-ans">'+renderSection(s,cur.si)+'</div><div class="chk-btns"><button class="chk-b ok" data-rate="ok">Знаю</button><button class="chk-b mid" data-rate="mid">Частично</button><button class="chk-b no" data-rate="no">Не знаю</button></div>':'<div class="chk-btns"><button class="chk-b show" id="chkShow">Показать ответ</button></div>')+'</div>';
+  $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Подпункт '+(chkI+1)+' из '+chkQ.length+' · Билет '+t.num+' · Вопрос '+(qi+1)+' <button id="chkShufBtn" style="margin-left:6px;padding:2px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;cursor:pointer">'+(chkShuf?'🔀 Рандом':'🔢 По порядку')+'</button></span><div class="chk-dots">'+dots+'</div></div><div class="chk-meta">'+esc(q.full)+'</div><div class="chk-q">Вспомни и перечисли: '+esc(s.t)+'</div><div class="chk-hint">Пунктов в этом разделе: '+cnt+(s.pg?' · '+esc(s.pg):'')+'</div>'+(chkRev?'<div class="chk-ans">'+renderSection(s,cur.si)+'</div><div class="chk-btns"><button class="chk-b ok" data-rate="ok">Знаю</button><button class="chk-b mid" data-rate="mid">Частично</button><button class="chk-b no" data-rate="no">Не знаю</button></div>':'<div class="chk-btns"><button class="chk-b show" id="chkShow">Показать ответ</button></div>')+'</div>';
 }
 function renderMain(){
   if(trkMode){renderTracker();syncUndoBtn();syncRevBtn();return;}
@@ -1259,7 +1269,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">'+esc(t.title)+' · '+esc(TICKETS[ti].questions[qi].title)+' <span id="qtmrBadge" style="margin-left:8px;padding:1px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--sub);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">⏱ '+fmtTimerBtn(getQSec(ti,qi))+'</span>'+(ordMode?'<span class="cnav"><button id="cPrev">← Пред.</button><button id="cNext">След. →</button></span>':'')+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
+    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">Билет '+t.num+' · Вопрос '+(qi+1)+' <span id="qtmrBadge" style="margin-left:8px;padding:1px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--sub);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">⏱ '+fmtTimerBtn(getQSec(ti,qi))+'</span>'+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
