@@ -155,46 +155,31 @@ async function toggleExamLead() {
 }
 async function syncLocalExamProgressToCloud() {
   if (!sb || !user) return;
-  let doneMap = {};
-  try { doneMap = JSON.parse(localStorage.getItem("exam-tracker-done-v1") || "{}"); } catch (e) {}
+  let doneCnt = {};
+  try { doneCnt = JSON.parse(localStorage.getItem("exam-done-cnt-v1") || "{}"); } catch (e) {}
   for (const [subj, srsKey, tmrKey] of [["patan", "patan-srs-v1", "patan-timer-v1"], ["mikra", "mikra-srs-v1", "mikra-timer-v1"]]) {
+    if (typeof doneCnt[subj] !== "number") continue;
     let srsObj = {};
     try { srsObj = JSON.parse(localStorage.getItem(srsKey) || "{}"); } catch (e) {}
     const vals = Object.values(srsObj).filter(x => x && typeof x.ti === "number");
-    const qSet = new Set(vals.map(x => "t" + (x.ti + 1) + "_q" + x.qi));
-    let studied_sections = vals.length;
-    let mastered_sections = vals.filter(x => (x.lvl || 0) >= 1).length;
-    const pref = subj + ":";
-    Object.keys(doneMap).forEach(k => {
-      if (k.startsWith(pref) && doneMap[k] === true) {
-        const qk = k.slice(pref.length);
-        if (!qSet.has(qk)) {
-          qSet.add(qk);
-          studied_sections += 1;
-          mastered_sections += 1;
-        }
-      }
-    });
     let study_seconds = 0;
     try {
       const tx = JSON.parse(localStorage.getItem(tmrKey) || "{}");
       study_seconds = Math.floor((tx.sec || 0) + (tx.runSince ? Math.max(0, (Date.now() - tx.runSince) / 1000) : 0));
     } catch (e) {}
-    if (qSet.size > 0 || studied_sections > 0 || study_seconds > 0) {
-      try {
-        await sb.from("exam_progress").upsert({
-          user_id: user.id,
-          subject: subj,
-          user_email: user.email || "",
-          srs: srsObj,
-          studied_sections,
-          studied_questions: qSet.size,
-          mastered_sections,
-          study_seconds,
-          updated_at: new Date().toISOString()
-        }, { onConflict: "user_id,subject" });
-      } catch (e) {}
-    }
+    try {
+      await sb.from("exam_progress").upsert({
+        user_id: user.id,
+        subject: subj,
+        user_email: user.email || "",
+        srs: srsObj,
+        studied_sections: vals.length,
+        studied_questions: doneCnt[subj],
+        mastered_sections: vals.filter(x => (x.lvl || 0) >= 1).length,
+        study_seconds,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id,subject" });
+    } catch (e) {}
   }
 }
 async function loadExamLead() {
@@ -242,7 +227,7 @@ function renderExamLeadBox() {
         agg[k].sec += r.study_seconds || 0;
         if (r.updated_at && (!agg[k].upd || r.updated_at > agg[k].upd)) agg[k].upd = r.updated_at;
       });
-      const list = Object.values(agg).sort((a, b) => b.m - a.m || b.sec - a.sec || b.q - a.q);
+      const list = Object.values(agg).sort((a, b) => b.q - a.q || b.sec - a.sec);
       if (!list.length) body = `<div class="mu" style="margin-top:8px">Пока нет данных по экзаменам.</div>`;
       else {
         const med = ["🥇", "🥈", "🥉"];
@@ -253,9 +238,7 @@ function renderExamLeadBox() {
           return `<tr style="border-bottom:1px solid var(--bd);${isMe?"font-weight:700":""}">
             <td style="padding:6px 4px">${med[i] || ("#" + (i + 1))}</td>
             <td style="padding:6px 4px;word-break:break-all">${esc(fmtLeadName(u.email))}${isMe ? " (ты)" : ""}</td>
-            <td style="padding:6px 4px;text-align:right">${u.q}</td>
-            <td style="padding:6px 4px;text-align:right">${u.s}</td>
-            <td style="padding:6px 4px;text-align:right">${u.m}</td>
+            <td style="padding:6px 4px;text-align:right;font-weight:700">${u.q}</td>
             <td style="padding:6px 4px;text-align:right;white-space:nowrap;color:var(--ok);font-weight:600">${tm}</td>
             <td style="padding:6px 4px;text-align:right;color:var(--mu);font-size:12px">${dt}</td>
           </tr>`;
@@ -264,9 +247,7 @@ function renderExamLeadBox() {
           <thead><tr style="border-bottom:1px solid var(--bd);color:var(--mu);font-size:11px;text-transform:uppercase">
             <th style="padding:5px 4px;text-align:left">#</th>
             <th style="padding:5px 4px;text-align:left">Пользователь</th>
-            <th style="padding:5px 4px;text-align:right">Вопр.</th>
-            <th style="padding:5px 4px;text-align:right">Подп.</th>
-            <th style="padding:5px 4px;text-align:right">Выуч.</th>
+            <th style="padding:5px 4px;text-align:right">Выучено</th>
             <th style="padding:5px 4px;text-align:right">Время</th>
             <th style="padding:5px 4px;text-align:right">Дата</th>
           </tr></thead><tbody>${rows}</tbody></table></div>`;

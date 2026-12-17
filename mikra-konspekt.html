@@ -895,21 +895,18 @@ function renderTracker(){
 }
 function computeSrsStats(map){
   const vals=Object.values(map||{}).filter(x=>x&&typeof x.ti==='number');
-  const qSet=new Set(vals.map(x=>x.ti+'_'+x.qi));
   let studied_sections=vals.length;
   let mastered_sections=vals.filter(x=>(x.lvl||0)>=1).length;
+  let fullDone=0;
   TICKETS.forEach((t,tIdx)=>t.questions.forEach((q,qIdx)=>{
-    const k=EXAM_SUBJ+':'+qKey(tIdx,qIdx);
-    if(trkDone[k]===true){
-      if(!qSet.has(tIdx+'_'+qIdx)){
-        qSet.add(tIdx+'_'+qIdx);
-        const sc=getEffQ(tIdx,qIdx).secs.filter(s=>!s.deleted).length;
-        studied_sections+=sc;
-        mastered_sections+=sc;
-      }
-    }
+    if(isQDone(tIdx,qIdx))fullDone++;
   }));
-  return {studied_sections,studied_questions:qSet.size,mastered_sections};
+  try{
+    const dc=JSON.parse(localStorage.getItem('exam-done-cnt-v1')||'{}');
+    dc[EXAM_SUBJ]=fullDone;
+    localStorage.setItem('exam-done-cnt-v1',JSON.stringify(dc));
+  }catch(e){}
+  return {studied_sections,studied_questions:fullDone,mastered_sections};
 }
 function getSubjTrkPayload(){
   const out={},pref=EXAM_SUBJ+':';
