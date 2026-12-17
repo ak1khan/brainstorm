@@ -1037,7 +1037,7 @@ async function pullExamCloud(){
     if((localNewer && (Object.keys(srs).length||hasLocalTrk||Object.keys(tmr.byQ).length||hasLocalEd)) || (stNow.studied_questions>0 && !data) || (locSec>((data&&data.study_seconds)||0)))await pushExamCloud();
   }catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sbUser&&!editMode)pullExamCloud();});
+document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;if(!sbUser&&sbClient){try{const {data:sd}=await sbClient.auth.getSession();if(sd&&sd.session&&sd.session.user){sbUser=sd.session.user;const w=$('syncWarn');if(w)w.remove();}}catch(e){}}if(sbUser&&!editMode)pullExamCloud();});
 async function loadLeaderboard(){
   if(!sbClient||!isAdmin)return;
   leadLoading=true;leadErr='';renderMain();
@@ -1088,7 +1088,35 @@ function renderLead(){
 async function checkAdminMine(){
   try{
     if(!window.supabase||!window.supabase.createClient)return;
-    sbClient=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+    const SB_STORAGE=(()=>{
+  const readCk=n=>{const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';};
+  const writeCk=(n,v,age)=>{try{document.cookie=n+'='+encodeURIComponent(v)+'; path=/; max-age='+age+'; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');}catch(e){}};
+  return {
+    getItem(k){
+      let v=null;
+      try{v=localStorage.getItem(k);}catch(e){}
+      if(v)return v;
+      const c0=readCk('sbbk0'),c1=readCk('sbbk1'),c2=readCk('sbbk2');
+      const bk=c0+c1+c2;
+      if(bk){try{localStorage.setItem(k,bk);}catch(e){}return bk;}
+      return null;
+    },
+    setItem(k,v){
+      try{localStorage.setItem(k,v);}catch(e){}
+      if(typeof v==='string'&&v.length<9000){
+        writeCk('sbbk0',v.slice(0,2800),34560000);
+        writeCk('sbbk1',v.slice(2800,5600),34560000);
+        writeCk('sbbk2',v.slice(5600,8400),34560000);
+      }
+    },
+    removeItem(k){
+      try{localStorage.removeItem(k);}catch(e){}
+      writeCk('sbbk0','',0);writeCk('sbbk1','',0);writeCk('sbbk2','',0);
+    }
+  };
+})();
+const SB_OPTS={auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:SB_STORAGE}};
+    sbClient=window.supabase.createClient(SUPA_URL,SUPA_KEY,SB_OPTS);
     sbClient.auth.onAuthStateChange((ev,sess)=>{
       const nu=sess&&sess.user;
       if(nu&&(!sbUser||sbUser.id!==nu.id)){
