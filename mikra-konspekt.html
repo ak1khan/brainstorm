@@ -913,7 +913,8 @@ function renderTracker(){
   const days=Math.max(0,Math.ceil((new Date('2027-01-14T09:00:00')-new Date())/(24*3600e3)));
   const pace=days>0?(left/days).toFixed(1):'—';
   const leftStart=Math.max(0,total-Math.max(0,done-doneToday));
-  const planToday=days>0?Math.ceil(leftStart/days):left;
+  const ovr=getGoalOvr();
+  const planToday=ovr?ovr.perDay:(days>0?Math.ceil(leftStart/days):left);
   const hitToday=doneToday>=planToday&&planToday>0;
   secOrder.sort((a,b)=>parseInt(a)-parseInt(b));
   const rows=secOrder.map(sec=>{
@@ -946,6 +947,26 @@ function isQDoneToday(tIdx,qIdx){
 let paceCfg={t:3,b:6,n:5};
 try{const pc=JSON.parse(localStorage.getItem('exam-pace-cfg-v1')||'{}');if(pc.t)paceCfg.t=+pc.t;if(pc.b)paceCfg.b=+pc.b;if(pc.n)paceCfg.n=+pc.n;}catch(e){}
 function savePaceCfg(){try{localStorage.setItem('exam-pace-cfg-v1',JSON.stringify(paceCfg))}catch(e){}}
+function getGoalOvr(){
+  try{
+    const m=JSON.parse(localStorage.getItem('exam-goal-ovr-v1')||'{}');
+    const g=m[EXAM_SUBJ];
+    if(g&&g.perDay>0&&(!g.until||localDateKey()<=g.until))return g;
+  }catch(e){}
+  return null;
+}
+function setGoalOvr(perDay,addDays,target){
+  try{
+    const m=JSON.parse(localStorage.getItem('exam-goal-ovr-v1')||'{}');
+    if(!perDay){delete m[EXAM_SUBJ];}
+    else{
+      const untilTs=Date.now()+Math.max(1,addDays)*24*3600e3;
+      m[EXAM_SUBJ]={perDay:Math.ceil(perDay),until:localDateKey(untilTs),untilLbl:fmtFutureDate(addDays),target};
+    }
+    localStorage.setItem('exam-goal-ovr-v1',JSON.stringify(m));
+  }catch(e){}
+  renderTracker();
+}
 function fmtFutureDate(addDays){
   const d=new Date(Date.now()+addDays*24*3600e3);
   return d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
@@ -973,7 +994,7 @@ function renderPaceCalcHtml(left,days){
       }else{
         const totB=Math.min(left,k*B);
         const remAfter=Math.max(0,left-totB),daysAfter=Math.max(1,days-k);
-        opt1='<div class="pace-opt"><div class="ptag">Вариант 1 · Ударный темп ('+B+'/день)</div>Учи по <b>'+B+' вопр./день</b> ближайшие <b>'+k+' дн.</b> (всего '+totB+' вопр.) → с <b>'+fmtFutureDate(k)+'</b> темп упадёт до <b>'+(remAfter/daysAfter).toFixed(1)+' вопр./день</b> (≤ '+T+').</div>';
+        opt1='<div class="pace-opt"><div class="ptag">Вариант 1 · Ударный темп ('+B+'/день)</div>Учи по <b>'+B+' вопр./день</b> ближайшие <b>'+k+' дн.</b> (всего '+totB+' вопр.) → с <b>'+fmtFutureDate(k)+'</b> темп упадёт до <b>'+(remAfter/daysAfter).toFixed(1)+' вопр./день</b> (≤ '+T+').<div style="margin-top:8px"><button class="ebtn-sm" data-setgoal="'+B+'" data-goaldays="'+k+'" data-goalt="'+T+'">✔ Выбрать ('+B+' вопр./день)</button></div></div>';
       }
     }
     let opt2='';
@@ -983,11 +1004,11 @@ function renderPaceCalcHtml(left,days){
       const X=Math.max(1,Math.ceil(left-T*(days-N)));
       const perDay=X/N;
       const perDayCeil=Math.ceil(perDay);
-      opt2='<div class="pace-opt"><div class="ptag">Вариант 2 · Выйти за '+N+' дн.</div>Учи по <b>'+perDayCeil+' вопр./день</b> ('+perDay.toFixed(1)+'/д, всего '+X+' вопр.) ближайшие <b>'+N+' дн.</b> → с <b>'+fmtFutureDate(N)+'</b> темп станет <b>≤ '+T+' вопр./день</b>.</div>';
+      opt2='<div class="pace-opt"><div class="ptag">Вариант 2 · Выйти за '+N+' дн.</div>Учи по <b>'+perDayCeil+' вопр./день</b> ('+perDay.toFixed(1)+'/д, всего '+X+' вопр.) ближайшие <b>'+N+' дн.</b> → с <b>'+fmtFutureDate(N)+'</b> темп станет <b>≤ '+T+' вопр./день</b>.<div style="margin-top:8px"><button class="ebtn-sm" data-setgoal="'+perDayCeil+'" data-goaldays="'+N+'" data-goalt="'+T+'">✔ Выбрать ('+perDayCeil+' вопр./день)</button></div></div>';
     }
     body='<div style="font-size:12px;color:var(--mu);margin-bottom:8px">Сейчас темп <b>'+curPace.toFixed(1)+' вопр./день</b> — это на <b>+'+extra+' вопр.</b> выше цели <b>'+T+'/день</b>.</div><div class="pace-grid">'+opt1+opt2+'</div>';
   }
-  return '<div class="pace-box"><div class="pace-hdr"><span>⚡ Как выйти на желаемый темп</span></div><div class="pace-inps"><label>Хочу темп <input type="number" step="0.5" min="0.5" max="30" id="pcT" value="'+T+'"> /день</label><label>Ударно <input type="number" step="1" min="1" max="50" id="pcB" value="'+B+'"> /день</label><label>Выйти за <input type="number" step="1" min="1" max="60" id="pcN" value="'+N+'"> дн.</label></div><div id="paceRes">'+body+'</div></div>';
+  return '<div class="pace-box"><div class="pace-hdr"><span>⚡ Как выйти на желаемый темп</span>'+(getGoalOvr()?('<span style="font-size:12px;color:#16a34a;display:inline-flex;align-items:center;gap:6px">✔ Цель: '+getGoalOvr().perDay+'/день до '+esc(getGoalOvr().untilLbl||'')+' <button class="ebtn-sm" data-clrgoal="1" style="border-color:var(--bd);color:var(--mu);padding:2px 6px">Сбросить</button></span>'):'')+'</div><div class="pace-inps"><label>Хочу темп <input type="number" step="0.5" min="0.5" max="30" id="pcT" value="'+T+'"> /день</label><label>Ударно <input type="number" step="1" min="1" max="50" id="pcB" value="'+B+'"> /день</label><label>Выйти за <input type="number" step="1" min="1" max="60" id="pcN" value="'+N+'"> дн.</label></div><div id="paceRes">'+body+'</div></div>';
 }
 function computeSrsStats(map){
   const vals=Object.values(map||{}).filter(x=>x&&typeof x.ti==='number');
@@ -1569,6 +1590,8 @@ $('main').addEventListener('click',e=>{
   if(e.target.id==='qDoneBtn'){toggleQDone(ti,qi);return;}
   if(!trkMode)return;
   if(e.target.id==='trkExit'){trkMode=false;document.body.classList.remove('tracking');renderMain();return;}
+  const sg=e.target.closest('[data-setgoal]');if(sg){setGoalOvr(+sg.dataset.setgoal,+sg.dataset.goaldays,+sg.dataset.goalt);return;}
+  if(e.target.closest('[data-clrgoal]')){setGoalOvr(0);return;}
   const r=e.target.closest('[data-trkti]');
   if(r){ti=+r.dataset.trkti;qi=+r.dataset.trkqi;trkMode=false;document.body.classList.remove('tracking');renderBars();renderMain();window.scrollTo(0,0);}
 });

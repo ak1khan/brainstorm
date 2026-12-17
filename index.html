@@ -297,6 +297,26 @@ async function pullMyExamPlan() {
     render();
   } catch (e) {}
 }
+function getGoalOvr(subj) {
+  try {
+    const m = JSON.parse(localStorage.getItem("exam-goal-ovr-v1") || "{}");
+    const g = m[subj];
+    if (g && g.perDay > 0 && (!g.until || localDateKey() <= g.until)) return g;
+  } catch (e) {}
+  return null;
+}
+function setGoalOvr(subj, perDay, addDays, target) {
+  try {
+    const m = JSON.parse(localStorage.getItem("exam-goal-ovr-v1") || "{}");
+    if (!perDay) { delete m[subj]; }
+    else {
+      const untilTs = Date.now() + Math.max(1, addDays) * 24 * 3600e3;
+      m[subj] = { perDay: Math.ceil(perDay), until: localDateKey(untilTs), untilLbl: fmtFutRu(addDays), target };
+    }
+    localStorage.setItem("exam-goal-ovr-v1", JSON.stringify(m));
+  } catch (e) {}
+  render();
+}
 function getSubjPlanData(subj) {
   const isP = subj === "patan";
   const total = (myExamPlan[subj] && myExamPlan[subj].total) || (isP ? 120 : 119);
@@ -306,9 +326,10 @@ function getSubjPlanData(subj) {
   const days = Math.max(1, Math.ceil((new Date(examIso) - new Date()) / (24 * 3600e3)));
   const left = Math.max(0, total - done);
   const leftStart = Math.max(0, total - Math.max(0, done - today));
-  const planToday = Math.ceil(leftStart / days);
+  const ovr = getGoalOvr(subj);
+  const planToday = ovr ? ovr.perDay : Math.ceil(leftStart / days);
   const pace = left / days;
-  return { subj, name: isP ? "🔬 Патан" : "🦠 Микра", examLbl: isP ? "21 янв" : "14 янв", total, done, today, left, days, planToday, pace };
+  return { subj, name: isP ? "🔬 Патан" : "🦠 Микра", examLbl: isP ? "21 янв" : "14 янв", total, done, today, left, days, planToday, pace, ovr };
 }
 function togglePaceCalc() { showPaceCalc = !showPaceCalc; render(); }
 function setPaceTab(t) { paceTab = t; render(); }
@@ -325,14 +346,16 @@ function fmtFutRu(addD) {
   const d = new Date(Date.now() + addD * 24 * 3600e3);
   return d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
 }
-function calcSinglePaceHtml(label, left, days) {
+function calcSinglePaceHtml(subj, label, left, days) {
   const T = Math.max(0.5, Number(paceCfg.t) || 3);
   const B = Math.max(1, Number(paceCfg.b) || 6);
   const N = Math.max(1, Math.min(Math.max(1, days - 1), Math.round(Number(paceCfg.n) || 5)));
   const cur = days > 0 ? left / days : 0;
+  const ovr = getGoalOvr(subj);
+  const ovrLine = ovr ? `<div style="margin-bottom:6px;font-size:12px;color:var(--ok);display:flex;align-items:center;justify-content:space-between;gap:6px"><span>✔ Активна цель: <b>${ovr.perDay}/день</b> до ${esc(ovr.untilLbl || "")}</span><button class="s" style="width:auto;margin:0;padding:2px 8px;font-size:11.5px" onclick="setGoalOvr('${subj}',0)">Сбросить</button></div>` : "";
   if (left <= 0) return `<div class="plan-opt">🎉 <b>${label}</b>: все вопросы выучены!</div>`;
   if (cur <= T + 1e-9) {
-    return `<div class="plan-opt" style="border-color:var(--ok)">✅ <b>${label}</b>: темп уже <b>${cur.toFixed(1)} вопр./день</b> (≤ ${T}). Просто держи по <b>${Math.ceil(cur)}/день</b>!</div>`;
+    return ovrLine + `<div class="plan-opt" style="border-color:var(--ok)">✅ <b>${label}</b>: темп уже <b>${cur.toFixed(1)} вопр./день</b> (≤ ${T}). Просто держи по <b>${Math.ceil(cur)}/день</b>!</div>`;
   }
   const extra = Math.ceil(left - T * days);
   let o1 = "";
@@ -342,11 +365,11 @@ function calcSinglePaceHtml(label, left, days) {
     const k = Math.ceil((left - T * days) / (B - T));
     if (k >= days) {
       const fin = Math.ceil(left / B);
-      o1 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 1 · По ${B} вопр./день:</b> полностью закроешь за <b>${fin} дн.</b> (к ${fmtFutRu(fin)}).</div>`;
+      o1 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 1 · По ${B} вопр./день:</b> полностью закроешь за <b>${fin} дн.</b> (к ${fmtFutRu(fin)}).<div style="margin-top:6px"><button class="s" style="width:auto;margin:0;padding:4px 10px;font-size:12px;border-color:var(--ac);color:var(--ac);font-weight:700" onclick="setGoalOvr('${subj}',${B},${fin},${T})">✔ Выбрать (${B}/день)</button></div></div>`;
     } else {
       const totB = Math.min(left, k * B);
       const rem = Math.max(0, left - totB), remD = Math.max(1, days - k);
-      o1 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 1 · Ударно по ${B}/день:</b> учи так ближайшие <b>${k} дн.</b> (всего ${totB} вопр.) → с <b>${fmtFutRu(k)}</b> темп станет <b>${(rem / remD).toFixed(1)}/день</b> (≤ ${T}).</div>`;
+      o1 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 1 · Ударно по ${B}/день:</b> учи так ближайшие <b>${k} дн.</b> (всего ${totB} вопр.) → с <b>${fmtFutRu(k)}</b> темп станет <b>${(rem / remD).toFixed(1)}/день</b> (≤ ${T}).<div style="margin-top:6px"><button class="s" style="width:auto;margin:0;padding:4px 10px;font-size:12px;border-color:var(--ac);color:var(--ac);font-weight:700" onclick="setGoalOvr('${subj}',${B},${k},${T})">✔ Выбрать (${B}/день)</button></div></div>`;
     }
   }
   let o2 = "";
@@ -355,15 +378,16 @@ function calcSinglePaceHtml(label, left, days) {
   } else {
     const X = Math.max(1, Math.ceil(left - T * (days - N)));
     const pd = X / N;
-    o2 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 2 · Выйти за ${N} дн.:</b> учи по <b>${Math.ceil(pd)} вопр./день</b> (${pd.toFixed(1)}/д, всего ${X} вопр.) → с <b>${fmtFutRu(N)}</b> темп станет <b>≤ ${T}/день</b>.</div>`;
+    const pdCeil = Math.ceil(pd);
+    o2 = `<div class="plan-opt"><b style="color:var(--ac)">Вариант 2 · Выйти за ${N} дн.:</b> учи по <b>${pdCeil} вопр./день</b> (${pd.toFixed(1)}/д, всего ${X} вопр.) → с <b>${fmtFutRu(N)}</b> темп станет <b>≤ ${T}/день</b>.<div style="margin-top:6px"><button class="s" style="width:auto;margin:0;padding:4px 10px;font-size:12px;border-color:var(--ac);color:var(--ac);font-weight:700" onclick="setGoalOvr('${subj}',${pdCeil},${N},${T})">✔ Выбрать (${pdCeil}/день)</button></div></div>`;
   }
-  return `<div class="mu" style="font-size:12px;margin-bottom:4px"><b>${label}</b>: сейчас <b>${cur.toFixed(1)}/день</b> (лишних <b>+${extra} вопр.</b> сверх цели ${T}/день)</div>${o1}${o2}`;
+  return ovrLine + `<div class="mu" style="font-size:12px;margin-bottom:4px"><b>${label}</b>: сейчас <b>${cur.toFixed(1)}/день</b> (лишних <b>+${extra} вопр.</b> сверх цели ${T}/день)</div>${o1}${o2}`;
 }
 function buildIdxPaceResHtml() {
   const m = getSubjPlanData("mikra"), p = getSubjPlanData("patan");
-  if (paceTab === "mikra") return calcSinglePaceHtml("🦠 Микра", m.left, m.days);
-  if (paceTab === "patan") return calcSinglePaceHtml("🔬 Патан", p.left, p.days);
-  return calcSinglePaceHtml("🦠 Микра", m.left, m.days) + '<div style="height:8px"></div>' + calcSinglePaceHtml("🔬 Патан", p.left, p.days);
+  if (paceTab === "mikra") return calcSinglePaceHtml("mikra", "🦠 Микра", m.left, m.days);
+  if (paceTab === "patan") return calcSinglePaceHtml("patan", "🔬 Патан", p.left, p.days);
+  return calcSinglePaceHtml("mikra", "🦠 Микра", m.left, m.days) + '<div style="height:8px"></div>' + calcSinglePaceHtml("patan", "🔬 Патан", p.left, p.days);
 }
 function renderDailyPlanBox() {
   const m = getSubjPlanData("mikra"), p = getSubjPlanData("patan");
@@ -377,7 +401,7 @@ function renderDailyPlanBox() {
       <div><b>${x.name}</b> <span class="mu" style="font-size:11.5px">· ${x.examLbl} (${x.days} дн)</span></div>
       <div style="text-align:right;white-space:nowrap">
         <b style="color:${ok ? "var(--ok)" : "var(--tx)"}">${x.today} / ${x.planToday}</b>
-        <span class="mu" style="font-size:11.5px"> · темп ${x.pace.toFixed(1)}/д</span>
+        <span class="mu" style="font-size:11.5px">${x.ovr ? " · 🎯 ударно" : (" · темп " + x.pace.toFixed(1) + "/д")}</span>
       </div>
     </div>`;
   };
