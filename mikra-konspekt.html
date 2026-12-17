@@ -1089,9 +1089,26 @@ async function checkAdminMine(){
   try{
     if(!window.supabase||!window.supabase.createClient)return;
     sbClient=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+    sbClient.auth.onAuthStateChange((ev,sess)=>{
+      const nu=sess&&sess.user;
+      if(nu&&(!sbUser||sbUser.id!==nu.id)){
+        sbUser=nu;
+        const w=$('syncWarn');if(w)w.remove();
+        pullExamCloud();
+      }
+    });
     const {data:sd}=await sbClient.auth.getSession();
     const u=sd&&sd.session&&sd.session.user;
-    if(!u)return;
+    if(!u){
+      if(!$('syncWarn')){
+        const a=document.createElement('a');
+        a.id='syncWarn';a.href='./index.html';
+        a.style.cssText='display:block;text-align:center;padding:5px 10px;background:#78350f;color:#fef3c7;font-size:12px;font-weight:700;text-decoration:none';
+        a.textContent='⚠️ На этом устройстве не выполнен вход — синхронизация отключена. Нажми, чтобы войти →';
+        document.body.insertBefore(a,document.body.firstChild);
+      }
+      return;
+    }
     sbUser=u;
     await pullExamCloud();
     const {data,error}=await sbClient.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();
