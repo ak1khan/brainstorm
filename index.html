@@ -167,7 +167,14 @@ let mode = "solve"; // "solve" | "study"
 let session = null;
 
 // Auth & Cloud sync state
-let user = null;
+let user = (() => {
+  try {
+    const raw = SB_STORAGE.getItem("sb-rzkxktgcxpqnswtaxgoi-auth-token");
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    return (p && p.user) || (p && p.currentSession && p.currentSession.user) || null;
+  } catch (e) { return null; }
+})();
 let isAdmin = false;
 let pageSettings = loadPageSettings();
 let showArchive = false;
@@ -471,6 +478,9 @@ async function initAuth() {
       user = data.session.user;
       await checkAdmin();
       await pullCloud();
+    } else if (user) {
+      user = null;
+      render();
     }
     sb.auth.onAuthStateChange(async (event, sess) => {
       const nextUser = sess && sess.user ? sess.user : null;
