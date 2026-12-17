@@ -207,10 +207,13 @@ async function syncLocalExamProgressToCloud() {
     let srsObj = {};
     try { srsObj = JSON.parse(localStorage.getItem(srsKey) || "{}"); } catch (e) {}
     const vals = Object.values(srsObj).filter(x => x && typeof x.ti === "number");
-    let study_seconds = 0;
+    let study_seconds = 0, study_seconds_today = 0;
+    const todayStr = localDateKey();
     try {
       const tx = JSON.parse(localStorage.getItem(tmrKey) || "{}");
-      study_seconds = Math.floor((tx.sec || 0) + (tx.runSince ? Math.max(0, (Date.now() - tx.runSince) / 1000) : 0));
+      const runDt = tx.runSince ? Math.max(0, (Date.now() - tx.runSince) / 1000) : 0;
+      study_seconds = Math.floor((tx.sec || 0) + runDt);
+      study_seconds_today = Math.floor((tx.todayDate === todayStr ? (tx.todaySec || 0) : 0) + runDt);
     } catch (e) {}
     try {
       await sb.from("exam_progress").upsert({
@@ -222,6 +225,8 @@ async function syncLocalExamProgressToCloud() {
         studied_questions: doneCnt[subj],
         mastered_sections: vals.filter(x => (x.lvl || 0) >= 1).length,
         study_seconds,
+        study_seconds_today,
+        study_today_date: todayStr,
         updated_at: new Date().toISOString()
       }, { onConflict: "user_id,subject" });
     } catch (e) {}
@@ -232,7 +237,7 @@ async function loadExamLead() {
   examLeadBusy = true; examLeadErr = ""; render();
   try {
     await syncLocalExamProgressToCloud();
-    const { data, error } = await sb.rpc("get_exam_leaderboard_v2");
+    const { data, error } = await sb.rpc("get_exam_leaderboard_v3");
     if (error) throw error;
     examLeadRows = data || [];
   } catch (e) {
@@ -446,17 +451,18 @@ function renderExamLeadBox() {
     if (examLeadBusy) body = `<div class="mu" style="margin-top:8px">Загрузка...</div>`;
     else if (examLeadErr) body = `<div class="err">${esc(examLeadErr)}</div>`;
     else {
-      const agg = {};
+      const agg = {}, todayStr = localDateKey();
       examLeadRows.forEach(r => {
         const em = (r.user_email || "").toLowerCase();
         if (em === "oakihanov@gmail.com" || em === "ioakihanov@gmail.com") return;
         if (examLeadTab !== "all" && r.subject !== examLeadTab) return;
         const k = r.user_id;
-        if (!agg[k]) agg[k] = { id: r.user_id, email: r.user_email || r.user_id.slice(0, 8), q: 0, s: 0, m: 0, sec: 0, upd: r.updated_at };
+        if (!agg[k]) agg[k] = { id: r.user_id, email: r.user_email || r.user_id.slice(0, 8), q: 0, s: 0, m: 0, sec: 0, secToday: 0, upd: r.updated_at };
         agg[k].q += r.studied_questions || 0;
         agg[k].s += r.studied_sections || 0;
         agg[k].m += r.mastered_sections || 0;
         agg[k].sec += r.study_seconds || 0;
+        if (r.study_today_date === todayStr) agg[k].secToday += r.study_seconds_today || 0;
         if (r.updated_at && (!agg[k].upd || r.updated_at > agg[k].upd)) agg[k].upd = r.updated_at;
       });
       const list = Object.values(agg).sort((a, b) => b.q - a.q || b.sec - a.sec);
@@ -465,12 +471,14 @@ function renderExamLeadBox() {
         const med = ["🥇", "🥈", "🥉"];
         const rows = list.map((u, i) => {
           const isMe = user && u.id === user.id;
-          const tm = u.sec >= 3600 ? (Math.floor(u.sec/3600)+"ч "+Math.floor((u.sec%3600)/60)+"м") : (u.sec >= 60 ? (Math.floor(u.sec/60)+"м") : (u.sec > 0 ? (u.sec+"с") : "—"));
+          const fmtTm = s => s >= 3600 ? (Math.floor(s/3600)+"ч "+Math.floor((s%3600)/60)+"м") : (s >= 60 ? (Math.floor(s/60)+"м") : (s > 0 ? (s+"с") : "—"));
+          const tm = fmtTm(u.sec), tmT = fmtTm(u.secToday);
           const dt = u.upd ? new Date(u.upd).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }) : "—";
           return `<tr style="border-bottom:1px solid var(--bd);${isMe?"font-weight:700":""}">
             <td style="padding:6px 4px">${med[i] || ("#" + (i + 1))}</td>
             <td style="padding:6px 4px;word-break:break-all">${esc(fmtLeadName(u.email))}${isMe ? " (ты)" : ""}</td>
             <td style="padding:6px 4px;text-align:right;font-weight:700">${u.q}</td>
+            <td style="padding:6px 4px;text-align:right;white-space:nowrap;color:var(--ac);font-weight:600">${tmT}</td>
             <td style="padding:6px 4px;text-align:right;white-space:nowrap;color:var(--ok);font-weight:600">${tm}</td>
             <td style="padding:6px 4px;text-align:right;color:var(--mu);font-size:12px">${dt}</td>
           </tr>`;
@@ -480,7 +488,8 @@ function renderExamLeadBox() {
             <th style="padding:5px 4px;text-align:left">#</th>
             <th style="padding:5px 4px;text-align:left">Пользователь</th>
             <th style="padding:5px 4px;text-align:right">Выучено</th>
-            <th style="padding:5px 4px;text-align:right">Время</th>
+            <th style="padding:5px 4px;text-align:right">Сегодня</th>
+            <th style="padding:5px 4px;text-align:right">Всего</th>
             <th style="padding:5px 4px;text-align:right">Дата</th>
           </tr></thead><tbody>${rows}</tbody></table></div>`;
       }

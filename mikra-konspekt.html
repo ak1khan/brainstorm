@@ -766,20 +766,30 @@ const EXAM_SUBJ='mikra';
 let sbClient=null,sbUser=null,isAdmin=false,mineMode=false,mineFilter='all',mineSel=null;
 let leadMode=false,leadTab='all',leadRows=[],leadLoading=false,leadErr='';
 const TMRKEY='mikra-timer-v1';
-let tmr={sec:0,runSince:0,runQ:'',q:{}};
+let tmr={sec:0,runSince:0,runQ:'',q:{},todaySec:0,todayDate:''};
 try{
   const x=JSON.parse(localStorage.getItem(TMRKEY)||'{}');
   if(typeof x.sec==='number')tmr.sec=x.sec;
   if(typeof x.runSince==='number')tmr.runSince=x.runSince;
   if(typeof x.runQ==='string')tmr.runQ=x.runQ;
   if(x.q && typeof x.q==='object')tmr.q=x.q;
+  if(typeof x.todaySec==='number')tmr.todaySec=x.todaySec;
+  if(typeof x.todayDate==='string')tmr.todayDate=x.todayDate;
 }catch(e){}
+function getTodayStudySec(){
+  const td=localDateKey();
+  const base=(tmr.todayDate===td?(tmr.todaySec||0):0);
+  return Math.floor(base+(tmr.runSince?Math.max(0,(Date.now()-tmr.runSince)/1000):0));
+}
 function flushTimer(){
   if(!tmr.runSince)return;
   const dt=Math.max(0,(Date.now()-tmr.runSince)/1000);
   const k=tmr.runQ||qKey(ti,qi);
   tmr.q[k]=(tmr.q[k]||0)+dt;
   tmr.sec+=dt;
+  const td=localDateKey();
+  if(tmr.todayDate!==td){tmr.todayDate=td;tmr.todaySec=0;}
+  tmr.todaySec=(tmr.todaySec||0)+dt;
   tmr.runSince=Date.now();
   tmr.runQ=qKey(ti,qi);
   saveTmr();
@@ -1061,6 +1071,8 @@ async function pushExamCloud(){
       done_today:st.done_today||0,
       done_today_date:localDateKey(),
       study_seconds:getStudySec(),
+      study_seconds_today:getTodayStudySec(),
+      study_today_date:localDateKey(),
       updated_at:new Date().toISOString()
     },{onConflict:'user_id,subject'});
   }catch(e){}
@@ -1068,7 +1080,7 @@ async function pushExamCloud(){
 async function pullExamCloud(){
   if(!sbClient||!sbUser)return;
   try{
-    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,trk_done,q_timers,edits,highlights,edits_updated_at').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
+    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,study_seconds_today,study_today_date,trk_done,q_timers,edits,highlights,edits_updated_at').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
     if(error)return;
     let localNewer=false,cloudChanged=false,chkChanged=false,trkChanged=false,tmrChanged=false,editsChanged=false;
     const remote=(data&&data.srs)||{};
@@ -1124,6 +1136,9 @@ async function pullExamCloud(){
     if(trkChanged){try{localStorage.setItem(TDKEY,JSON.stringify(trkDone));localStorage.setItem(TDTSKEY,JSON.stringify(trkDoneTs))}catch(ex){}}
     if(data && typeof data.study_seconds==='number' && data.study_seconds>getStudySec()){
       tmr.sec=data.study_seconds;if(tmr.runSince)tmr.runSince=Date.now();tmrChanged=true;
+    }
+    if(data && data.study_today_date===localDateKey() && typeof data.study_seconds_today==='number' && data.study_seconds_today>getTodayStudySec()){
+      tmr.todayDate=data.study_today_date;tmr.todaySec=data.study_seconds_today;tmrChanged=true;
     }
     const rEdTs=Number((data&&data.edits_updated_at)||0);
     if(rEdTs>editsTs){
