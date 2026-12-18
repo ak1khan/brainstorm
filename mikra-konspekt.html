@@ -277,13 +277,21 @@ function touchEdits(){editsTs=Date.now();try{localStorage.setItem(PKEY+'-ts',Str
 let mindNotes={};
 try{mindNotes=JSON.parse(localStorage.getItem(NKEY)||'{}')}catch(e){mindNotes={}}
 
+let _lastActDesc='';
 function syncUndoBtn(){
   const b=$('undobtn');
-  if(b){b.hidden=!hist.length;b.title=hist.length?'Отменить последнее изменение ('+hist.length+')':'Нет изменений для отмены';}
+  if(!b)return;
+  const [cTi,cQi]=typeof activeTQ==='function'?activeTQ():[ti,qi];
+  const curQk=qKey(cTi,cQi);
+  const cnt=hist.filter(x=>x.qk===curQk).length;
+  b.hidden=!cnt;
+  b.title=cnt?'Отменить последнее изменение в этом вопросе ('+cnt+')':'Нет изменений для отмены в этом вопросе';
 }
-function pushHistory(tIdx,qIdx,prevPatch){
-  hist.push({ti:tIdx,qi:qIdx,qk:qKey(tIdx,qIdx),prev:prevPatch?JSON.parse(JSON.stringify(prevPatch)):null});
-  if(hist.length>50)hist.shift();
+function pushHistory(tIdx,qIdx,prevPatch,desc){
+  const d=desc||_lastActDesc||'правка текста в таблице';
+  _lastActDesc='';
+  hist.push({ti:tIdx,qi:qIdx,qk:qKey(tIdx,qIdx),desc:d,prev:prevPatch?JSON.parse(JSON.stringify(prevPatch)):null});
+  if(hist.length>80)hist.shift();
   try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(e){}
   syncUndoBtn();
 }
@@ -1636,6 +1644,8 @@ function flushActiveEdit(){
   if(ce)commitCell(ce,true);
 }
 function commitCell(el,noRender){
+  const _sn=(el.innerText||'').replace(/\s+/g,' ').trim().slice(0,48);
+  _lastActDesc=_sn?('правка ячейки «'+_sn+(_sn.length>=48?'…':'')+'»'):'очистка ячейки';
   const kind=el.dataset.kind;if(!kind)return;
   const val=el.innerText.replace(/\r?\n/g,' ').trim();
   const [aTi,aQi]=activeTQ();
@@ -1851,7 +1861,7 @@ function applyHlRange(ck,s,e,col){
   if(next.length)hls[ck]=next; else delete hls[ck];
   if(JSON.stringify(prevHl)!==JSON.stringify(hls[ck]||null)){
     const [aTi,aQi]=activeTQ();
-    hist.push({type:'hl',ti:aTi,qi:aQi,qk:qKey(aTi,aQi),ck,prev:prevHl});
+    hist.push({type:'hl',ti:aTi,qi:aQi,qk:qKey(aTi,aQi),ck,desc:(col==='x'?'снятие выделения цветом':'выделение текста цветом'),prev:prevHl});
     if(hist.length>50)hist.shift();
     try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(ex){}
     syncUndoBtn();
@@ -1948,12 +1958,15 @@ $('main').addEventListener('keydown',e=>{
 
 $('undobtn').addEventListener('mousedown',e=>{e.preventDefault();});
 function performUndo(){
-  if(!hist.length)return;
   const [curTi,curQi]=activeTQ();
   const curQk=qKey(curTi,curQi);
   let idx=-1;
   for(let i=hist.length-1;i>=0;i--){if(hist[i].qk===curQk){idx=i;break;}}
-  const h=(idx>=0)?hist.splice(idx,1)[0]:hist.pop();
+  if(idx<0)return;
+  const cand=hist[idx];
+  const what=cand.desc||(cand.type==='hl'?'выделение текста цветом':'правка текста в таблице');
+  if(!confirm('Отменить последнее изменение в этом вопросе?\n\nБудет отменено: '+what))return;
+  const h=hist.splice(idx,1)[0];
   if(h.type==='hl'){
     if(h.prev===null)delete hls[h.ck];
     else hls[h.ck]=h.prev;
@@ -1976,17 +1989,13 @@ function performUndo(){
   }
   try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(ex){}
   touchEdits();
-  let jumped=false;
-  if(h.qk!==curQk && typeof h.ti==='number' && typeof h.qi==='number' && TICKETS[h.ti] && TICKETS[h.ti].questions[h.qi]){
-    ti=h.ti;qi=h.qi;jumped=true;
-  }
   syncUndoBtn();
   renderBars();
   renderMain();
   const old=document.querySelector('.mine-toast');if(old)old.remove();
   const d=document.createElement('div');d.className='mine-toast';
-  d.textContent=jumped?('↶ Отменено (Билет '+TICKETS[ti].num+')'):'↶ Изменение отменено';
-  document.body.appendChild(d);setTimeout(()=>d.remove(),1800);
+  d.textContent='↶ Отменено: '+what;
+  document.body.appendChild(d);setTimeout(()=>d.remove(),2000);
 }
 $('undobtn').onclick=performUndo;
 document.addEventListener('keydown',e=>{
@@ -2039,6 +2048,7 @@ function parsePastedTable(html,text){
   return {cols:Array(maxC).fill(''),rows:grid};
 }
 function insertParsedTable(parsed,titleOpt){
+  _lastActDesc='вставка таблицы ('+parsed.rows.length+' стр.)';
   const eff=getEffQ(ti,qi);
   const nsi=eff.secs.length;
   eff.secs.push({
@@ -2056,7 +2066,7 @@ $('main').onclick=e=>{
     const k=qKey(ti,qi);
     if(edits[k]){
       if(!confirm('Сбросить ваши правки в этом вопросе к исходному виду?'))return;
-      pushHistory(ti,qi,edits[k]);
+      pushHistory(ti,qi,edits[k],'сброс всех правок в этом вопросе');
       delete edits[k];
       try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(ex){}
       touchEdits();
@@ -2078,6 +2088,7 @@ $('main').onclick=e=>{
     const si=+rst.dataset.restoresec;
     const eff=getEffQ(ti,qi);
     eff.secs[si].deleted=false;
+    _lastActDesc='восстановление таблицы';
     saveQ(ti,qi,eff);renderBars();renderMain();return;
   }
   const addR=e.target.closest('[data-addrow]');
@@ -2086,6 +2097,7 @@ $('main').onclick=e=>{
     const eff=getEffQ(aTi,aQi);
     const ni=eff.secs[si].items.length;
     eff.secs[si].items.push({txt:'',k:'',v:'',origK:'',origV:'',pg:'',edited:true,added:true,deleted:false,sub:[]});
+    _lastActDesc='добавление строки';
     saveQ(aTi,aQi,eff);renderBars();renderMain();
     const el=$('main').querySelector('.ce[data-kind="itk"][data-si="'+si+'"][data-ii="'+ni+'"]');
     if(el)el.focus();
@@ -2124,6 +2136,7 @@ $('main').onclick=e=>{
     const eff=getEffQ(ti,qi);
     const nsi=eff.secs.length;
     eff.secs.push({t:'',origT:'',pg:'',origPg:'',tEdited:true,pgEdited:false,deleted:false,added:true,items:[{txt:'',k:'',v:'',origK:'',origV:'',pg:'',edited:true,added:true,deleted:false,sub:[]}]});
+    _lastActDesc='добавление пустой таблицы';
     saveQ(ti,qi,eff);renderBars();renderMain();
     const el=$('main').querySelector('.ce[data-kind="sect"][data-si="'+nsi+'"]');
     if(el)el.focus();
@@ -2139,6 +2152,7 @@ $('main').onclick=e=>{
     const eff=getEffQ(aTi,aQi),sec=eff.secs[si];
     const nri=sec.rows.length;
     sec.rows.push({cells:sec.cols.map(()=>''),origCells:sec.cols.map(()=>''),deleted:false,added:true});
+    _lastActDesc='добавление строки в таблицу';
     saveQ(aTi,aQi,eff);renderBars();renderMain();
     const el=$('main').querySelector('.ce[data-kind="mcell"][data-si="'+si+'"][data-ii="'+nri+'"][data-sbi="0"]');
     if(el)el.focus();
@@ -2151,6 +2165,7 @@ $('main').onclick=e=>{
     const nci=sec.cols.length;
     sec.cols.push('');
     sec.rows.forEach(r=>r.cells.push(''));
+    _lastActDesc='добавление столбца в таблицу';
     saveQ(aTi,aQi,eff);renderBars();renderMain();
     const el=$('main').querySelector('.ce[data-kind="mcol"][data-si="'+si+'"][data-ii="'+nci+'"]');
     if(el)el.focus();
@@ -2159,11 +2174,11 @@ $('main').onclick=e=>{
   const del=e.target.closest('[data-del]');
   if(del){
     const [aTi,aQi]=activeTQ(),eff=getEffQ(aTi,aQi),si=+del.dataset.si,ii=+del.dataset.ii,sbi=+del.dataset.sbi;
-    if(del.dataset.del==='sec')eff.secs[si].deleted=true;
-    else if(del.dataset.del==='item')eff.secs[si].items[ii].deleted=true;
-    else if(del.dataset.del==='sub')eff.secs[si].items[ii].sub[sbi].deleted=true;
-    else if(del.dataset.del==='mrow')eff.secs[si].rows[ii].deleted=true;
-    else if(del.dataset.del==='mcol'&&eff.secs[si].cols.length>2){eff.secs[si].cols.splice(ii,1);eff.secs[si].rows.forEach(r=>r.cells.splice(ii,1));}
+    if(del.dataset.del==='sec'){eff.secs[si].deleted=true;_lastActDesc='удаление таблицы';}
+    else if(del.dataset.del==='item'){eff.secs[si].items[ii].deleted=true;_lastActDesc='удаление строки';}
+    else if(del.dataset.del==='sub'){eff.secs[si].items[ii].sub[sbi].deleted=true;_lastActDesc='удаление подпункта';}
+    else if(del.dataset.del==='mrow'){eff.secs[si].rows[ii].deleted=true;_lastActDesc='удаление строки таблицы';}
+    else if(del.dataset.del==='mcol'&&eff.secs[si].cols.length>2){eff.secs[si].cols.splice(ii,1);eff.secs[si].rows.forEach(r=>r.cells.splice(ii,1));_lastActDesc='удаление столбца таблицы';}
     saveQ(aTi,aQi,eff);renderBars();renderMain();
   }
 };
