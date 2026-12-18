@@ -210,6 +210,9 @@ body.editing .chk-ans .sec-h{display:flex}
 .pace-opt{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.45;color:var(--tx)}
 .pace-opt b{color:var(--ink)}
 .pace-opt .ptag{font-size:11px;font-weight:700;color:var(--ac);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+table.cmp-tbl thead th{background:var(--sub);font-weight:700;font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0}
+table.cmp-tbl thead th .valw{align-items:center}
+table.cmp-tbl td.k{width:24%;min-width:140px}
 </style>
 </head>
 <body>
@@ -439,9 +442,15 @@ function cloneBase(q){
   return {
     full:q.full,origFull:q.full,
     fullEdited:false,
-    secs:q.sections.map(s=>({
+    secs:q.sections.map(s=>Array.isArray(s.cols)?({
+      t:s.t,origT:s.t,pg:s.pg||'',origPg:s.pg||'',tEdited:false,pgEdited:false,deleted:false,added:false,
+      cols:s.cols.slice(),origCols:s.cols.slice(),
+      origRows:(s.rows||[]).map(r=>r.slice()),
+      rows:(s.rows||[]).map(r=>({cells:r.slice(),origCells:r.slice(),deleted:false,added:false})),
+      items:[]
+    }):({
       t:s.t,origT:s.t,pg:s.pg||'',origPg:s.pg||'',expItems:s.expItems||null,tEdited:false,pgEdited:false,deleted:false,added:false,
-      items:s.items.map(it=>{
+      items:(s.items||[]).map(it=>{
         const [bk,bv]=splitPair(it.txt);
         const k=bk||'',v=bk?bv:it.txt;
         return {
@@ -470,6 +479,11 @@ function getEffQ(tIdx,qIdx){
       if(sp.deleted){s.deleted=true;return;}
       if(typeof sp.t==='string' && sp.t!==s.t){s.t=sp.t;s.tEdited=true;}
       if(typeof sp.pg==='string' && sp.pg!==s.pg){s.pg=sp.pg;s.pgEdited=true;}
+      if(Array.isArray(sp.cols)&&Array.isArray(sp.rows)){
+        s.cols=sp.cols.slice();
+        s.rows=sp.rows.map((r,ri)=>({cells:r.slice(),origCells:(s.origRows&&s.origRows[ri])?s.origRows[ri].slice():r.map(()=>''),deleted:false,added:!(s.origRows&&s.origRows[ri])}));
+        return;
+      }
       if(sp.items){
         Object.keys(sp.items).forEach(ik=>{
           const ii=+ik,ip=sp.items[ik];
@@ -530,15 +544,24 @@ function getEffQ(tIdx,qIdx){
   }
   if(Array.isArray(p.addedSecs)){
     p.addedSecs.forEach(as=>{
-      base.secs.push({
-        t:as.t||'Новый раздел',origT:'',pg:as.pg||'',origPg:'',tEdited:true,pgEdited:!!as.pg,deleted:false,added:true,
-        items:(as.items||[]).map(ai=>{
-          const [ak,av]=splitPair(ai.txt||'');
-          const k2=typeof ai.k==='string'?ai.k:(ak||'');
-          const v2=typeof ai.v==='string'?ai.v:(ak?av:(ai.txt||''));
-          return {txt:k2?(k2+' — '+v2):v2,k:k2,v:v2,origK:'',origV:'',pg:ai.pg||'',edited:true,added:true,deleted:false,sub:[]};
-        })
-      });
+      if(Array.isArray(as.cols)){
+        base.secs.push({
+          t:as.t||'',origT:'',pg:as.pg||'',origPg:'',tEdited:true,pgEdited:!!as.pg,deleted:false,added:true,
+          cols:as.cols.slice(),origCols:as.cols.map(()=>''),origRows:[],
+          rows:(as.rows||[]).map(r=>({cells:r.slice(),origCells:r.map(()=>''),deleted:false,added:true})),
+          items:[]
+        });
+      }else{
+        base.secs.push({
+          t:as.t||'',origT:'',pg:as.pg||'',origPg:'',tEdited:true,pgEdited:!!as.pg,deleted:false,added:true,
+          items:(as.items||[]).map(ai=>{
+            const [ak,av]=splitPair(ai.txt||'');
+            const k2=typeof ai.k==='string'?ai.k:(ak||'');
+            const v2=typeof ai.v==='string'?ai.v:(ak?av:(ai.txt||''));
+            return {txt:k2?(k2+' — '+v2):v2,k:k2,v:v2,origK:'',origV:'',pg:ai.pg||'',edited:true,added:true,deleted:false,sub:[]};
+          })
+        });
+      }
     });
   }
   return base;
@@ -548,6 +571,11 @@ function compileForMindmap(eff){
   const secs=[];
   eff.secs.forEach(s=>{
     if(s.deleted)return;
+    if(Array.isArray(s.cols)){
+      const rLines=(s.rows||[]).filter(r=>!r.deleted).map(r=>r.cells.join(' | '));
+      secs.push({t:s.t,q:(rLines[0]||s.t).slice(0,58),d:rLines.join('\n'),b:[],edited:!!(s.tEdited||s.added)});
+      return;
+    }
     const activeItems=s.items.filter(it=>!it.deleted);
     const lines=[];
     const itemChunks=[];
@@ -599,7 +627,11 @@ function saveQ(tIdx,qIdx,eff){
   eff.secs.forEach((s,si)=>{
     if(si>=baseCount){
       if(!s.deleted){
-        patch.addedSecs.push({t:s.t,pg:s.pg,items:s.items.filter(x=>!x.deleted).map(x=>({txt:x.txt,pg:x.pg}))});
+        if(Array.isArray(s.cols)){
+          patch.addedSecs.push({t:s.t,pg:s.pg,cols:s.cols.slice(),rows:(s.rows||[]).filter(r=>!r.deleted).map(r=>r.cells.slice())});
+        }else{
+          patch.addedSecs.push({t:s.t,pg:s.pg,items:s.items.filter(x=>!x.deleted).map(x=>({txt:x.txt,k:x.k,v:x.v,pg:x.pg}))});
+        }
         hasAny=true;
       }
       return;
@@ -611,7 +643,13 @@ function saveQ(tIdx,qIdx,eff){
     else{
       if(s.t!==bs.t){sp.t=s.t;sChanged=true;}
       if((s.pg||'')!==(bs.pg||'')){sp.pg=s.pg;sChanged=true;}
-      const bItemCount=bs.items.length;
+      if(Array.isArray(s.cols)){
+        const actRows=(s.rows||[]).filter(r=>!r.deleted).map(r=>r.cells.slice());
+        if(JSON.stringify(s.cols)!==JSON.stringify(bs.cols||[]) || JSON.stringify(actRows)!==JSON.stringify(bs.rows||[])){
+          sp.cols=s.cols.slice();sp.rows=actRows;sChanged=true;
+        }
+      }else{
+      const bItemCount=(bs.items||[]).length;
       const itemsP={};
       const addedItems=[];
       s.items.forEach((it,ii)=>{
@@ -651,6 +689,7 @@ function saveQ(tIdx,qIdx,eff){
       });
       if(Object.keys(itemsP).length)sp.items=itemsP;
       if(addedItems.length)sp.addedItems=addedItems;
+      }
     }
     if(sChanged){patch.secs[si]=sp;hasAny=true;}
   });
@@ -679,6 +718,34 @@ function saveQ(tIdx,qIdx,eff){
 
 function renderSection(s,si){
   if(s.deleted)return '';
+  if(Array.isArray(s.cols)){
+    const edAttr=editMode?' contenteditable="true"':'';
+    const showHdr=editMode||s.cols.some(c=>c&&c.trim());
+    let thHtml='';
+    if(showHdr){
+      thHtml='<thead><tr>'+s.cols.map((c,ci)=>{
+        const oc=(s.origCols&&typeof s.origCols[ci]==='string')?s.origCols[ci]:'';
+        const delC=(s.cols.length>2)?'<button class="edel" data-del="mcol" data-si="'+si+'" data-ii="'+ci+'" title="Удалить столбец">×</button>':'';
+        return '<th><div class="valw"><span class="ce"'+edAttr+' data-ph="Столбец '+(ci+1)+'" data-kind="mcol" data-si="'+si+'" data-ii="'+ci+'">'+renderDiff(oc,c,cKey('mcol',si,ci))+'</span>'+delC+'</div></th>';
+      }).join('')+'</tr></thead>';
+    }
+    let tbHtml='';
+    (s.rows||[]).forEach((r,ri)=>{
+      if(r.deleted)return;
+      tbHtml+='<tr>'+s.cols.map((_,ci)=>{
+        const cv=r.cells[ci]||'';
+        const ov=(r.origCells&&typeof r.origCells[ci]==='string')?r.origCells[ci]:'';
+        const cls=ci===0?' class="k"':'';
+        const ph=ci===0?'Признак':'Значение';
+        const inner='<span class="ce"'+edAttr+' data-ph="'+ph+'" data-kind="mcell" data-si="'+si+'" data-ii="'+ri+'" data-sbi="'+ci+'">'+renderDiff(ov,cv,cKey('mcell',si,ri,ci))+'</span>';
+        if(ci===s.cols.length-1){
+          return '<td'+cls+'><div class="valw">'+inner+'<button class="edel" data-del="mrow" data-si="'+si+'" data-ii="'+ri+'" title="Удалить строку">×</button></div></td>';
+        }
+        return '<td'+cls+'>'+inner+'</td>';
+      }).join('')+'</tr>';
+    });
+    return '<div class="sec"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr"><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table class="cmp-tbl">'+thHtml+'<tbody>'+tbHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addmrow="'+si+'">+ Строка</button><button class="ebtn-sm" data-addmcol="'+si+'">+ Столбец</button></div></div>';
+  }
   const hasSub=s.items.some(it=>!it.deleted&&it.sub&&it.sub.length);
   const edAttr=editMode?' contenteditable="true"':'';
   const expKey=qKey(ti,qi)+'_'+si;
@@ -1480,7 +1547,7 @@ function renderReview(){
     return;
   }
   const cur=chkQ[chkI],t=TICKETS[cur.ti],liveQ=getEffQ(cur.ti,cur.qi),s=(liveQ&&liveQ.secs[cur.si])||cur.s;
-  const cnt=s.items.filter(it=>!it.deleted).length;
+  const cnt=Array.isArray(s.cols)?(s.rows||[]).filter(r=>!r.deleted).length:s.items.filter(it=>!it.deleted).length;
   const lvl=cur.rec.lvl||0;
   const isDue=Date.now()>=(cur.rec.next||0);
   const nextOkLbl=isDue?('через '+SRS_LBL[Math.min(lvl+1,SRS_LBL.length-1)]):('досрочно · '+fmtLeft(cur.rec.next-Date.now()));
@@ -1518,7 +1585,7 @@ function renderCheck(){
     return;
   }
   const cur=chkQ[chkI],s=(q&&q.secs[cur.si])||cur.s,edAttr=editMode?' contenteditable="true"':'';
-  const cnt=s.items.filter(it=>!it.deleted).length;
+  const cnt=Array.isArray(s.cols)?(s.rows||[]).filter(r=>!r.deleted).length:s.items.filter(it=>!it.deleted).length;
   $('main').innerHTML='<div class="chk-card"><div class="chk-top"><span>Подпункт '+(chkI+1)+' из '+chkQ.length+' · Билет '+t.num+' · Вопрос '+(qi+1)+' <button id="chkShufBtn" style="margin-left:6px;padding:2px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;cursor:pointer">'+(chkShuf?'🔀 Рандом':'🔢 По порядку')+'</button></span><div class="chk-dots">'+dots+'</div></div><div class="chk-meta"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span></div><div class="chk-q">Вспомни и перечисли: <span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+cur.si+'">'+renderDiff(s.origT,s.t,cKey('sect',cur.si))+'</span></div><div class="chk-hint">Пунктов в этом разделе: '+cnt+(s.pg?' · '+esc(s.pg):'')+'</div>'+(chkRev?'<div class="chk-ans">'+renderSection(s,cur.si)+'</div><div class="chk-btns"><button class="chk-b ok" data-rate="ok">Знаю</button><button class="chk-b mid" data-rate="mid">Частично</button><button class="chk-b no" data-rate="no">Не знаю</button></div>':'<div class="chk-btns"><button class="chk-b show" id="chkShow">Показать ответ</button></div>')+'</div>';
 }
 function renderMain(){
@@ -1550,7 +1617,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">Билет '+t.num+' · Вопрос '+(qi+1)+' <span id="qtmrBadge" style="margin-left:8px;padding:1px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--sub);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">⏱ '+fmtTimerBtn(getQSec(ti,qi))+'</span>'+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
+    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">Билет '+t.num+' · Вопрос '+(qi+1)+' <span id="qtmrBadge" style="margin-left:8px;padding:1px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--sub);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">⏱ '+fmtTimerBtn(getQSec(ti,qi))+'</span>'+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button><button class="ebtn-sm" id="addcmp">+ Сравнительная таблица</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
@@ -1586,6 +1653,10 @@ function commitCell(el){
     sb.txt=sb.k?(sb.k+' — '+sb.v):sb.v;
   }else if(kind==='subpg'){
     eff.secs[si].items[ii].sub[sbi].pg=val;
+  }else if(kind==='mcol'){
+    eff.secs[si].cols[ii]=val;
+  }else if(kind==='mcell'){
+    eff.secs[si].rows[ii].cells[sbi]=val;
   }
   saveQ(aTi,aQi,eff);
   renderBars();
@@ -1895,12 +1966,46 @@ $('main').onclick=e=>{
     if(el)el.focus();
     return;
   }
+  if(e.target.id==='addcmp'){
+    const eff=getEffQ(ti,qi);
+    const nsi=eff.secs.length;
+    eff.secs.push({t:'',origT:'',pg:'',origPg:'',tEdited:true,pgEdited:false,deleted:false,added:true,cols:['','',''],origCols:['','',''],origRows:[],rows:[{cells:['','',''],origCells:['','',''],deleted:false,added:true}],items:[]});
+    saveQ(ti,qi,eff);renderBars();renderMain();
+    const el=$('main').querySelector('.ce[data-kind="sect"][data-si="'+nsi+'"]');
+    if(el)el.focus();
+    return;
+  }
+  const addMR=e.target.closest('[data-addmrow]');
+  if(addMR){
+    const [aTi,aQi]=activeTQ(),si=+addMR.dataset.addmrow;
+    const eff=getEffQ(aTi,aQi),sec=eff.secs[si];
+    const nri=sec.rows.length;
+    sec.rows.push({cells:sec.cols.map(()=>''),origCells:sec.cols.map(()=>''),deleted:false,added:true});
+    saveQ(aTi,aQi,eff);renderBars();renderMain();
+    const el=$('main').querySelector('.ce[data-kind="mcell"][data-si="'+si+'"][data-ii="'+nri+'"][data-sbi="0"]');
+    if(el)el.focus();
+    return;
+  }
+  const addMC=e.target.closest('[data-addmcol]');
+  if(addMC){
+    const [aTi,aQi]=activeTQ(),si=+addMC.dataset.addmcol;
+    const eff=getEffQ(aTi,aQi),sec=eff.secs[si];
+    const nci=sec.cols.length;
+    sec.cols.push('');
+    sec.rows.forEach(r=>r.cells.push(''));
+    saveQ(aTi,aQi,eff);renderBars();renderMain();
+    const el=$('main').querySelector('.ce[data-kind="mcol"][data-si="'+si+'"][data-ii="'+nci+'"]');
+    if(el)el.focus();
+    return;
+  }
   const del=e.target.closest('[data-del]');
   if(del){
     const [aTi,aQi]=activeTQ(),eff=getEffQ(aTi,aQi),si=+del.dataset.si,ii=+del.dataset.ii,sbi=+del.dataset.sbi;
     if(del.dataset.del==='sec')eff.secs[si].deleted=true;
     else if(del.dataset.del==='item')eff.secs[si].items[ii].deleted=true;
     else if(del.dataset.del==='sub')eff.secs[si].items[ii].sub[sbi].deleted=true;
+    else if(del.dataset.del==='mrow')eff.secs[si].rows[ii].deleted=true;
+    else if(del.dataset.del==='mcol'&&eff.secs[si].cols.length>2){eff.secs[si].cols.splice(ii,1);eff.secs[si].rows.forEach(r=>r.cells.splice(ii,1));}
     saveQ(aTi,aQi,eff);renderBars();renderMain();
   }
 };
