@@ -470,7 +470,7 @@ function cloneBase(q){
 function getEffQ(tIdx,qIdx){
   const base=cloneBase(TICKETS[tIdx].questions[qIdx]);
   const p=edits[qKey(tIdx,qIdx)];
-  if(!p)return base;
+  if(!p||p._deleted)return base;
   if(typeof p.full==='string' && p.full!==base.full){base.full=p.full;base.fullEdited=true;}
   if(p.secs){
     Object.keys(p.secs).forEach(k=>{
@@ -695,10 +695,12 @@ function saveQ(tIdx,qIdx,eff){
     if(sChanged){patch.secs[si]=sp;hasAny=true;}
   });
   const prev=edits[k]?JSON.parse(JSON.stringify(edits[k])):null;
+  const _nowTs=Date.now();
   if(!hasAny){
-    delete edits[k];
+    edits[k]={_deleted:true,_ts:_nowTs};
   }else{
     patch._compiled=compileForMindmap(eff);
+    patch._ts=_nowTs;
     edits[k]=patch;
   }
   const normFull=base.full.replace(/^№\s*\d+\.\s*/,'').trim();
@@ -706,8 +708,7 @@ function saveQ(tIdx,qIdx,eff){
     if(t2===tIdx && q2===qIdx)return;
     if(qq.full.replace(/^№\s*\d+\.\s*/,'').trim()===normFull){
       const k2=qKey(t2,q2);
-      if(!hasAny)delete edits[k2];
-      else edits[k2]=JSON.parse(JSON.stringify(edits[k]));
+      edits[k2]=JSON.parse(JSON.stringify(edits[k]));
     }
   }));
   if(JSON.stringify(prev)!==JSON.stringify(edits[k]||null)){
@@ -1208,7 +1209,11 @@ async function pushEditsCloud(){
       edits_updated_at:editsTs,
       updated_at:nowIso
     },{onConflict:'user_id,subject'});
-    if(!error){
+    if(error){
+      const old=document.querySelector('.mine-toast');if(old)old.remove();
+      const d=document.createElement('div');d.className='mine-toast';d.textContent='⚠️ Ошибка синка: '+error.message;
+      document.body.appendChild(d);setTimeout(()=>d.remove(),3500);
+    }else{
       const ch=ensureLiveCh();
       if(ch)ch.send({type:'broadcast',event:'edits_upd',payload:{subj:EXAM_SUBJ,uid:sbUser.id,from:CLIENT_ID}}).catch(()=>{});
     }
@@ -1309,16 +1314,51 @@ async function pullExamCloud(fromLive){
       tmr.todayDate=data.study_today_date;tmr.todaySec=data.study_seconds_today;tmrChanged=true;
     }
     const rEdTs=Number((data&&data.edits_updated_at)||0);
+    const remEd=(data&&data.edits&&typeof data.edits==='object')?data.edits:{};
+    const remHl=(data&&data.highlights&&typeof data.highlights==='object')?data.highlights:{};
+    const remHlTs=(remHl._ts&&typeof remHl._ts==='object')?remHl._ts:{};
+    if(!hls._ts||typeof hls._ts!=='object')hls._ts={};
     let localEditsNewer=false;
-    if(rEdTs>editsTs){
-      edits=(data&&data.edits)||{};
-      hls=(data&&data.highlights)||{};
-      editsTs=rEdTs;
+    // Per-key merge for edits
+    const allEdKeys=new Set([...Object.keys(edits),...Object.keys(remEd)]);
+    allEdKeys.forEach(k=>{
+      const lv=edits[k], rv=remEd[k];
+      const lts=(lv&&lv._ts)||0, rts=(rv&&rv._ts)||rEdTs||0;
+      if(rv && !lv){
+        if(!rv._deleted){edits[k]=rv;editsChanged=true;}
+      }else if(lv && !rv){
+        if(!lv._deleted)localEditsNewer=true;
+      }else if(rv && lv){
+        if(rts>lts && JSON.stringify(rv)!==JSON.stringify(lv)){edits[k]=rv;editsChanged=true;}
+        else if(lts>rts && JSON.stringify(rv)!==JSON.stringify(lv)){localEditsNewer=true;}
+      }
+    });
+    // Per-key merge for highlights
+    const allHlKeys=new Set([...Object.keys(hls),...Object.keys(remHl),...Object.keys(hls._ts),...Object.keys(remHlTs)]);
+    allHlKeys.delete('_ts');
+    allHlKeys.forEach(ck=>{
+      const lv=Array.isArray(hls[ck])?hls[ck]:null;
+      const rv=Array.isArray(remHl[ck])?remHl[ck]:null;
+      const lts=hls._ts[ck]||0;
+      const rts=remHlTs[ck]||(rv?rEdTs:0)||0;
+      if(rv && !lv){
+        if(rts>=lts){hls[ck]=rv;hls._ts[ck]=rts||Date.now();editsChanged=true;}
+        else{localEditsNewer=true;}
+      }else if(lv && !rv){
+        if(rts>lts){delete hls[ck];hls._ts[ck]=rts;editsChanged=true;}
+        else{localEditsNewer=true;}
+      }else if(lv && rv){
+        if(rts>lts && JSON.stringify(rv)!==JSON.stringify(lv)){hls[ck]=rv;hls._ts[ck]=rts;editsChanged=true;}
+        else if(lts>rts && JSON.stringify(rv)!==JSON.stringify(lv)){localEditsNewer=true;}
+      }
+    });
+    if(editsChanged){
+      editsTs=Math.max(editsTs,rEdTs,Date.now());
       try{localStorage.setItem(PKEY,JSON.stringify(edits));localStorage.setItem(HLKEY,JSON.stringify(hls));localStorage.setItem(PKEY+'-ts',String(editsTs));}catch(ex){}
-      editsChanged=true;
-    }else if(editsTs>rEdTs || (!rEdTs && (Object.keys(edits).length||Object.keys(hls).length))){
-      if(!editsTs){editsTs=Date.now();try{localStorage.setItem(PKEY+'-ts',String(editsTs))}catch(ex){}}
-      localEditsNewer=true;
+    }
+    if(localEditsNewer){
+      editsTs=Math.max(editsTs,rEdTs)+1;
+      try{localStorage.setItem(PKEY+'-ts',String(editsTs));}catch(ex){}
     }
     if(tmrChanged){saveTmr();syncTmrUi();}
     if(cloudChanged||chkChanged||trkChanged||tmrChanged||editsChanged){
@@ -1653,8 +1693,8 @@ function renderMain(){
   if(qNotes.length){
     notesHtml='<div class="notes-sync"><div class="notes-sync-t">Личные заметки из схем</div>'+qNotes.map(([,val])=>'<div>• '+esc(val)+'</div>').join('')+'</div>';
   }
-  const hasEd=!!edits[qk];
-  const anyEd=Object.keys(edits).length>0;
+  const hasEd=!!(edits[qk]&&!edits[qk]._deleted);
+  const anyEd=Object.values(edits).some(v=>v&&!v._deleted);
   const delSecs=q.secs.map((s,si)=>({s,si})).filter(x=>x.s.deleted);
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
@@ -1889,7 +1929,9 @@ function applyHlRange(ck,s,e,col){
   });
   if(col!=='x')next.push({s,e,c:col});
   next.sort((a,b)=>a.s-b.s);
+  if(!hls._ts||typeof hls._ts!=='object')hls._ts={};
   if(next.length)hls[ck]=next; else delete hls[ck];
+  hls._ts[ck]=Date.now();
   if(JSON.stringify(prevHl)!==JSON.stringify(hls[ck]||null)){
     const [aTi,aQi]=activeTQ();
     hist.push({type:'hl',ti:aTi,qi:aQi,qk:qKey(aTi,aQi),ck,desc:(col==='x'?'снятие выделения цветом':'выделение текста цветом'),prev:prevHl});
@@ -1999,12 +2041,14 @@ function performUndo(){
   if(!confirm('Отменить последнее изменение в этом вопросе?\n\nБудет отменено: '+what))return;
   const h=hist.splice(idx,1)[0];
   if(h.type==='hl'){
+    if(!hls._ts||typeof hls._ts!=='object')hls._ts={};
     if(h.prev===null)delete hls[h.ck];
     else hls[h.ck]=h.prev;
+    hls._ts[h.ck]=Date.now();
     try{localStorage.setItem(HLKEY,JSON.stringify(hls))}catch(ex){}
   }else{
-    if(h.prev===null)delete edits[h.qk];
-    else edits[h.qk]=h.prev;
+    if(h.prev===null)edits[h.qk]={_deleted:true,_ts:Date.now()};
+    else edits[h.qk]=Object.assign({},h.prev,{_ts:Date.now()});
     if(typeof h.ti==='number'&&typeof h.qi==='number'&&TICKETS[h.ti]&&TICKETS[h.ti].questions[h.qi]){
       const normFull=TICKETS[h.ti].questions[h.qi].full.replace(/^№\s*\d+\.\s*/,'').trim();
       TICKETS.forEach((tt,t2)=>tt.questions.forEach((qq,q2)=>{
@@ -2098,7 +2142,7 @@ $('main').onclick=e=>{
     if(edits[k]){
       if(!confirm('Сбросить ваши правки в этом вопросе к исходному виду?'))return;
       pushHistory(ti,qi,edits[k],'сброс всех правок в этом вопросе');
-      delete edits[k];
+      edits[k]={_deleted:true,_ts:Date.now()};
       try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(ex){}
       touchEdits();
       renderBars();renderMain();
