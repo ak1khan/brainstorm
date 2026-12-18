@@ -1627,7 +1627,15 @@ function renderMain(){
 }
 
 function activeTQ(){return (revMode && chkQ[chkI])?[chkQ[chkI].ti,chkQ[chkI].qi]:[ti,qi];}
-function commitCell(el){
+let _edDeb=null;
+function flushActiveEdit(){
+  if(_edDeb){clearTimeout(_edDeb);_edDeb=null;}
+  if(!editMode)return;
+  const ae=document.activeElement;
+  const ce=ae&&ae.closest&&ae.closest('.ce');
+  if(ce)commitCell(ce,true);
+}
+function commitCell(el,noRender){
   const kind=el.dataset.kind;if(!kind)return;
   const val=el.innerText.replace(/\r?\n/g,' ').trim();
   const [aTi,aQi]=activeTQ();
@@ -1662,8 +1670,7 @@ function commitCell(el){
     eff.secs[si].rows[ii].cells[sbi]=val;
   }
   saveQ(aTi,aQi,eff);
-  renderBars();
-  renderMain();
+  if(!noRender){renderBars();renderMain();}
 }
 
 if($('leadbtn'))$('leadbtn').onclick=()=>{
@@ -1801,6 +1808,7 @@ $('main').addEventListener('click',e=>{
   }
 });
 $('editbtn').onclick=()=>{
+  if(editMode)flushActiveEdit();
   editMode=!editMode;
   if(editMode&&hlMode){hlMode=false;document.body.classList.remove('marking');}
   if(editMode&&mineMode){mineMode=false;document.body.classList.remove('mining');}
@@ -1812,6 +1820,7 @@ $('editbtn').onclick=()=>{
 };
 
 $('mkbtn').onclick=()=>{
+  if(editMode)flushActiveEdit();
   hlMode=!hlMode;
   if(hlMode&&editMode){editMode=false;document.body.classList.remove('editing');}
   if(hlMode&&mineMode){mineMode=false;document.body.classList.remove('mining');}
@@ -1900,11 +1909,33 @@ $('main').addEventListener('input',e=>{
     const el=$(id);if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length);}catch(ex){}}
   }
 });
+$('main').addEventListener('paste',e=>{
+  if(!editMode)return;
+  const ce=e.target.closest('.ce');
+  if(!ce)return;
+  const cd=e.clipboardData||window.clipboardData;
+  if(!cd)return;
+  const txt=cd.getData('text/plain');
+  if(typeof txt==='string'){
+    e.preventDefault();
+    const clean=txt.replace(/\r?\n+/g,' ').trim();
+    document.execCommand('insertText',false,clean);
+    commitCell(ce,true);
+  }
+});
+$('main').addEventListener('input',e=>{
+  if(!editMode)return;
+  const ce=e.target.closest('.ce');
+  if(!ce)return;
+  if(_edDeb)clearTimeout(_edDeb);
+  _edDeb=setTimeout(()=>{_edDeb=null;commitCell(ce,true);},300);
+});
 $('main').addEventListener('focusout',e=>{
   if(!editMode)return;
   const ce=e.target.closest('.ce');
-  if(ce)commitCell(ce);
+  if(ce){if(_edDeb){clearTimeout(_edDeb);_edDeb=null;}commitCell(ce);}
 });
+window.addEventListener('pagehide',flushActiveEdit);
 
 $('main').addEventListener('keydown',e=>{
   if(!editMode)return;
