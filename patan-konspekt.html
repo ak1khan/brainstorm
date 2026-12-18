@@ -1826,6 +1826,7 @@ $('hlbar').onclick=e=>{
 };
 
 function applyHlRange(ck,s,e,col){
+  const prevHl=hls[ck]?JSON.parse(JSON.stringify(hls[ck])):null;
   let list=hls[ck]?hls[ck].slice():[];
   const next=[];
   list.forEach(r=>{
@@ -1836,6 +1837,13 @@ function applyHlRange(ck,s,e,col){
   if(col!=='x')next.push({s,e,c:col});
   next.sort((a,b)=>a.s-b.s);
   if(next.length)hls[ck]=next; else delete hls[ck];
+  if(JSON.stringify(prevHl)!==JSON.stringify(hls[ck]||null)){
+    const [aTi,aQi]=activeTQ();
+    hist.push({type:'hl',ti:aTi,qi:aQi,qk:qKey(aTi,aQi),ck,prev:prevHl});
+    if(hist.length>50)hist.shift();
+    try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(ex){}
+    syncUndoBtn();
+  }
   try{localStorage.setItem(HLKEY,JSON.stringify(hls))}catch(ex){}
   touchEdits();
 }
@@ -1904,18 +1912,56 @@ $('main').addEventListener('keydown',e=>{
   }
 });
 
-$('undobtn').onclick=()=>{
+$('undobtn').addEventListener('mousedown',e=>{e.preventDefault();});
+function performUndo(){
   if(!hist.length)return;
-  const h=hist.pop();
-  if(h.prev===null)delete edits[h.qk];
-  else edits[h.qk]=h.prev;
-  try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(ex){}
+  const [curTi,curQi]=activeTQ();
+  const curQk=qKey(curTi,curQi);
+  let idx=-1;
+  for(let i=hist.length-1;i>=0;i--){if(hist[i].qk===curQk){idx=i;break;}}
+  const h=(idx>=0)?hist.splice(idx,1)[0]:hist.pop();
+  if(h.type==='hl'){
+    if(h.prev===null)delete hls[h.ck];
+    else hls[h.ck]=h.prev;
+    try{localStorage.setItem(HLKEY,JSON.stringify(hls))}catch(ex){}
+  }else{
+    if(h.prev===null)delete edits[h.qk];
+    else edits[h.qk]=h.prev;
+    if(typeof h.ti==='number'&&typeof h.qi==='number'&&TICKETS[h.ti]&&TICKETS[h.ti].questions[h.qi]){
+      const normFull=TICKETS[h.ti].questions[h.qi].full.replace(/^№\s*\d+\.\s*/,'').trim();
+      TICKETS.forEach((tt,t2)=>tt.questions.forEach((qq,q2)=>{
+        if(t2===h.ti&&q2===h.qi)return;
+        if(qq.full.replace(/^№\s*\d+\.\s*/,'').trim()===normFull){
+          const k2=qKey(t2,q2);
+          if(h.prev===null)delete edits[k2];
+          else edits[k2]=JSON.parse(JSON.stringify(h.prev));
+        }
+      }));
+    }
+    try{localStorage.setItem(PKEY,JSON.stringify(edits))}catch(ex){}
+  }
   try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(ex){}
   touchEdits();
-  if(typeof h.ti==='number' && typeof h.qi==='number'){ti=h.ti;qi=h.qi;}
-  (function(){const p=new URLSearchParams(location.search);const pt=p.get('t'),pq=p.get('q');if(pt!==null&&TICKETS[+pt])ti=+pt;if(pq!==null&&TICKETS[ti].questions[+pq])qi=+pq;})();
-syncTmrUi();seedSrsFromChk();computeSrsStats(srs);renderBars();renderMain();checkAdminMine();
-};
+  let jumped=false;
+  if(h.qk!==curQk && typeof h.ti==='number' && typeof h.qi==='number' && TICKETS[h.ti] && TICKETS[h.ti].questions[h.qi]){
+    ti=h.ti;qi=h.qi;jumped=true;
+  }
+  syncUndoBtn();
+  renderBars();
+  renderMain();
+  const old=document.querySelector('.mine-toast');if(old)old.remove();
+  const d=document.createElement('div');d.className='mine-toast';
+  d.textContent=jumped?('↶ Отменено (Билет '+TICKETS[ti].num+')'):'↶ Изменение отменено';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),1800);
+}
+$('undobtn').onclick=performUndo;
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='z'||e.key==='Z'||e.key==='я'||e.key==='Я')){
+    const ae=document.activeElement;
+    if(ae&&(ae.isContentEditable||ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;
+    if(hist.length){e.preventDefault();performUndo();}
+  }
+});
 
 $('main').onclick=e=>{
   if(e.target.id==='resetqTop' || e.target.id==='resetq'){
