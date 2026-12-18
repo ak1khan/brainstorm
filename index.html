@@ -338,13 +338,23 @@ async function pullMyExamPlan() {
   loadLocalPlanCache();
   if (!sb || !user) return;
   try {
-    const { data, error } = await sb.from("exam_progress").select("subject,studied_questions,done_today,done_today_date,updated_at").eq("user_id", user.id);
+    const { data, error } = await sb.from("exam_progress").select("subject,studied_questions,done_today,done_today_date,goal_ovr,updated_at").eq("user_id", user.id);
     if (error || !data) return;
     const today = localDateKey();
     let locMap = {};
     try { locMap = JSON.parse(localStorage.getItem("exam-plan-stats-v1") || "{}"); } catch (e) {}
+    let ovrMap = {};
+    try { ovrMap = JSON.parse(localStorage.getItem("exam-goal-ovr-v1") || "{}"); } catch (e) {}
+    let ovrChanged = false;
     data.forEach(r => {
       if (r.subject !== "patan" && r.subject !== "mikra") return;
+      if (r.goal_ovr && typeof r.goal_ovr === "object") {
+        const lg = ovrMap[r.subject];
+        if (!lg || (r.goal_ovr.ts || 0) > (lg.ts || 0)) {
+          ovrMap[r.subject] = r.goal_ovr;
+          ovrChanged = true;
+        }
+      }
       const tot = r.subject === "patan" ? 120 : 119;
       const loc = locMap[r.subject];
       const locTs = (loc && loc.ts) || 0;
@@ -361,6 +371,7 @@ async function pullMyExamPlan() {
         };
       }
     });
+    if (ovrChanged) { try { localStorage.setItem("exam-goal-ovr-v1", JSON.stringify(ovrMap)); } catch (e) {} }
     render();
   } catch (e) {}
 }
@@ -374,15 +385,19 @@ function getGoalOvr(subj) {
   return null;
 }
 function setGoalOvr(subj, perDay, addDays, target) {
+  let entry = { perDay: 0, ts: Date.now() };
   try {
     const m = JSON.parse(localStorage.getItem("exam-goal-ovr-v1") || "{}");
-    if (!perDay) { delete m[subj]; }
-    else {
+    if (perDay) {
       const untilTs = Date.now() + Math.max(1, addDays) * 24 * 3600e3;
-      m[subj] = { perDay: Math.ceil(perDay), until: localDateKey(untilTs), untilLbl: fmtFutRu(addDays), target };
+      entry = { perDay: Math.ceil(perDay), until: localDateKey(untilTs), untilLbl: fmtFutRu(addDays), target, ts: Date.now() };
     }
+    m[subj] = entry;
     localStorage.setItem("exam-goal-ovr-v1", JSON.stringify(m));
   } catch (e) {}
+  if (sb && user) {
+    sb.from("exam_progress").upsert({ user_id: user.id, subject: subj, user_email: user.email || "", goal_ovr: entry, updated_at: new Date().toISOString() }, { onConflict: "user_id,subject" }).catch(() => {});
+  }
   render();
 }
 function getSubjPlanData(subj) {

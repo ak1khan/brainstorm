@@ -1098,13 +1098,14 @@ function getGoalOvr(){
 function setGoalOvr(perDay,addDays,target){
   try{
     const m=JSON.parse(localStorage.getItem('exam-goal-ovr-v1')||'{}');
-    if(!perDay){delete m[EXAM_SUBJ];}
+    if(!perDay){m[EXAM_SUBJ]={perDay:0,ts:Date.now()};}
     else{
       const untilTs=Date.now()+Math.max(1,addDays)*24*3600e3;
-      m[EXAM_SUBJ]={perDay:Math.ceil(perDay),until:localDateKey(untilTs),untilLbl:fmtFutureDate(addDays),target};
+      m[EXAM_SUBJ]={perDay:Math.ceil(perDay),until:localDateKey(untilTs),untilLbl:fmtFutureDate(addDays),target,ts:Date.now()};
     }
     localStorage.setItem('exam-goal-ovr-v1',JSON.stringify(m));
   }catch(e){}
+  pushExamCloud();
   renderTracker();
 }
 function fmtFutureDate(addDays){
@@ -1236,6 +1237,7 @@ async function pushExamCloud(){
       mastered_sections:st.mastered_sections,
       done_today:st.done_today||0,
       done_today_date:localDateKey(),
+      goal_ovr:(function(){try{const m=JSON.parse(localStorage.getItem('exam-goal-ovr-v1')||'{}');return m[EXAM_SUBJ]||null;}catch(e){return null;}})(),
       study_seconds:getStudySec(),
       study_seconds_today:getTodayStudySec(),
       study_today_date:localDateKey(),
@@ -1253,7 +1255,7 @@ async function pushExamCloud(){
 async function pullExamCloud(fromLive){
   if(!sbClient||!sbUser)return;
   try{
-    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,study_seconds_today,study_today_date,trk_done,q_timers,edits,highlights,edits_updated_at').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
+    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,study_seconds_today,study_today_date,trk_done,q_timers,edits,highlights,edits_updated_at,goal_ovr').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
     if(error)return;
     let localNewer=false,cloudChanged=false,chkChanged=false,trkChanged=false,tmrChanged=false,editsChanged=false;
     const remote=(data&&data.srs)||{};
@@ -1312,6 +1314,17 @@ async function pullExamCloud(fromLive){
     }
     if(data && data.study_today_date===localDateKey() && typeof data.study_seconds_today==='number' && data.study_seconds_today>getTodayStudySec()){
       tmr.todayDate=data.study_today_date;tmr.todaySec=data.study_seconds_today;tmrChanged=true;
+    }
+    if(data && data.goal_ovr && typeof data.goal_ovr==='object'){
+      try{
+        const m=JSON.parse(localStorage.getItem('exam-goal-ovr-v1')||'{}');
+        const lg=m[EXAM_SUBJ];
+        if(!lg || (data.goal_ovr.ts||0)>(lg.ts||0)){
+          m[EXAM_SUBJ]=data.goal_ovr;
+          localStorage.setItem('exam-goal-ovr-v1',JSON.stringify(m));
+          cloudChanged=true;
+        }
+      }catch(ex){}
     }
     const rEdTs=Number((data&&data.edits_updated_at)||0);
     const remEd=(data&&data.edits&&typeof data.edits==='object')?data.edits:{};
