@@ -249,7 +249,7 @@ table.cmp-tbl td.k{width:24%;min-width:140px}
     <button class="hl-sw hl-r" data-hl="r" title="Розовый"></button>
     <button class="hl-sw hl-p" data-hl="p" title="Фиолетовый"></button>
     <button class="hl-sw" data-hl="x" title="Стереть выделение" style="background:var(--bg);color:var(--tx)">✕</button>
-    <span style="margin-left:4px">Выдели текст в таблице — он закрасится</span>
+    <span style="margin-left:4px">Нажми на слово или выдели фразу — закрасится (повторный клик снимает)</span>
   </div>
 </header>
 <main id="main"></main>
@@ -1880,7 +1880,7 @@ $('trkbtn').onclick=()=>{
 };
 $('main').addEventListener('click',e=>{
   const et=e.target.closest('[data-exptog]');if(et){expOpen[et.dataset.exptog]=!expOpen[et.dataset.exptog];renderMain();return;}
-  const ab=e.target.closest('.ab');if(ab&&!editMode){const old=document.querySelector('.mine-toast');if(old)old.remove();const d=document.createElement('div');d.className='mine-toast';d.textContent='💡 '+ab.dataset.ab;document.body.appendChild(d);setTimeout(()=>d.remove(),2800);return;}
+  const ab=e.target.closest('.ab');if(ab&&!editMode&&!hlMode){const old=document.querySelector('.mine-toast');if(old)old.remove();const d=document.createElement('div');d.className='mine-toast';d.textContent='💡 '+ab.dataset.ab;document.body.appendChild(d);setTimeout(()=>d.remove(),2800);return;}
   if(e.target.id==='qDoneBtn'){toggleQDone(ti,qi);return;}
   if(!trkMode)return;
   if(e.target.id==='trkExit'){trkMode=false;document.body.classList.remove('tracking');renderMain();return;}
@@ -1990,6 +1990,24 @@ function applyHlRange(ck,s,e,col){
   touchEdits();
 }
 
+let _justDraggedHl=0;
+function hlKeyFor(ce){
+  const [aTi,aQi]=activeTQ();
+  return qKey(aTi,aQi)+'|'+ce.dataset.kind+'|'+(ce.dataset.si??'')+'|'+(ce.dataset.ii??'')+'|'+(ce.dataset.sbi??'');
+}
+function cleanOffsetInCe(ce,targetNode,targetOff){
+  const tw=document.createTreeWalker(ce,NodeFilter.SHOW_TEXT,null);
+  let total=0,n;
+  while((n=tw.nextNode())){
+    if(n.parentElement&&n.parentElement.closest('.ab-exp'))continue;
+    if(n===targetNode)return total+targetOff;
+    total+=n.textContent.length;
+  }
+  const pre=document.createRange();
+  pre.selectNodeContents(ce);
+  pre.setEnd(targetNode,targetOff);
+  return pre.toString().length;
+}
 function handleMarkSelection(){
   if(!hlMode||editMode)return;
   const sel=window.getSelection();
@@ -1997,34 +2015,72 @@ function handleMarkSelection(){
   const range=sel.getRangeAt(0);
   const aEl=range.startContainer.nodeType===3?range.startContainer.parentElement:range.startContainer;
   const bEl=range.endContainer.nodeType===3?range.endContainer.parentElement:range.endContainer;
-  const ce=aEl.closest('.ce');
-  if(!ce||ce!==bEl.closest('.ce'))return;
-  const pre=document.createRange();
-  pre.selectNodeContents(ce);
-  pre.setEnd(range.startContainer,range.startOffset);
-  const s=pre.toString().length;
-  const len=range.toString().length;
-  if(len<1)return;
-  const [aTi,aQi]=activeTQ();const ck=qKey(aTi,aQi)+'|'+ce.dataset.kind+'|'+(ce.dataset.si??'')+'|'+(ce.dataset.ii??'')+'|'+(ce.dataset.sbi??'');
-  applyHlRange(ck,s,s+len,hlColor);
+  const ce=aEl&&aEl.closest('.ce');
+  if(!ce||ce!==(bEl&&bEl.closest('.ce')))return;
+  const s=cleanOffsetInCe(ce,range.startContainer,range.startOffset);
+  const en=cleanOffsetInCe(ce,range.endContainer,range.endOffset);
+  if(en<=s)return;
+  _justDraggedHl=Date.now();
+  const _sy=window.scrollY;
+  applyHlRange(hlKeyFor(ce),s,en,hlColor);
   sel.removeAllRanges();
   renderMain();
+  window.scrollTo(0,_sy);
 }
 
 $('main').addEventListener('mouseup',handleMarkSelection);
-$('main').addEventListener('touchend',()=>setTimeout(handleMarkSelection,20));
+$('main').addEventListener('touchend',()=>setTimeout(handleMarkSelection,30));
 $('main').addEventListener('click',e=>{
-  if(!hlMode||editMode||hlColor!=='x')return;
-  const mk=e.target.closest('mark[class^="hl-"]');
+  if(!hlMode||editMode)return;
+  if(Date.now()-_justDraggedHl<250)return;
+  const sel=window.getSelection();
+  if(sel&&!sel.isCollapsed&&sel.toString().trim().length>0)return;
   const ce=e.target.closest('.ce');
-  if(!mk||!ce)return;
-  const pre=document.createRange();
-  pre.selectNodeContents(ce);
-  pre.setEndBefore(mk);
-  const s=pre.toString().length,len=mk.textContent.length;
-  const [aTi,aQi]=activeTQ();const ck=qKey(aTi,aQi)+'|'+ce.dataset.kind+'|'+(ce.dataset.si??'')+'|'+(ce.dataset.ii??'')+'|'+(ce.dataset.sbi??'');
-  applyHlRange(ck,s,s+len,'x');
+  if(!ce)return;
+  if(hlColor==='x'){
+    const mk=e.target.closest('mark[class^="hl-"]');
+    if(mk){
+      const firstT=document.createTreeWalker(mk,NodeFilter.SHOW_TEXT,null).nextNode();
+      if(firstT){
+        const s=cleanOffsetInCe(ce,firstT,0),len=mk.textContent.length;
+        const _sy=window.scrollY;
+        applyHlRange(hlKeyFor(ce),s,s+len,'x');
+        renderMain();
+        window.scrollTo(0,_sy);
+        return;
+      }
+    }
+  }
+  let node=null,off=0;
+  if(document.caretRangeFromPoint){
+    const r=document.caretRangeFromPoint(e.clientX,e.clientY);
+    if(r){node=r.startContainer;off=r.startOffset;}
+  }else if(document.caretPositionFromPoint){
+    const p=document.caretPositionFromPoint(e.clientX,e.clientY);
+    if(p){node=p.offsetNode;off=p.offset;}
+  }
+  if(!node||node.nodeType!==3||!ce.contains(node))return;
+  if(node.parentElement&&node.parentElement.closest('.ab-exp'))return;
+  const txt=node.textContent||'';
+  const isW=ch=>/[A-Za-zА-Яа-яЁё0-9α-ωΑ-Ω+−\-]/.test(ch);
+  let i=Math.min(off,Math.max(0,txt.length-1));
+  if(i>0&&!isW(txt[i])&&isW(txt[i-1]))i--;
+  if(!isW(txt[i]))return;
+  let ws=i,we=i+1;
+  while(ws>0&&isW(txt[ws-1]))ws--;
+  while(we<txt.length&&isW(txt[we]))we++;
+  while(ws<we&&/[+−\-]/.test(txt[ws]))ws++;
+  while(we>ws&&/[\-]/.test(txt[we-1]))we--;
+  if(we<=ws)return;
+  const s=cleanOffsetInCe(ce,node,ws),en=s+(we-ws);
+  const ck=hlKeyFor(ce);
+  const curList=Array.isArray(hls[ck])?hls[ck]:[];
+  const sameCol=curList.some(r=>r.s<=s&&r.e>=en&&r.c===hlColor);
+  const colToApply=(hlColor==='x'||sameCol)?'x':hlColor;
+  const _sy=window.scrollY;
+  applyHlRange(ck,s,en,colToApply);
   renderMain();
+  window.scrollTo(0,_sy);
 });
 
 $('main').addEventListener('input',e=>{
