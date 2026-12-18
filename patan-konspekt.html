@@ -1305,6 +1305,7 @@ async function pushExamCloud(){
       is_studying:!!tmr.runSince,
       timer_started_at:tmr.runSince?new Date(tmr.runSince).toISOString():null,
       last_heartbeat_at:tmr.runSince?nowIso:null,
+      last_study_end_at:(tmr.runSince?nowIso:(tmr.lastEnd?new Date(tmr.lastEnd).toISOString():null)),
       updated_at:nowIso
     },{onConflict:'user_id,subject'});
     if(!error){
@@ -1316,7 +1317,7 @@ async function pushExamCloud(){
 async function pullExamCloud(fromLive){
   if(!sbClient||!sbUser)return;
   try{
-    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,study_seconds_today,study_today_date,trk_done,q_timers,edits,highlights,edits_updated_at,goal_ovr,updated_at').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
+    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,study_seconds_today,study_today_date,trk_done,q_timers,edits,highlights,edits_updated_at,goal_ovr,last_study_end_at').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
     if(error)return;
     let localNewer=false,cloudChanged=false,chkChanged=false,trkChanged=false,tmrChanged=false,editsChanged=false;
     const remote=(data&&data.srs)||{};
@@ -1370,7 +1371,7 @@ async function pullExamCloud(fromLive){
     if(cloudChanged){try{localStorage.setItem(SKEY,JSON.stringify(srs))}catch(ex){}}
     if(chkChanged){try{localStorage.setItem(CKEY,JSON.stringify(chkRes))}catch(ex){}}
     if(trkChanged){try{localStorage.setItem(TDKEY,JSON.stringify(trkDone));localStorage.setItem(TDTSKEY,JSON.stringify(trkDoneTs))}catch(ex){}}
-    if(data && data.updated_at && (data.study_seconds||0)>0){const uTs=Date.parse(data.updated_at)||0;if(uTs>getLastStudyEnd())setLastStudyEnd(uTs);}
+    if(data && data.last_study_end_at){const uTs=Date.parse(data.last_study_end_at)||0;if(uTs>getLastStudyEnd()){setLastStudyEnd(uTs);saveTmr();syncIdleUi();}}
     if(data && typeof data.study_seconds==='number' && data.study_seconds>getStudySec()){
       tmr.sec=data.study_seconds;if(tmr.runSince)tmr.runSince=Date.now();tmrChanged=true;
     }
