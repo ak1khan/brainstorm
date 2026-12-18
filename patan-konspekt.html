@@ -1031,11 +1031,32 @@ function isQDone(tIdx,qIdx){
   Object.keys(srs).forEach(id=>{if(id.startsWith(qk+'|')&&(srs[id].lvl||0)>=1)ok++;});
   return ok>=activeSecs;
 }
+function seedQuestionSrsLvl1(tIdx,qIdx,baseTs){
+  const eff=getEffQ(tIdx,qIdx),qk=qKey(tIdx,qIdx),now=baseTs||Date.now();
+  let chg=false;
+  eff.secs.forEach((s,si)=>{
+    if(s.deleted)return;
+    const id=srsId(tIdx,qIdx,si);
+    if(!srs[id]){
+      srs[id]={ti:tIdx,qi:qIdx,si,lvl:1,last:now,next:now+SRS_INT[1],rate:'ok'};
+      if(!chkRes[qk])chkRes[qk]={};
+      if(!chkRes[qk][si])chkRes[qk][si]='ok';
+      chg=true;
+    }
+  });
+  if(chg){
+    try{localStorage.setItem(SKEY,JSON.stringify(srs));localStorage.setItem(CKEY,JSON.stringify(chkRes));}catch(e){}
+    syncRevBtn();
+  }
+  return chg;
+}
 function toggleQDone(tIdx,qIdx){
   const k=EXAM_SUBJ+':'+qKey(tIdx,qIdx);
-  trkDone[k]=!isQDone(tIdx,qIdx);
+  const nextVal=!isQDone(tIdx,qIdx);
+  trkDone[k]=nextVal;
   trkDoneTs[k]=Date.now();
   try{localStorage.setItem(TDKEY,JSON.stringify(trkDone));localStorage.setItem(TDTSKEY,JSON.stringify(trkDoneTs))}catch(e){}
+  if(nextVal)seedQuestionSrsLvl1(tIdx,qIdx,trkDoneTs[k]);
   computeSrsStats(srs);
   pushExamCloud();
   renderBars();renderMain();
@@ -1571,6 +1592,15 @@ function seedSrsFromChk(){
       }
     });
   }));
+  const pref=EXAM_SUBJ+':';
+  Object.keys(trkDone).forEach(k=>{
+    if(!k.startsWith(pref)||trkDone[k]!==true)return;
+    const m=k.slice(pref.length).match(/^t(\d+)_q(\d+)$/);
+    if(!m)return;
+    const tIdx=+m[1]-1,qIdx=+m[2];
+    if(!TICKETS[tIdx]||!TICKETS[tIdx].questions[qIdx])return;
+    if(seedQuestionSrsLvl1(tIdx,qIdx,trkDoneTs[k]||Date.now()))changed=true;
+  });
   if(changed){try{localStorage.setItem(SKEY,JSON.stringify(srs))}catch(e){}}
 }
 function recordSrs(tIdx,qIdx,si,rate){
