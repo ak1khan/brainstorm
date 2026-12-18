@@ -273,7 +273,8 @@ try{hist=JSON.parse(localStorage.getItem(HKEY)||'[]');if(!Array.isArray(hist))hi
 let hls={};
 try{hls=JSON.parse(localStorage.getItem(HLKEY)||'{}')}catch(e){hls={}}
 let editsTs=Number(localStorage.getItem(PKEY+'-ts')||0)||0;
-function touchEdits(){editsTs=Date.now();try{localStorage.setItem(PKEY+'-ts',String(editsTs))}catch(ex){}if(typeof pushExamCloud==='function')pushExamCloud();}
+const CLIENT_ID=Math.random().toString(36).slice(2);
+function touchEdits(){editsTs=Date.now();try{localStorage.setItem(PKEY+'-ts',String(editsTs))}catch(ex){}if(typeof pushEditsCloud==='function')pushEditsCloud();}
 let mindNotes={};
 try{mindNotes=JSON.parse(localStorage.getItem(NKEY)||'{}')}catch(e){mindNotes={}}
 
@@ -1183,8 +1184,35 @@ function getSubjTrkPayload(){
 let liveCh=null;
 function ensureLiveCh(){
   if(liveCh||!sbClient||!sbClient.channel)return liveCh;
-  try{liveCh=sbClient.channel('exam-live');liveCh.subscribe();}catch(e){}
+  try{
+    liveCh=sbClient.channel('exam-live')
+      .on('broadcast',{event:'edits_upd'},msg=>{
+        const p=msg&&msg.payload;
+        if(!p||!sbUser||p.uid!==sbUser.id||p.subj!==EXAM_SUBJ||p.from===CLIENT_ID)return;
+        if(!editMode)pullExamCloud(true);
+      })
+      .subscribe();
+  }catch(e){}
   return liveCh;
+}
+async function pushEditsCloud(){
+  if(!sbClient||!sbUser)return;
+  try{
+    const nowIso=new Date().toISOString();
+    const {error}=await sbClient.from('exam_progress').upsert({
+      user_id:sbUser.id,
+      subject:EXAM_SUBJ,
+      user_email:sbUser.email||'',
+      edits,
+      highlights:hls,
+      edits_updated_at:editsTs,
+      updated_at:nowIso
+    },{onConflict:'user_id,subject'});
+    if(!error){
+      const ch=ensureLiveCh();
+      if(ch)ch.send({type:'broadcast',event:'edits_upd',payload:{subj:EXAM_SUBJ,uid:sbUser.id,from:CLIENT_ID}}).catch(()=>{});
+    }
+  }catch(e){}
 }
 async function pushExamCloud(){
   if(!sbClient||!sbUser)return;
@@ -1198,9 +1226,6 @@ async function pushExamCloud(){
       srs,
       trk_done:getSubjTrkPayload(),
       q_timers:tmr.q||{},
-      edits,
-      highlights:hls,
-      edits_updated_at:editsTs,
       studied_sections:st.studied_sections,
       studied_questions:st.studied_questions,
       mastered_sections:st.mastered_sections,
@@ -1220,7 +1245,7 @@ async function pushExamCloud(){
     }
   }catch(e){}
 }
-async function pullExamCloud(){
+async function pullExamCloud(fromLive){
   if(!sbClient||!sbUser)return;
   try{
     const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,study_seconds_today,study_today_date,trk_done,q_timers,edits,highlights,edits_updated_at').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
@@ -1284,6 +1309,7 @@ async function pullExamCloud(){
       tmr.todayDate=data.study_today_date;tmr.todaySec=data.study_seconds_today;tmrChanged=true;
     }
     const rEdTs=Number((data&&data.edits_updated_at)||0);
+    let localEditsNewer=false;
     if(rEdTs>editsTs){
       edits=(data&&data.edits)||{};
       hls=(data&&data.highlights)||{};
@@ -1292,20 +1318,25 @@ async function pullExamCloud(){
       editsChanged=true;
     }else if(editsTs>rEdTs || (!rEdTs && (Object.keys(edits).length||Object.keys(hls).length))){
       if(!editsTs){editsTs=Date.now();try{localStorage.setItem(PKEY+'-ts',String(editsTs))}catch(ex){}}
-      localNewer=true;
+      localEditsNewer=true;
     }
     if(tmrChanged){saveTmr();syncTmrUi();}
     if(cloudChanged||chkChanged||trkChanged||tmrChanged||editsChanged){
       syncRevBtn();
       if(!editMode){renderBars();renderMain();}
+      if(editsChanged && fromLive){
+        const old=document.querySelector('.mine-toast');if(old)old.remove();
+        const d=document.createElement('div');d.className='mine-toast';d.textContent='☁️ Правки синхронизированы';
+        document.body.appendChild(d);setTimeout(()=>d.remove(),1800);
+      }
     }
+    if(localEditsNewer)await pushEditsCloud();
     const stNow=computeSrsStats(srs);
     const locSec=getStudySec();
     const hasLocalTrk=Object.keys(trkDone).some(k=>k.startsWith(pref));
-    const hasLocalEd=Object.keys(edits).length||Object.keys(hls).length||editsTs>rEdTs;
     const remToday=(data&&data.done_today_date===localDateKey())?(data.done_today||0):0;
     const remSecToday=(data&&data.study_today_date===localDateKey())?(data.study_seconds_today||0):0;
-    if((localNewer && (Object.keys(srs).length||hasLocalTrk||Object.keys(tmr.q).length||hasLocalEd)) || (stNow.studied_questions>0 && !data) || (locSec>((data&&data.study_seconds)||0)) || (stNow.done_today!==remToday) || (getTodayStudySec()>remSecToday))await pushExamCloud();
+    if((localNewer && (Object.keys(srs).length||hasLocalTrk||Object.keys(tmr.q).length)) || (stNow.studied_questions>0 && !data) || (locSec>((data&&data.study_seconds)||0)) || (stNow.done_today!==remToday) || (getTodayStudySec()>remSecToday))await pushExamCloud();
   }catch(e){}
 }
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;if(!sbUser&&sbClient){try{const {data:sd}=await sbClient.auth.getSession();if(sd&&sd.session&&sd.session.user){sbUser=sd.session.user;const w=$('syncWarn');if(w)w.remove();}}catch(e){}}if(sbUser&&!editMode)pullExamCloud();});
