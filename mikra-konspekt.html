@@ -1768,7 +1768,7 @@ function commitCell(el,noRender){
     eff.secs[si].rows[ii].cells[sbi]=val;
   }
   saveQ(aTi,aQi,eff);
-  if(!noRender){renderBars();renderMain();}
+  if(!noRender){const _sy=window.scrollY;renderBars();renderMain();window.scrollTo(0,_sy);}
 }
 
 if($('leadbtn'))$('leadbtn').onclick=()=>{
@@ -2190,9 +2190,11 @@ $('main').onclick=e=>{
     const ni=eff.secs[si].items.length;
     eff.secs[si].items.push({txt:'',k:'',v:'',origK:'',origV:'',pg:'',edited:true,added:true,deleted:false,sub:[]});
     _lastActDesc='добавление строки';
+    const _sy=window.scrollY;
     saveQ(aTi,aQi,eff);renderBars();renderMain();
+    window.scrollTo(0,_sy);
     const el=$('main').querySelector('.ce[data-kind="itk"][data-si="'+si+'"][data-ii="'+ni+'"]');
-    if(el)el.focus();
+    if(el){try{el.focus({preventScroll:true});}catch(ex){el.focus();}window.scrollTo(0,_sy);}
     return;
   }
   if(e.target.id==='addsec'){
@@ -2245,9 +2247,11 @@ $('main').onclick=e=>{
     const nri=sec.rows.length;
     sec.rows.push({cells:sec.cols.map(()=>''),origCells:sec.cols.map(()=>''),deleted:false,added:true});
     _lastActDesc='добавление строки в таблицу';
+    const _sy=window.scrollY;
     saveQ(aTi,aQi,eff);renderBars();renderMain();
+    window.scrollTo(0,_sy);
     const el=$('main').querySelector('.ce[data-kind="mcell"][data-si="'+si+'"][data-ii="'+nri+'"][data-sbi="0"]');
-    if(el)el.focus();
+    if(el){try{el.focus({preventScroll:true});}catch(ex){el.focus();}window.scrollTo(0,_sy);}
     return;
   }
   const addMC=e.target.closest('[data-addmcol]');
@@ -2258,9 +2262,11 @@ $('main').onclick=e=>{
     sec.cols.push('');
     sec.rows.forEach(r=>r.cells.push(''));
     _lastActDesc='добавление столбца в таблицу';
+    const _sy=window.scrollY;
     saveQ(aTi,aQi,eff);renderBars();renderMain();
+    window.scrollTo(0,_sy);
     const el=$('main').querySelector('.ce[data-kind="mcol"][data-si="'+si+'"][data-ii="'+nci+'"]');
-    if(el)el.focus();
+    if(el){try{el.focus({preventScroll:true});}catch(ex){el.focus();}window.scrollTo(0,_sy);}
     return;
   }
   const del=e.target.closest('[data-del]');
@@ -2271,7 +2277,7 @@ $('main').onclick=e=>{
     else if(del.dataset.del==='sub'){eff.secs[si].items[ii].sub[sbi].deleted=true;_lastActDesc='удаление подпункта';}
     else if(del.dataset.del==='mrow'){eff.secs[si].rows[ii].deleted=true;_lastActDesc='удаление строки таблицы';}
     else if(del.dataset.del==='mcol'&&eff.secs[si].cols.length>2){eff.secs[si].cols.splice(ii,1);eff.secs[si].rows.forEach(r=>r.cells.splice(ii,1));_lastActDesc='удаление столбца таблицы';}
-    saveQ(aTi,aQi,eff);renderBars();renderMain();
+    const _sy=window.scrollY;saveQ(aTi,aQi,eff);renderBars();renderMain();window.scrollTo(0,_sy);
   }
 };
 
