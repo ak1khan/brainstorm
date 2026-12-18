@@ -214,6 +214,7 @@ table.cmp-tbl td.k{width:24%;min-width:140px}
 .tbl-imp{margin-top:8px;padding:10px;border-radius:10px;border:1px dashed var(--ac);background:var(--bg)}
 .tbl-imp textarea{width:100%;min-height:84px;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:12.5px;resize:vertical}
 .tbl-imp-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.sec.added-sec .sec-h,.sec.added-sec .tblw{border-left:3px solid var(--ed)}
 </style>
 </head>
 <body>
@@ -726,7 +727,7 @@ function renderSection(s,si){
     let thHtml='';
     if(showHdr){
       thHtml='<thead><tr>'+s.cols.map((c,ci)=>{
-        const oc=(s.origCols&&typeof s.origCols[ci]==='string')?s.origCols[ci]:'';
+        const oc=s.added?c:((s.origCols&&typeof s.origCols[ci]==='string')?s.origCols[ci]:'');
         const delC=(s.cols.length>2)?'<button class="edel" data-del="mcol" data-si="'+si+'" data-ii="'+ci+'" title="Удалить столбец">×</button>':'';
         return '<th><div class="valw"><span class="ce"'+edAttr+' data-ph="Столбец '+(ci+1)+'" data-kind="mcol" data-si="'+si+'" data-ii="'+ci+'">'+renderDiff(oc,c,cKey('mcol',si,ci))+'</span>'+delC+'</div></th>';
       }).join('')+'</tr></thead>';
@@ -736,7 +737,7 @@ function renderSection(s,si){
       if(r.deleted)return;
       tbHtml+='<tr>'+s.cols.map((_,ci)=>{
         const cv=r.cells[ci]||'';
-        const ov=(r.origCells&&typeof r.origCells[ci]==='string')?r.origCells[ci]:'';
+        const ov=s.added?cv:((r.origCells&&typeof r.origCells[ci]==='string')?r.origCells[ci]:'');
         const cls=ci===0?' class="k"':'';
         const ph=ci===0?'Признак':'Значение';
         const inner='<span class="ce"'+edAttr+' data-ph="'+ph+'" data-kind="mcell" data-si="'+si+'" data-ii="'+ri+'" data-sbi="'+ci+'">'+renderDiff(ov,cv,cKey('mcell',si,ri,ci))+'</span>';
@@ -746,7 +747,7 @@ function renderSection(s,si){
         return '<td'+cls+'>'+inner+'</td>';
       }).join('')+'</tr>';
     });
-    return '<div class="sec"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr">'+expBtn+'<button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table class="cmp-tbl">'+thHtml+'<tbody>'+tbHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addmrow="'+si+'">+ Строка</button><button class="ebtn-sm" data-addmcol="'+si+'">+ Столбец</button></div></div>';
+    return '<div class="sec'+(s.added?' added-sec':'')+'"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.added?s.t:s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge" title="Добавленная таблица">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.added?s.pg:s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr">'+expBtn+'<button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table class="cmp-tbl">'+thHtml+'<tbody>'+tbHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addmrow="'+si+'">+ Строка</button><button class="ebtn-sm" data-addmcol="'+si+'">+ Столбец</button></div></div>';
   }
   const hasSub=s.items.some(it=>!it.deleted&&it.sub&&it.sub.length);
   const edAttr=editMode?' contenteditable="true"':'';
@@ -819,15 +820,16 @@ function renderSection(s,si){
     const anyKey=s.items.some(x=>!x.deleted&&x.k);
     s.items.forEach((it,ii)=>{
       if(it.deleted)return;
+      const ok=s.added?it.k:it.origK, ov=s.added?it.v:it.origV;
       if(!editMode && it.k && !it.v){
-        rowsHtml+='<tr><td class="k" colspan="2"><span class="ce" data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k,cKey('itk',si,ii))+'</span></td></tr>';
+        rowsHtml+='<tr><td class="k" colspan="2"><span class="ce" data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ok,it.k,cKey('itk',si,ii))+'</span></td></tr>';
       }else if(!editMode && !it.k && it.v && (it.added || !anyKey)){
-        rowsHtml+='<tr><td colspan="2"><span class="ce" data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v,cKey('itv',si,ii))+'</span></td></tr>';
+        rowsHtml+='<tr><td colspan="2"><span class="ce" data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ov,it.v,cKey('itv',si,ii))+'</span></td></tr>';
       }else{
-        rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k,cKey('itk',si,ii))+'</span></td><td><div class="valw"><span class="ce"'+edAttr+' data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
+        rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ok,it.k,cKey('itk',si,ii))+'</span></td><td><div class="valw"><span class="ce"'+edAttr+' data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ov,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
       }
     });
-    return '<div class="sec"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr">'+expBtn+'<button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
+    return '<div class="sec'+(s.added?' added-sec':'')+'"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.added?s.t:s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.added?s.pg:s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr">'+expBtn+'<button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table><tbody>'+rowsHtml+'</tbody></table></div><div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }
 }
 
