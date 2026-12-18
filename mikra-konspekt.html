@@ -2338,7 +2338,8 @@ $('qbar').onclick=e=>{
 };
 $('srch').oninput=e=>{qf=e.target.value;renderMain()};
 
-renderBars();renderMain();
+(function(){const p=new URLSearchParams(location.search);const pt=p.get('t'),pq=p.get('q');if(pt!==null&&TICKETS[+pt])ti=+pt;if(pq!==null&&TICKETS[ti].questions[+pq])qi=+pq;})();
+syncTmrUi();seedSrsFromChk();computeSrsStats(srs);renderBars();renderMain();checkAdminMine();
 </script>
 </body>
 </html>
