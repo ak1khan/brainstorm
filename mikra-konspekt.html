@@ -215,6 +215,10 @@ table.cmp-tbl td.k{width:24%;min-width:140px}
 .tbl-imp textarea{width:100%;min-height:84px;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:12.5px;resize:vertical}
 .tbl-imp-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
 .sec.added-sec .sec-h,.sec.added-sec .tblw{border-left:3px solid var(--ed)}
+.exp-btn{padding:2px 8px;border-radius:6px;border:1px solid var(--ac);background:transparent;color:var(--ac);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.exp-btn.on{background:var(--ac);color:#fff}
+.sec.expanded .sec-h{border-left:4px solid var(--ac)}
+.ex-note{color:var(--ac);font-weight:400}
 </style>
 </head>
 <body>
@@ -724,7 +728,7 @@ function renderSection(s,si){
   const hasExp=!!((s.expItems && s.expItems.length) || (s.expRows && s.expRows.length));
   const isExp=hasExp && !!expOpen[expKey] && !editMode;
   const expBtn=hasExp?('<button class="exp-btn'+(isExp?' on':'')+'" data-exptog="'+esc(expKey)+'" title="Переключить: короткий конспект / подробное объяснение">'+(isExp?'📋 Коротко':'💡 Подробнее')+'</button>'):'';
-  const fmtExp=str=>decorateAbbrHtml(esc(str)).replace(/\[\[([\s\S]*?)\]\]/g,'<span class="ex-note">($1)</span>');
+  const fmtExp=str=>esc(str).replace(/\[\[([\s\S]*?)\]\]/g,'<span class="ex-note">($1)</span>');
   if(Array.isArray(s.cols)){
     if(isExp && s.expRows && s.expRows.length){
       const showHdr=s.cols.some(c=>c&&c.trim());
