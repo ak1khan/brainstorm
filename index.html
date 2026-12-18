@@ -563,7 +563,8 @@ function renderExamLeadBox() {
           };
           const tm = fmtTm(u.sec + liveAdd, !!u.liveHb), tmT = fmtTm(u.secToday + liveAdd, !!u.liveHb);
           const liveBadge = u.liveHb ? `<div class="live-tag"><span class="live-dot"></span>Учит ${u.liveSubj === "mikra" ? "Микру" : "Патан"}</div>` : "";
-          const dt = u.liveHb ? '<span style="color:#22c55e;font-weight:700">сейчас</span>' : (u.upd ? new Date(u.upd).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }) : "—");
+          const fmtIdle = iso => { const s = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000)); if (s < 60) return s + "с"; const m = Math.floor(s / 60); if (m < 60) return m + "м"; const hr = Math.floor(m / 60), rm = m % 60; if (hr < 24) return rm ? (hr + "ч " + rm + "м") : (hr + "ч"); const d = Math.floor(hr / 24), rh = hr % 24; return rh ? (d + "д " + rh + "ч") : (d + "д"); };
+          const dt = u.liveHb ? '<span style="color:#22c55e;font-weight:700">сейчас</span>' : (u.upd ? ('<span title="Последняя активность: '+new Date(u.upd).toLocaleString("ru-RU")+'">💤 '+fmtIdle(u.upd)+'</span>') : "—");
           const lAttrT = u.liveHb ? ` data-lhb="${u.liveHb}" data-lbase="${u.secToday}"` : "";
           const lAttrA = u.liveHb ? ` data-lhb="${u.liveHb}" data-lbase="${u.sec}"` : "";
           return `<tr style="border-bottom:1px solid var(--bd);${isMe?"font-weight:700":""}">
@@ -582,7 +583,7 @@ function renderExamLeadBox() {
             <th style="padding:5px 4px;text-align:right">Выучено</th>
             <th style="padding:5px 4px;text-align:right">Сегодня</th>
             <th style="padding:5px 4px;text-align:right">Всего</th>
-            <th style="padding:5px 4px;text-align:right">Дата</th>
+            <th style="padding:5px 4px;text-align:right">Пауза</th>
           </tr></thead><tbody>${rows}</tbody></table></div>`;
       }
     }

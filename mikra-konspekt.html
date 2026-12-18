@@ -51,7 +51,7 @@ tr.grp td.k{background:var(--tag)}
   header{padding:6px 8px}
   .top-row{flex-wrap:wrap;gap:4px;margin-bottom:5px}
   .top-row .back{height:30px;min-width:30px;padding:0 7px;font-size:13.5px;border-radius:8px}
-  .top-row .ordbtn,.top-row .tmrbtn{font-size:12px;padding:0 7px;min-width:auto}
+  .top-row .ordbtn,.top-row .tmrbtn,.top-row .idle-pill{font-size:11.5px;padding:0 6px;min-width:auto;height:30px;border-radius:8px}
   .top-row .tarr{display:none}
   .top-row .tbar{order:10;flex:1 0 100%;margin-top:2px}
   main{padding:0 0 28px}
@@ -219,6 +219,10 @@ table.cmp-tbl td.k{width:24%;min-width:140px}
 .exp-btn.on{background:var(--ac);color:#fff}
 .sec.expanded .sec-h{border-left:4px solid var(--ac)}
 .ex-note{color:var(--ac);font-weight:400}
+.idle-pill{display:inline-flex;align-items:center;height:34px;padding:0 7px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--mu);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.idle-pill.warn{color:#f59e0b;border-color:rgba(245,158,11,.45)}
+.idle-pill.hot{color:#ef4444;border-color:rgba(239,68,68,.5)}
+.idle-pill[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -232,6 +236,7 @@ table.cmp-tbl td.k{width:24%;min-width:140px}
     <button class="back ubtn" id="undobtn" title="Отменить последнее изменение" hidden>↶</button>
     <button class="back minebtn" id="minebtn" title="Шахта знаний (админ)" hidden>⛏</button>
     <button class="back tmrbtn" id="tmrbtn" title="Таймер учёбы (старт / пауза)">⏱ 00:00</button>
+    <span class="idle-pill" id="idlePill" title="Время без учёбы после последней сессии" hidden></span>
     <button class="back trkbtn" id="trkbtn" title="Дашборд прогресса">📊</button>
     <button class="back rbtn" id="revbtn" title="Общее повторение пройденных вопросов">🔁<span id="revcnt"></span></button>
     <button class="back mbtn" id="mkbtn" title="Выделить цветом">🎨</button>
@@ -895,7 +900,8 @@ const EXAM_SUBJ='mikra';
 let sbClient=null,sbUser=null,isAdmin=false,mineMode=false,mineFilter='all',mineSel=null;
 let leadMode=false,leadTab='all',leadRows=[],leadLoading=false,leadErr='';
 const TMRKEY='mikra-timer-v1';
-let tmr={sec:0,runSince:0,runQ:'',q:{},todaySec:0,todayDate:''};
+const LAST_STUDY_KEY='exam-last-study-end-v1';
+let tmr={sec:0,runSince:0,runQ:'',q:{},todaySec:0,todayDate:'',lastEnd:0};
 try{
   const x=JSON.parse(localStorage.getItem(TMRKEY)||'{}');
   if(typeof x.sec==='number')tmr.sec=x.sec;
@@ -904,7 +910,40 @@ try{
   if(x.q && typeof x.q==='object')tmr.q=x.q;
   if(typeof x.todaySec==='number')tmr.todaySec=x.todaySec;
   if(typeof x.todayDate==='string')tmr.todayDate=x.todayDate;
+  if(typeof x.lastEnd==='number')tmr.lastEnd=x.lastEnd;
 }catch(e){}
+function getLastStudyEnd(){
+  let g=0;try{g=Number(localStorage.getItem(LAST_STUDY_KEY)||0)||0;}catch(e){}
+  return Math.max(tmr.lastEnd||0,g);
+}
+function setLastStudyEnd(ts){
+  if(!ts)return;
+  if(ts>(tmr.lastEnd||0))tmr.lastEnd=ts;
+  try{const g=Number(localStorage.getItem(LAST_STUDY_KEY)||0)||0;if(ts>g)localStorage.setItem(LAST_STUDY_KEY,String(ts));}catch(e){}
+}
+function fmtIdleDur(ms){
+  const s=Math.max(0,Math.floor(ms/1000));
+  if(s<60)return s+'с';
+  const m=Math.floor(s/60);
+  if(m<60)return m+'м';
+  const h=Math.floor(m/60),rm=m%60;
+  if(h<24)return rm?(h+'ч '+rm+'м'):(h+'ч');
+  const d=Math.floor(h/24),rh=h%24;
+  return rh?(d+'д '+rh+'ч'):(d+'д');
+}
+function syncIdleUi(){
+  const ip=$('idlePill');
+  if(!ip)return;
+  if(tmr.runSince){ip.hidden=true;return;}
+  const le=getLastStudyEnd();
+  if(!le){ip.hidden=true;return;}
+  const diff=Math.max(0,Date.now()-le);
+  ip.hidden=false;
+  ip.textContent='💤 '+fmtIdleDur(diff);
+  ip.classList.toggle('warn',diff>=6*3600e3&&diff<24*3600e3);
+  ip.classList.toggle('hot',diff>=24*3600e3);
+  ip.title='Не учил '+fmtIdleDur(diff)+' (последняя сессия: '+new Date(le).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+')';
+}
 function getTodayStudySec(){
   const td=localDateKey();
   const base=(tmr.todayDate===td?(tmr.todaySec||0):0);
@@ -955,16 +994,17 @@ function syncTmrUi(){
   }
   const qb=$('qtmrBadge');
   if(qb)qb.textContent='⏱ '+fmtTimerBtn(qSec);
+  syncIdleUi();
 }
 function toggleTimer(){
   if(tmr.runSince){
-    flushTimer();tmr.runSince=0;saveTmr();syncTmrUi();pushExamCloud();
+    flushTimer();tmr.runSince=0;setLastStudyEnd(Date.now());saveTmr();syncTmrUi();pushExamCloud();
   }else{
     tmr.runQ=qKey(ti,qi);tmr.runSince=Date.now();saveTmr();syncTmrUi();pushExamCloud();
   }
 }
 setInterval(()=>{
-  if(!tmr.runSince)return;
+  if(!tmr.runSince){syncIdleUi();return;}
   syncTmrUi();
   if(getStudySec()%30===0)pushExamCloud();
 },1000);
@@ -1280,7 +1320,7 @@ async function pushExamCloud(){
 async function pullExamCloud(fromLive){
   if(!sbClient||!sbUser)return;
   try{
-    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,study_seconds_today,study_today_date,trk_done,q_timers,edits,highlights,edits_updated_at,goal_ovr').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
+    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,study_seconds_today,study_today_date,trk_done,q_timers,edits,highlights,edits_updated_at,goal_ovr,updated_at').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
     if(error)return;
     let localNewer=false,cloudChanged=false,chkChanged=false,trkChanged=false,tmrChanged=false,editsChanged=false;
     const remote=(data&&data.srs)||{};
@@ -1334,6 +1374,7 @@ async function pullExamCloud(fromLive){
     if(cloudChanged){try{localStorage.setItem(SKEY,JSON.stringify(srs))}catch(ex){}}
     if(chkChanged){try{localStorage.setItem(CKEY,JSON.stringify(chkRes))}catch(ex){}}
     if(trkChanged){try{localStorage.setItem(TDKEY,JSON.stringify(trkDone));localStorage.setItem(TDTSKEY,JSON.stringify(trkDoneTs))}catch(ex){}}
+    if(data && data.updated_at && (data.study_seconds||0)>0){const uTs=Date.parse(data.updated_at)||0;if(uTs>getLastStudyEnd())setLastStudyEnd(uTs);}
     if(data && typeof data.study_seconds==='number' && data.study_seconds>getStudySec()){
       tmr.sec=data.study_seconds;if(tmr.runSince)tmr.runSince=Date.now();tmrChanged=true;
     }
