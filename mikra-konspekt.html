@@ -211,6 +211,9 @@ body.editing .chk-ans .sec-h{display:flex}
 table.cmp-tbl thead th{background:var(--sub);font-weight:700;font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0}
 table.cmp-tbl thead th .valw{align-items:center}
 table.cmp-tbl td.k{width:24%;min-width:140px}
+.tbl-imp{margin-top:8px;padding:10px;border-radius:10px;border:1px dashed var(--ac);background:var(--bg)}
+.tbl-imp textarea{width:100%;min-height:84px;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:12.5px;resize:vertical}
+.tbl-imp-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
 </style>
 </head>
 <body>
@@ -1615,7 +1618,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><div class="qtitle-row"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2>'+(TICKETS[ti].questions[qi].mnem?'<span class="mnem-badge">'+esc(TICKETS[ti].questions[qi].mnem)+'</span>':'')+'</div><div class="qsub">Билет '+t.num+' · Вопрос '+(qi+1)+' <span id="qtmrBadge" style="margin-left:8px;padding:1px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--sub);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">⏱ '+fmtTimerBtn(getQSec(ti,qi))+'</span>'+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button><button class="ebtn-sm" id="addcmp">+ Сравнительная таблица</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
+    html='<section class="qcard"><div class="qtitle-row"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2>'+(TICKETS[ti].questions[qi].mnem?'<span class="mnem-badge">'+esc(TICKETS[ti].questions[qi].mnem)+'</span>':'')+'</div><div class="qsub">Билет '+t.num+' · Вопрос '+(qi+1)+' <span id="qtmrBadge" style="margin-left:8px;padding:1px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--sub);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">⏱ '+fmtTimerBtn(getQSec(ti,qi))+'</span>'+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
@@ -1961,6 +1964,60 @@ document.addEventListener('keydown',e=>{
   }
 });
 
+function parsePastedTable(html,text){
+  let grid=[],hasTh=false;
+  if(html && /<table[\s>]/i.test(html)){
+    try{
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      const tbl=doc.querySelector('table');
+      if(tbl){
+        const trs=Array.from(tbl.querySelectorAll('tr'));
+        if(trs[0] && trs[0].querySelector('th'))hasTh=true;
+        grid=trs.map(tr=>Array.from(tr.querySelectorAll('th,td')).map(c=>c.textContent.replace(/\s+/g,' ').trim())).filter(r=>r.some(Boolean));
+      }
+    }catch(e){}
+  }
+  if(!grid.length && text){
+    const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    const pipeLines=lines.filter(l=>l.includes('|'));
+    if(pipeLines.length>=2){
+      const sepRe=/^\|?[\s:-]+(\|[\s:-]+)+\|?$/;
+      hasTh=pipeLines.some(l=>sepRe.test(l));
+      grid=pipeLines.filter(l=>!sepRe.test(l)).map(l=>{
+        let cells=l.split('|').map(c=>c.trim());
+        if(cells.length&&cells[0]==='')cells.shift();
+        if(cells.length&&cells[cells.length-1]==='')cells.pop();
+        return cells;
+      }).filter(r=>r.length>=2&&r.some(Boolean));
+    }else{
+      const tabLines=lines.filter(l=>l.includes('\t'));
+      if(tabLines.length>=1){
+        grid=tabLines.map(l=>l.split('\t').map(c=>c.trim()));
+        hasTh=grid.length>=2&&grid[0].length>=3;
+      }
+    }
+  }
+  if(!grid.length)return null;
+  const maxC=Math.max(2,...grid.map(r=>r.length));
+  grid=grid.map(r=>{while(r.length<maxC)r.push('');return r.slice(0,maxC);});
+  if(grid.length>=2 && (hasTh || maxC>=3)){
+    return {cols:grid[0],rows:grid.slice(1)};
+  }
+  return {cols:Array(maxC).fill(''),rows:grid};
+}
+function insertParsedTable(parsed,titleOpt){
+  const eff=getEffQ(ti,qi);
+  const nsi=eff.secs.length;
+  eff.secs.push({
+    t:titleOpt||'',origT:'',pg:'',origPg:'',tEdited:true,pgEdited:false,deleted:false,added:true,
+    cols:parsed.cols.slice(),origCols:parsed.cols.map(()=>''),origRows:[],
+    rows:parsed.rows.map(r=>({cells:r.slice(),origCells:r.map(()=>''),deleted:false,added:true})),
+    items:[]
+  });
+  saveQ(ti,qi,eff);renderBars();renderMain();
+  const el=$('main').querySelector('.ce[data-kind="sect"][data-si="'+nsi+'"]');
+  if(el)el.focus();
+}
 $('main').onclick=e=>{
   if(e.target.id==='resetqTop' || e.target.id==='resetq'){
     const k=qKey(ti,qi);
@@ -2002,6 +2059,35 @@ $('main').onclick=e=>{
     return;
   }
   if(e.target.id==='addsec'){
+    let box=$('tblImpBox');
+    if(box){box.remove();return;}
+    box=document.createElement('div');
+    box.id='tblImpBox';box.className='tbl-imp';
+    box.innerHTML='<textarea id="tblImpTa" placeholder="Нажми Ctrl+V (или вставь таблицу из Claude / ChatGPT / Markdown / Excel) — она сразу превратится в таблицу!"></textarea><div class="tbl-imp-acts"><button class="ebtn-sm" id="tblImpGo" style="border-style:solid;background:var(--ac);color:#fff;border-color:var(--ac)">📋 Вставить таблицу</button><button class="ebtn-sm" id="tblImpEmpty">+ Пустая таблица</button><button class="ebtn-sm" id="tblImpCancel" style="border-color:var(--bd);color:var(--mu)">Отмена</button></div>';
+    const act=e.target.closest('.eact');
+    if(act)act.parentNode.insertBefore(box,act.nextSibling);
+    const ta=$('tblImpTa');
+    if(ta){
+      ta.focus();
+      ta.addEventListener('paste',pe=>{
+        const cd=pe.clipboardData||window.clipboardData;
+        if(!cd)return;
+        const p=parsePastedTable(cd.getData('text/html'),cd.getData('text/plain'));
+        if(p){pe.preventDefault();box.remove();insertParsedTable(p);}
+      });
+    }
+    return;
+  }
+  if(e.target.id==='tblImpGo'){
+    const ta=$('tblImpTa');
+    const p=parsePastedTable('',ta?ta.value:'');
+    if(!p){alert('Не удалось распознать таблицу. Скопируй таблицу из нейросети (или Markdown с |) и вставь сюда.');return;}
+    const box=$('tblImpBox');if(box)box.remove();
+    insertParsedTable(p);
+    return;
+  }
+  if(e.target.id==='tblImpEmpty'){
+    const box=$('tblImpBox');if(box)box.remove();
     const eff=getEffQ(ti,qi);
     const nsi=eff.secs.length;
     eff.secs.push({t:'',origT:'',pg:'',origPg:'',tEdited:true,pgEdited:false,deleted:false,added:true,items:[{txt:'',k:'',v:'',origK:'',origV:'',pg:'',edited:true,added:true,deleted:false,sub:[]}]});
@@ -2010,13 +2096,8 @@ $('main').onclick=e=>{
     if(el)el.focus();
     return;
   }
-  if(e.target.id==='addcmp'){
-    const eff=getEffQ(ti,qi);
-    const nsi=eff.secs.length;
-    eff.secs.push({t:'',origT:'',pg:'',origPg:'',tEdited:true,pgEdited:false,deleted:false,added:true,cols:['','',''],origCols:['','',''],origRows:[],rows:[{cells:['','',''],origCells:['','',''],deleted:false,added:true}],items:[]});
-    saveQ(ti,qi,eff);renderBars();renderMain();
-    const el=$('main').querySelector('.ce[data-kind="sect"][data-si="'+nsi+'"]');
-    if(el)el.focus();
+  if(e.target.id==='tblImpCancel'){
+    const box=$('tblImpBox');if(box)box.remove();
     return;
   }
   const addMR=e.target.closest('[data-addmrow]');
