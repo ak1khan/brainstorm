@@ -409,7 +409,21 @@ function decorateAbbrHtml(html){
 function cKey(kind,si,ii,sbi){return qKey(ti,qi)+'|'+kind+'|'+(si??'')+'|'+(ii??'')+'|'+(sbi??'')}
 
 function renderDiff(orig,cur,ck){
-  if(editMode)return esc(cur);
+  if(editMode){
+    const hlList=ck?(hls[ck]||[]):[];
+    if(!hlList.length)return esc(cur);
+    const n=cur.length,hlArr=new Array(n).fill('');
+    hlList.forEach(r=>{for(let k=Math.max(0,r.s);k<Math.min(n,r.e);k++)hlArr[k]=r.c;});
+    let out='',i=0;
+    while(i<n){
+      let j=i+1;
+      while(j<n&&hlArr[j]===hlArr[i])j++;
+      const seg=esc(cur.slice(i,j));
+      out+=hlArr[i]?('<mark class="hl-'+hlArr[i]+'">'+seg+'</mark>'):seg;
+      i=j;
+    }
+    return out;
+  }
   const hlList=ck?(hls[ck]||[]):[];
   if(cur===orig && !hlList.length)return decorateAbbrHtml(esc(cur));
   const n=cur.length;
