@@ -222,8 +222,12 @@ table.cmp-tbl td.k{width:24%;min-width:140px}
 .idle-pill.hot{color:#ef4444;border-color:rgba(239,68,68,.5)}
 .idle-pill[hidden]{display:none}
 .sec-imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.sec-img-card{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--bd);background:var(--bg);max-width:260px}
-.sec-img-card img{display:block;max-width:100%;max-height:200px;object-fit:contain;cursor:zoom-in}
+.sec-img-card{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--bd);background:var(--bg);max-width:100%}
+.sec-img-card img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;cursor:zoom-in}
+.sec-img-ctrl{display:none;gap:4px;padding:4px 6px;background:var(--sub);border-top:1px solid var(--bd);align-items:center;justify-content:center;font-size:11px}
+body.editing .sec-img-ctrl{display:flex}
+.sec-img-ctrl button{padding:2px 7px;border-radius:5px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-weight:700;cursor:pointer}
+.sec-img-ctrl button.del{border-color:#ef4444;color:#ef4444}
 .sec-img-del{display:none;position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(220,38,38,.92);color:#fff;font-weight:700;font-size:14px;line-height:1;cursor:pointer;align-items:center;justify-content:center}
 body.editing .sec-img-del{display:inline-flex}
 .img-lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:999;display:flex;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
@@ -756,10 +760,17 @@ function saveQ(tIdx,qIdx,eff){
   touchEdits();
 }
 
+function normImgEntry(x){return typeof x==='string'?{url:x,w:320}:{url:(x&&x.url)||'',w:(x&&x.w)||320};}
 function renderSecImgs(s,si){
   const list=Array.isArray(s.imgs)?s.imgs:[];
   if(!list.length)return '';
-  return '<div class="sec-imgs">'+list.map((u,ii)=>'<div class="sec-img-card"><img src="'+esc(u)+'" loading="lazy" data-zoomimg="'+esc(u)+'" alt="Схема"><button class="sec-img-del" data-del="secimg" data-si="'+si+'" data-ii="'+ii+'" title="Удалить картинку">×</button></div>').join('')+'</div>';
+  return '<div class="sec-imgs">'+list.map((raw,ii)=>{
+    const it=normImgEntry(raw);
+    if(!it.url)return '';
+    const wStyle=it.w==='100%'?'width:100%':('width:'+it.w+'px');
+    const lbl=it.w==='100%'?'100%':(it.w+'px');
+    return '<div class="sec-img-card" style="'+wStyle+'"><img src="'+esc(it.url)+'" loading="lazy" data-zoomimg="'+esc(it.url)+'" alt="Схема"><div class="sec-img-ctrl"><button data-imgrsz="-80" data-si="'+si+'" data-ii="'+ii+'" title="Уменьшить">−</button><span>'+lbl+'</span><button data-imgrsz="80" data-si="'+si+'" data-ii="'+ii+'" title="Увеличить">+</button><button data-imgrsz="full" data-si="'+si+'" data-ii="'+ii+'" title="На всю ширину">100%</button><button class="del" data-del="secimg" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></div>';
+  }).join('')+'</div>';
 }
 async function compressImageFile(file){
   const url=URL.createObjectURL(file);
@@ -813,7 +824,7 @@ async function uploadSecImages(files,si){
   const eff=getEffQ(aTi,aQi);
   if(!eff.secs[si])return;
   if(!Array.isArray(eff.secs[si].imgs))eff.secs[si].imgs=[];
-  eff.secs[si].imgs.push(...addedUrls);
+  eff.secs[si].imgs.push(...addedUrls.map(u=>({url:u,w:320})));
   _lastActDesc='добавление картинки ('+addedUrls.length+' шт.)';
   const _sy=window.scrollY;
   saveQ(aTi,aQi,eff);renderBars();renderMain();window.scrollTo(0,_sy);
@@ -848,7 +859,7 @@ function renderSection(s,si){
         return '<td'+cls+'>'+inner+'</td>';
       }).join('')+'</tr>';
     });
-    return '<div class="sec'+(s.added?' added-sec':'')+'"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.added?s.t:s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge" title="Добавленная таблица">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.added?s.pg:s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr"><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table class="cmp-tbl">'+thHtml+'<tbody>'+tbHtml+'</tbody></table></div>'+renderSecImgs(s,si)+'<div class="eact"><button class="ebtn-sm" data-addmrow="'+si+'">+ Строка</button><button class="ebtn-sm" data-addmcol="'+si+'">+ Столбец</button><button class="ebtn-sm" data-addimg="'+si+'">🖼 + Картинка</button></div></div>';
+    return '<div class="sec'+(s.added?' added-sec':'')+'"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.added?s.t:s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge" title="Добавленная таблица">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.added?s.pg:s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr"><button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table class="cmp-tbl">'+thHtml+'<tbody>'+tbHtml+'</tbody></table></div>'+renderSecImgs(s,si)+'<div class="eact"><button class="ebtn-sm" data-addmrow="'+si+'">+ Строка</button><button class="ebtn-sm" data-addmcol="'+si+'">+ Столбец</button></div></div>';
   }
   const hasSub=s.items.some(it=>!it.deleted&&it.sub&&it.sub.length);
   const edAttr=editMode?' contenteditable="true"':'';
@@ -922,7 +933,7 @@ function renderSection(s,si){
         }
       }
     });
-    return '<div class="sec"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr">'+expBtn+'<button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table><tbody>'+rowsHtml+'</tbody></table></div>'+renderSecImgs(s,si)+'<div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button><button class="ebtn-sm" data-addimg="'+si+'">🖼 + Картинка</button></div></div>';
+    return '<div class="sec"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr">'+expBtn+'<button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table><tbody>'+rowsHtml+'</tbody></table></div>'+renderSecImgs(s,si)+'<div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }else{
     const anyKey=s.items.some(x=>!x.deleted&&x.k);
     s.items.forEach((it,ii)=>{
@@ -936,7 +947,7 @@ function renderSection(s,si){
         rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ok,it.k,cKey('itk',si,ii))+'</span></td><td><div class="valw"><span class="ce"'+edAttr+' data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ov,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
       }
     });
-    return '<div class="sec'+(s.added?' added-sec':'')+'"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.added?s.t:s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.added?s.pg:s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr">'+expBtn+'<button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table><tbody>'+rowsHtml+'</tbody></table></div>'+renderSecImgs(s,si)+'<div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button><button class="ebtn-sm" data-addimg="'+si+'">🖼 + Картинка</button></div></div>';
+    return '<div class="sec'+(s.added?' added-sec':'')+'"><div class="sec-h"><div class="sec-hl"><span><span class="ce"'+edAttr+' data-ph="Заголовок раздела" data-kind="sect" data-si="'+si+'">'+renderDiff(s.added?s.t:s.origT,s.t,cKey('sect',si))+'</span>'+((s.tEdited||s.added)?'<span class="ed-badge">✎</span>':'')+'</span>'+((s.pg||editMode)?'<span class="sec-pg ce"'+edAttr+' data-kind="secpg" data-si="'+si+'">'+renderDiff(s.added?s.pg:s.origPg,s.pg,cKey('secpg',si))+'</span>':'')+'</div><div class="sec-hr">'+expBtn+'<button class="edel" data-del="sec" data-si="'+si+'" title="Удалить таблицу">×</button></div></div><div class="tblw"><table><tbody>'+rowsHtml+'</tbody></table></div>'+renderSecImgs(s,si)+'<div class="eact"><button class="ebtn-sm" data-addrow="'+si+'">+ Строка</button></div></div>';
   }
 }
 
@@ -1212,7 +1223,7 @@ function renderTracker(){
     const st=secStats[sec],p=st.tot?Math.round(st.done/st.tot*100):0;
     return '<tr data-trkti="'+st.ti+'" data-trkqi="'+st.qi+'" style="cursor:pointer"><td><b>'+esc(sec)+'</b></td><td>'+st.tot+'</td><td style="color:#16a34a;font-weight:700">'+st.done+'</td><td>'+(st.tot-st.done)+'</td><td><span class="trk-mb"><i style="width:'+p+'%"></i></span><b>'+p+'%</b></td></tr>';
   }).join('');
-  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">📊 Дашборд подготовки · Экзамен 21 января</div><button class="chk-b" style="flex:none;padding:6px 12px" id="trkExit">К таблицам</button></div><div class="trk-kpis"><div class="trk-kpi"><div class="trk-l">Всего вопросов</div><div class="trk-v">'+total+'</div></div><div class="trk-kpi"><div class="trk-l">Выучено</div><div class="trk-v" style="color:#16a34a">'+done+'</div><div class="trk-s">авто (🎯) + ручные ✔</div></div><div class="trk-kpi"><div class="trk-l">Осталось</div><div class="trk-v">'+left+'</div></div><div class="trk-kpi"><div class="trk-l">Прогресс</div><div class="trk-v" style="color:var(--ac)">'+pct.toFixed(1)+'%</div></div><div class="trk-kpi"><div class="trk-l">Время учёбы</div><div class="trk-v" style="color:#16a34a">'+fmtStudyLong(getStudySec())+'</div><div class="trk-s">таймер вверху ⏱</div></div><div class="trk-kpi"><div class="trk-l">План на сегодня</div><div class="trk-v" style="color:'+(hitToday?'#16a34a':'var(--ac)')+'">'+doneToday+' / '+planToday+'</div><div class="trk-s">'+(hitToday?'✔ План выполнен!':'осталось сегодня: '+Math.max(0,planToday-doneToday))+'</div></div><div class="trk-kpi"><div class="trk-l">До экзамена</div><div class="trk-v">'+(days?days+' дн':'сегодня')+'</div><div class="trk-s">темп: <b>'+pace+' вопр./день</b></div></div></div><div class="trk-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+renderPaceCalcHtml(left,days)+'<div class="tblw"><table class="lead-tbl"><thead><tr><th>Раздел</th><th>Всего</th><th>Выучено</th><th>Осталось</th><th>Прогресс</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+renderSecImgs(s,si)+'</div>';
+  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">📊 Дашборд подготовки · Экзамен 21 января</div><button class="chk-b" style="flex:none;padding:6px 12px" id="trkExit">К таблицам</button></div><div class="trk-kpis"><div class="trk-kpi"><div class="trk-l">Всего вопросов</div><div class="trk-v">'+total+'</div></div><div class="trk-kpi"><div class="trk-l">Выучено</div><div class="trk-v" style="color:#16a34a">'+done+'</div><div class="trk-s">авто (🎯) + ручные ✔</div></div><div class="trk-kpi"><div class="trk-l">Осталось</div><div class="trk-v">'+left+'</div></div><div class="trk-kpi"><div class="trk-l">Прогресс</div><div class="trk-v" style="color:var(--ac)">'+pct.toFixed(1)+'%</div></div><div class="trk-kpi"><div class="trk-l">Время учёбы</div><div class="trk-v" style="color:#16a34a">'+fmtStudyLong(getStudySec())+'</div><div class="trk-s">таймер вверху ⏱</div></div><div class="trk-kpi"><div class="trk-l">План на сегодня</div><div class="trk-v" style="color:'+(hitToday?'#16a34a':'var(--ac)')+'">'+doneToday+' / '+planToday+'</div><div class="trk-s">'+(hitToday?'✔ План выполнен!':'осталось сегодня: '+Math.max(0,planToday-doneToday))+'</div></div><div class="trk-kpi"><div class="trk-l">До экзамена</div><div class="trk-v">'+(days?days+' дн':'сегодня')+'</div><div class="trk-s">темп: <b>'+pace+' вопр./день</b></div></div></div><div class="trk-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+renderPaceCalcHtml(left,days)+'<div class="tblw"><table class="lead-tbl"><thead><tr><th>Раздел</th><th>Всего</th><th>Выучено</th><th>Осталось</th><th>Прогресс</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
 function localDateKey(ts){
   const d=ts?new Date(ts):new Date();
@@ -1871,7 +1882,7 @@ function renderMain(){
   const restoreHtml=delSecs.map(({s,si})=>'<button class="ebtn-sm" data-restoresec="'+si+'">↺ Восстановить: '+esc(s.t.slice(0,38))+'</button>').join('');
   let html='';
   if(secs.length||!f){
-    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">Билет '+t.num+' · Вопрос '+(qi+1)+' <span id="qtmrBadge" style="margin-left:8px;padding:1px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--sub);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">⏱ '+fmtTimerBtn(getQSec(ti,qi))+'</span>'+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact"><button class="ebtn-sm" id="addsec">+ Добавить таблицу</button>'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
+    html='<section class="qcard"><h2 class="qtitle"><span class="ce"'+edAttr+' data-kind="qfull">'+renderDiff(q.origFull,q.full,cKey('qfull'))+'</span>'+(q.fullEdited?'<span class="ed-badge">✎</span>':'')+'</h2><div class="qsub">Билет '+t.num+' · Вопрос '+(qi+1)+' <span id="qtmrBadge" style="margin-left:8px;padding:1px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--sub);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">⏱ '+fmtTimerBtn(getQSec(ti,qi))+'</span>'+(hasEd?'<button class="qreset-inline" id="resetqTop" title="Вернуть исходный вид вопроса">↺ Сбросить изменения</button>':'')+'</div>'+secs.map(({s,si})=>renderSection(s,si)).join('')+'<div class="eact">'+restoreHtml+(hasEd?'<button class="ebtn-sm" id="resetq" style="border-color:#ef4444;color:#ef4444">↺ Сбросить правки</button>':'')+(anyEd?'<button class="ebtn-sm" id="resetall" style="border-color:#ef4444;color:#ef4444">↺ Сбросить все билеты</button>':'')+'</div>'+notesHtml+'<div class="qchk-bot"><button id="chkBottom">🎯 Проверить себя по этому вопросу</button><button class="qdone-btn'+(isQDone(ti,qi)?' on':'')+'" id="qDoneBtn">'+(isQDone(ti,qi)?'✔ Выучено':'Отметить выученным')+'</button></div></section>';
   }
   $('main').innerHTML=html||'<div class="empty">Ничего не найдено в этом билете</div>';
   syncUndoBtn();
@@ -2221,24 +2232,60 @@ $('main').addEventListener('input',e=>{
     const el=$(id);if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length);}catch(ex){}}
   }
 });
+function pruneEmptyRowForPaste(ce){
+  if(!ce)return;
+  const [aTi,aQi]=activeTQ();
+  const si=+ce.dataset.si, ii=+ce.dataset.ii;
+  if(isNaN(si)||isNaN(ii))return;
+  const eff=getEffQ(aTi,aQi), sec=eff.secs[si];
+  if(!sec)return;
+  if(ce.dataset.kind==='itk'||ce.dataset.kind==='itv'){
+    const it=sec.items&&sec.items[ii];
+    if(it&&it.added&&!it.k&&!it.v){it.deleted=true;saveQ(aTi,aQi,eff);}
+  }else if(ce.dataset.kind==='mcell'){
+    const r=sec.rows&&sec.rows[ii];
+    if(r&&r.added&&r.cells.every(c=>!c)){r.deleted=true;saveQ(aTi,aQi,eff);}
+  }
+}
 $('main').addEventListener('paste',e=>{
   if(!editMode)return;
   const cd=e.clipboardData||window.clipboardData;
   if(!cd)return;
-  const imgFiles=Array.from(cd.files||[]).filter(fl=>fl.type&&fl.type.startsWith('image/'));
+  const ce=e.target.closest('.ce');
+  const si=(ce&&ce.dataset.si!==undefined)?+ce.dataset.si:0;
+  // 1) Check clipboard for image (files OR items for iPad/Safari!)
+  let imgFiles=Array.from(cd.files||[]).filter(fl=>fl.type&&fl.type.startsWith('image/'));
+  if(!imgFiles.length && cd.items){
+    Array.from(cd.items).forEach(it=>{
+      if(it.kind==='file'&&it.type&&it.type.startsWith('image/')){
+        const fl=it.getAsFile();
+        if(fl)imgFiles.push(fl);
+      }
+    });
+  }
   if(imgFiles.length){
-    const ceImg=e.target.closest('.ce');
-    const si=(ceImg&&ceImg.dataset.si!==undefined)?+ceImg.dataset.si:0;
     e.preventDefault();
+    pruneEmptyRowForPaste(ce);
     uploadSecImages(imgFiles,si);
     return;
   }
-  const ce=e.target.closest('.ce');
-  if(!ce)return;
-  const txt=cd.getData('text/plain');
-  if(typeof txt==='string'){
+  // 2) Check clipboard for table (HTML <table>, Markdown |, or TSV)
+  const htmlData=cd.getData('text/html')||'';
+  const txtData=cd.getData('text/plain')||'';
+  const parsedTbl=parsePastedTable(htmlData,txtData);
+  if(parsedTbl){
     e.preventDefault();
-    const clean=txt.replace(/\r?\n+/g,' ').trim();
+    pruneEmptyRowForPaste(ce);
+    const _sy=window.scrollY;
+    insertParsedTable(parsedTbl,'');
+    window.scrollTo(0,_sy);
+    return;
+  }
+  // 3) Plain text paste into cell
+  if(!ce)return;
+  if(typeof txtData==='string'){
+    e.preventDefault();
+    const clean=txtData.replace(/\r?\n+/g,' ').trim();
     document.execCommand('insertText',false,clean);
     commitCell(ce,true);
   }
@@ -2403,13 +2450,23 @@ $('main').onclick=e=>{
     _lastActDesc='восстановление таблицы';
     saveQ(ti,qi,eff);renderBars();renderMain();return;
   }
-  const addImg=e.target.closest('[data-addimg]');
-  if(addImg){
-    const si=+addImg.dataset.addimg;
-    const inp=document.createElement('input');
-    inp.type='file';inp.accept='image/*';inp.multiple=true;
-    inp.onchange=()=>{if(inp.files&&inp.files.length)uploadSecImages(inp.files,si);};
-    inp.click();
+  const rsz=e.target.closest('[data-imgrsz]');
+  if(rsz){
+    const [aTi,aQi]=activeTQ(),si=+rsz.dataset.si,ii=+rsz.dataset.ii,val=rsz.dataset.imgrsz;
+    const eff=getEffQ(aTi,aQi),sec=eff.secs[si];
+    if(sec&&Array.isArray(sec.imgs)&&sec.imgs[ii]!==undefined){
+      const cur=normImgEntry(sec.imgs[ii]);
+      let nw=cur.w;
+      if(val==='full'){nw='100%';}
+      else{
+        const baseW=(cur.w==='100%'?640:(Number(cur.w)||320));
+        nw=Math.max(140,Math.min(1200,baseW+Number(val)));
+      }
+      sec.imgs[ii]={url:cur.url,w:nw};
+      _lastActDesc='изменение размера картинки';
+      const _sy=window.scrollY;
+      saveQ(aTi,aQi,eff);renderBars();renderMain();window.scrollTo(0,_sy);
+    }
     return;
   }
   const addR=e.target.closest('[data-addrow]');
