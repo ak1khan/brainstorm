@@ -232,6 +232,7 @@ body.editing .sec-img-ctrl{display:flex}
 body.editing .sec-img-del{display:inline-flex}
 .img-lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:999;display:flex;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
 .img-lb img{max-width:96vw;max-height:92vh;border-radius:8px;object-fit:contain;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.ce{white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -1902,7 +1903,7 @@ function commitCell(el,noRender){
   const _sn=(el.innerText||'').replace(/\s+/g,' ').trim().slice(0,48);
   _lastActDesc=_sn?('правка ячейки «'+_sn+(_sn.length>=48?'…':'')+'»'):'очистка ячейки';
   const kind=el.dataset.kind;if(!kind)return;
-  const val=el.innerText.replace(/\r?\n/g,' ').trim();
+  const val=el.innerText.replace(/\r\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
   const [aTi,aQi]=activeTQ();
   const eff=getEffQ(aTi,aQi);
   const si=+el.dataset.si,ii=+el.dataset.ii,sbi=+el.dataset.sbi;
@@ -2316,7 +2317,7 @@ $('main').addEventListener('paste',e=>{
   if(!ce)return;
   if(typeof txtData==='string'){
     e.preventDefault();
-    const clean=txtData.replace(/\r?\n+/g,' ').trim();
+    const clean=txtData.replace(/\r\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
     document.execCommand('insertText',false,clean);
     commitCell(ce,true);
   }
