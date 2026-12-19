@@ -2359,11 +2359,24 @@ function performUndo(){
 }
 $('undobtn').onclick=performUndo;
 document.addEventListener('keydown',e=>{
+  const ae=document.activeElement;
+  const typing=!!(ae&&(ae.isContentEditable||ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'));
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='z'||e.key==='Z'||e.key==='я'||e.key==='Я')){
-    const ae=document.activeElement;
-    if(ae&&(ae.isContentEditable||ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;
+    if(typing)return;
     if(hist.length){e.preventDefault();performUndo();}
+    return;
   }
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape'){
+    if(typing){ae.blur();return;}
+    const lb=document.querySelector('.img-lb');if(lb){lb.remove();return;}
+    if(editMode){$('editbtn').click();return;}
+    if(hlMode){$('mkbtn').click();return;}
+    return;
+  }
+  if(typing)return;
+  if(e.code==='KeyE'){e.preventDefault();$('editbtn').click();return;}
+  if(e.code==='KeyQ'){e.preventDefault();$('mkbtn').click();return;}
 });
 
 function parsePastedTable(html,text){
