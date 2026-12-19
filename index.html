@@ -90,6 +90,23 @@ input{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px so
 @keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.82)}}
 .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:4px;vertical-align:middle;animation:livePulse 1.4s infinite}
 .live-tag{display:inline-flex;align-items:center;font-size:11px;font-weight:700;color:#22c55e;margin-top:2px}
+.hm-bar{height:8px;background:var(--bd);border-radius:99px;overflow:hidden;margin:8px 0 10px}
+.hm-bar i{display:block;height:100%;background:linear-gradient(90deg,#fbbf24,#22d3ee,#a855f7);transition:width .3s}
+.hm-inv{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.hm-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;font-weight:600;cursor:pointer;width:auto;margin:0}
+.hm-pill.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.hm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(22px,1fr));gap:4px;padding:10px;border-radius:10px;background:#14171d;border:1px solid var(--bd)}
+.ore{aspect-ratio:1;border-radius:4px;cursor:pointer;position:relative;border:1px solid rgba(255,255,255,.08);transition:transform .12s,box-shadow .12s}
+.ore:hover{transform:scale(1.22);z-index:2;box-shadow:0 0 0 2px #fff}
+.ore.sel{box-shadow:0 0 0 2px #38bdf8;transform:scale(1.18);z-index:2}
+.ore.due{box-shadow:inset 0 0 0 2px #f59e0b}
+.ore-0{background:radial-gradient(circle at 30% 30%,#6b7280 0%,#4b5563 60%,#374151 100%)}
+.ore-1{background:radial-gradient(circle at 28% 32%,#111827 0 22%,transparent 24%),radial-gradient(circle at 70% 66%,#090d16 0 24%,transparent 26%),#4b5563}
+.ore-2{background:radial-gradient(circle at 30% 32%,#e7cba9 0 22%,transparent 25%),radial-gradient(circle at 72% 64%,#d6b08c 0 23%,transparent 26%),#525866}
+.ore-3{background:radial-gradient(circle at 28% 30%,#fde047 0 22%,transparent 25%),radial-gradient(circle at 70% 68%,#f59e0b 0 24%,transparent 27%),#525866}
+.ore-4{background:radial-gradient(circle at 30% 30%,#67e8f9 0 24%,transparent 27%),radial-gradient(circle at 70% 68%,#06b6d4 0 25%,transparent 28%),#334155;box-shadow:0 0 6px rgba(34,211,238,.35)}
+.ore-5{background:radial-gradient(circle at 30% 30%,#e879f9 0 24%,transparent 27%),radial-gradient(circle at 70% 68%,#f43f5e 0 24%,transparent 27%),#2e1a2b;box-shadow:0 0 8px rgba(192,132,252,.5)}
+.hm-pop{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -295,6 +312,16 @@ function fmtLeadName(email) {
 }
 
 let myExamPlan = { patan: null, mikra: null };
+let myExamSrs = { patan: {}, mikra: {} };
+let showRevMine = false, hmSubj = "all", hmFilter = "all", hmSelId = "";
+const HM_ORE_NAMES = ["Камень","Уголь","Железо","Золото","Алмаз","Незерит"];
+const HM_ORE_ICO = ["🪨","⬛","⬜","🟨","💎","🔥"];
+function loadLocalSrsCache() {
+  for (const [s, k] of [["patan","patan-srs-v1"],["mikra","mikra-srs-v1"]]) {
+    try { myExamSrs[s] = JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { myExamSrs[s] = {}; }
+  }
+}
+loadLocalSrsCache();
 let showDailyPlan = false;
 let showPaceCalc = false;
 function toggleDailyPlan() { showDailyPlan = !showDailyPlan; render(); }
@@ -338,7 +365,7 @@ async function pullMyExamPlan() {
   loadLocalPlanCache();
   if (!sb || !user) return;
   try {
-    const { data, error } = await sb.from("exam_progress").select("subject,studied_questions,done_today,done_today_date,goal_ovr,updated_at").eq("user_id", user.id);
+    const { data, error } = await sb.from("exam_progress").select("subject,studied_questions,done_today,done_today_date,goal_ovr,srs,updated_at").eq("user_id", user.id);
     if (error || !data) return;
     const today = localDateKey();
     let locMap = {};
@@ -348,6 +375,14 @@ async function pullMyExamPlan() {
     let ovrChanged = false;
     data.forEach(r => {
       if (r.subject !== "patan" && r.subject !== "mikra") return;
+      if (r.srs && typeof r.srs === "object") {
+        const locS = myExamSrs[r.subject] || {};
+        const merged = Object.assign({}, locS);
+        Object.keys(r.srs).forEach(sk => {
+          if (!merged[sk] || (r.srs[sk].last || 0) > (merged[sk].last || 0)) merged[sk] = r.srs[sk];
+        });
+        myExamSrs[r.subject] = merged;
+      }
       if (r.goal_ovr && typeof r.goal_ovr === "object") {
         const lg = ovrMap[r.subject];
         if (!lg || (r.goal_ovr.ts || 0) > (lg.ts || 0)) {
@@ -516,6 +551,101 @@ function renderDailyPlanBox() {
     </button>
     ${calcHtml}
   </div>`;
+}
+
+function toggleRevMine() { showRevMine = !showRevMine; loadLocalSrsCache(); render(); if (showRevMine && user) pullMyExamPlan(); }
+function setHmSubj(s) { hmSubj = s; hmSelId = ""; render(); }
+function setHmFilter(f) { hmFilter = f; hmSelId = ""; render(); }
+function selectHmBlock(id) { hmSelId = (hmSelId === id ? "" : id); render(); }
+function fmtHmLeft(ms) {
+  if (ms <= 0) return "пора повторить";
+  const m = Math.round(ms / 60e3);
+  if (m < 60) return "через " + m + " мин";
+  const hr = Math.round(m / 60);
+  if (hr < 36) return "через " + hr + " ч";
+  return "через " + Math.round(hr / 24) + " дн";
+}
+function collectHomeMineBlocks() {
+  const now = Date.now(), out = [];
+  for (const subj of ["mikra", "patan"]) {
+    const map = myExamSrs[subj] || {};
+    Object.entries(map).forEach(([id, rec]) => {
+      if (!rec || typeof rec.ti !== "number") return;
+      const lvl = Math.min(5, Math.max(0, rec.lvl || 0));
+      const due = (rec.next || 0) <= now;
+      out.push({ uid: subj + ":" + id, subj, ti: rec.ti, qi: rec.qi, si: rec.si, lvl, due, next: rec.next || 0 });
+    });
+  }
+  out.sort((a, b) => (b.due - a.due) || (a.next - b.next));
+  return out;
+}
+function renderRevMineBox() {
+  const all = collectHomeMineBlocks();
+  const dueM = all.filter(x => x.subj === "mikra" && x.due).length;
+  const dueP = all.filter(x => x.subj === "patan" && x.due).length;
+  const dueAll = dueM + dueP;
+  const badge = dueAll > 0
+    ? `<span style="margin-left:6px;padding:1px 7px;border-radius:99px;background:#d97706;color:#fff;font-size:11.5px;font-weight:700">${dueAll} к повтору</span>`
+    : (all.length ? `<span style="margin-left:6px;font-size:12px;color:var(--ok);font-weight:700">✔ ${all.length} в шахте</span>` : "");
+  let inner = "";
+  if (showRevMine) {
+    const scoped = hmSubj === "all" ? all : all.filter(x => x.subj === hmSubj);
+    const cnt = [0,0,0,0,0,0];
+    let dueCnt = 0, score = 0;
+    scoped.forEach(b => { cnt[b.lvl]++; if (b.due) dueCnt++; score += b.lvl; });
+    const pct = scoped.length ? Math.round(score / (scoped.length * 5) * 100) : 0;
+    const shown = scoped.filter(b => hmFilter === "all" ? true : (hmFilter === "due" ? b.due : b.lvl === +hmFilter));
+
+    const subjTabs = [["all","Все ("+all.length+")"],["mikra","🦠 Микра"],["patan","🔬 Патан"]].map(([k, lbl]) =>
+      `<button class="hm-pill ${hmSubj===k?"on":""}" onclick="setHmSubj('${k}')">${lbl}</button>`
+    ).join("");
+    const invPills = [
+      `<button class="hm-pill ${hmFilter==="all"?"on":""}" onclick="setHmFilter('all')">Все (${scoped.length})</button>`,
+      dueCnt ? `<button class="hm-pill ${hmFilter==="due"?"on":""}" style="border-color:#f59e0b" onclick="setHmFilter('due')">⏰ К повтору (${dueCnt})</button>` : "",
+      ...HM_ORE_NAMES.map((n, i) => cnt[i] ? `<button class="hm-pill ${hmFilter===String(i)?"on":""}" onclick="setHmFilter('${i}')">${HM_ORE_ICO[i]} ${n} (${cnt[i]})</button>` : "")
+    ].join("");
+
+    let popHtml = "";
+    if (hmSelId) {
+      const b = all.find(x => x.uid === hmSelId);
+      if (b) {
+        const page = b.subj === "mikra" ? "./mikra-konspekt.html" : "./patan-konspekt.html";
+        const sLbl = b.subj === "mikra" ? "🦠 Микра" : "🔬 Патан";
+        popHtml = `<div class="hm-pop">
+          <div>
+            <div><b>${HM_ORE_ICO[b.lvl]} ${HM_ORE_NAMES[b.lvl]}</b> · ${sLbl} · Билет ${b.ti + 1}, Вопрос ${b.qi + 1} (подпункт ${b.si + 1})</div>
+            <div class="mu" style="font-size:11.5px;margin-top:2px">Повтор: <b>${fmtHmLeft(b.next - Date.now())}</b></div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="s" style="width:auto;margin:0;padding:5px 10px;font-size:12px" onclick="location.href='${page}?t=${b.ti}&q=${b.qi}'">Открыть таблицу</button>
+            <button style="width:auto;margin:0;padding:5px 10px;font-size:12px" onclick="location.href='${page}?rev=1'">🔁 Повторить</button>
+          </div>
+        </div>`;
+      }
+    }
+
+    const gridHtml = shown.length
+      ? `<div class="hm-grid">${shown.map(b => `<div class="ore ore-${b.lvl}${b.due?" due":""}${hmSelId===b.uid?" sel":""}" onclick="selectHmBlock('${b.uid}')" title="${b.subj==="mikra"?"Микра":"Патан"} · Билет ${b.ti+1} Вопр. ${b.qi+1} · ${HM_ORE_NAMES[b.lvl]}"></div>`).join("")}</div>`
+      : `<div class="mu" style="text-align:center;padding:16px 8px">Пока нет изученных подпунктов — пройди 🎯 проверку или отметь вопрос выученным, и здесь появятся руды!</div>`;
+
+    inner = `<div class="arch-box">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <button style="flex:1;min-width:140px;margin:0;padding:9px 10px;font-size:13px" onclick="location.href='./mikra-konspekt.html?rev=1'">🔁 Микра ${dueM ? "(" + dueM + " к сроку)" : "(повтор)"}</button>
+        <button style="flex:1;min-width:140px;margin:0;padding:9px 10px;font-size:13px" onclick="location.href='./patan-konspekt.html?rev=1'">🔁 Патан ${dueP ? "(" + dueP + " к сроку)" : "(повтор)"}</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+        <b style="font-size:13.5px">⛏ Шахта знаний · прокачка ${pct}%</b>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">${subjTabs}</div>
+      </div>
+      <div class="hm-bar"><i style="width:${pct}%"></i></div>
+      <div class="hm-inv">${invPills}</div>
+      ${gridHtml}
+      ${popHtml}
+    </div>`;
+  }
+  return `<button class="s" style="margin-top:12px;border-color:${dueAll?"#d97706":"var(--ac)"};color:${dueAll?"#f59e0b":"var(--ac)"};font-weight:600" onclick="toggleRevMine()">
+    🔁 Повторение · ⛏ Шахта ${badge} ${showRevMine ? "▲" : "▼"}
+  </button>${inner}`;
 }
 
 function renderExamLeadBox() {
@@ -1287,6 +1417,7 @@ function renderLanding(app) {
       </div>
       ${showDailyPlan ? renderDailyPlanBox() : ""}
       ${activeHtml}
+      ${renderRevMineBox()}
       ${renderExamLeadBox()}
       ${archiveSection}
     </div>

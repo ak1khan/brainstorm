@@ -2700,7 +2700,7 @@ $('srch').oninput=e=>{qf=e.target.value;renderMain()};
       if(typeof pos.qi==='number'&&TICKETS[ti]&&TICKETS[ti].questions[pos.qi])qi=pos.qi;
     }
   }catch(e){}
-  const p=new URLSearchParams(location.search);const pt=p.get('t'),pq=p.get('q');if(pt!==null&&TICKETS[+pt])ti=+pt;if(pq!==null&&TICKETS[ti].questions[+pq])qi=+pq;
+  const p=new URLSearchParams(location.search);const pt=p.get('t'),pq=p.get('q');if(pt!==null&&TICKETS[+pt])ti=+pt;if(pq!==null&&TICKETS[ti].questions[+pq])qi=+pq;if(p.get('rev')==='1'){revMode=true;document.body.classList.add('reviewing');startReview(false);}
 })();
 syncTmrUi();seedSrsFromChk();computeSrsStats(srs);renderBars();renderMain();checkAdminMine();
 </script>
