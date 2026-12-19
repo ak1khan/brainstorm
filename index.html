@@ -107,6 +107,10 @@ input{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px so
 .ore-4{background:radial-gradient(circle at 30% 30%,#67e8f9 0 24%,transparent 27%),radial-gradient(circle at 70% 68%,#06b6d4 0 25%,transparent 28%),#334155;box-shadow:0 0 6px rgba(34,211,238,.35)}
 .ore-5{background:radial-gradient(circle at 30% 30%,#e879f9 0 24%,transparent 27%),radial-gradient(circle at 70% 68%,#f43f5e 0 24%,transparent 27%),#2e1a2b;box-shadow:0 0 8px rgba(192,132,252,.5)}
 .hm-pop{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px}
+.isess-box{margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+.isess-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;font-size:12px;margin-top:5px}
+.isess-row.study{background:var(--bg);border:1px solid var(--bd);border-left:3px solid #16a34a}
+.isess-row.brk{border:1px dashed var(--bd);color:var(--mu);font-size:11.5px;padding:4px 8px}
 </style>
 </head>
 <body>
@@ -365,7 +369,7 @@ async function pullMyExamPlan() {
   loadLocalPlanCache();
   if (!sb || !user) return;
   try {
-    const { data, error } = await sb.from("exam_progress").select("subject,studied_questions,done_today,done_today_date,goal_ovr,srs,updated_at").eq("user_id", user.id);
+    const { data, error } = await sb.from("exam_progress").select("subject,studied_questions,done_today,done_today_date,goal_ovr,srs,sessions,updated_at").eq("user_id", user.id);
     if (error || !data) return;
     const today = localDateKey();
     let locMap = {};
@@ -375,6 +379,9 @@ async function pullMyExamPlan() {
     let ovrChanged = false;
     data.forEach(r => {
       if (r.subject !== "patan" && r.subject !== "mikra") return;
+      if (Array.isArray(r.sessions) && r.sessions.length) {
+        mergeIdxSessions(r.sessions, r.subject);
+      }
       if (r.srs && typeof r.srs === "object") {
         const locS = myExamSrs[r.subject] || {};
         const merged = Object.assign({}, locS);
@@ -507,6 +514,67 @@ function buildIdxPaceResHtml() {
   if (paceTab === "patan") return calcSinglePaceHtml("patan", "🔬 Патан", p.left, p.days);
   return calcSinglePaceHtml("mikra", "🦠 Микра", m.left, m.days) + '<div style="height:8px"></div>' + calcSinglePaceHtml("patan", "🔬 Патан", p.left, p.days);
 }
+let showIdxSess = false, idxSessDay = "today";
+function toggleIdxSess() { showIdxSess = !showIdxSess; render(); }
+function setIdxSessDay(d) { idxSessDay = d; render(); }
+function loadIdxSessions() {
+  try { const a = JSON.parse(localStorage.getItem("exam-sessions-v1") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function mergeIdxSessions(rem, subj) {
+  const byS = new Map();
+  loadIdxSessions().forEach(x => { if (x && x.s && x.e > x.s) byS.set(x.s, x); });
+  (rem || []).forEach(x => {
+    if (!x || !x.s || !x.e || x.e <= x.s) return;
+    const p = byS.get(x.s);
+    if (!p || x.e > p.e) byS.set(x.s, { s: x.s, e: x.e, subj: x.subj || subj, date: x.date || localDateKey(x.s) });
+  });
+  const cut = Date.now() - 14 * 24 * 3600e3;
+  const clean = Array.from(byS.values()).filter(x => x.e >= cut).sort((a, b) => a.s - b.s).slice(-200);
+  try { localStorage.setItem("exam-sessions-v1", JSON.stringify(clean)); } catch (e) {}
+}
+function fmtIdxHM(ms) { return new Date(ms).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }); }
+function fmtIdxDur(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return s + "с";
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + "м";
+  const hr = Math.floor(m / 60), rm = m % 60;
+  return rm ? (hr + "ч " + rm + "м") : (hr + "ч");
+}
+function renderIdxSessionsHtml() {
+  const todayStr = localDateKey(), yestStr = localDateKey(Date.now() - 24 * 3600e3);
+  const tDay = idxSessDay === "yest" ? yestStr : todayStr;
+  const list = loadIdxSessions().filter(x => (x.date || localDateKey(x.s)) === tDay).sort((a, b) => a.s - b.s);
+  let studyMs = 0, brkMs = 0, rows = "";
+  list.forEach((it, i) => {
+    if (i > 0) {
+      const gap = it.s - list[i - 1].e;
+      if (gap >= 60000) {
+        brkMs += gap;
+        rows += `<div class="isess-row brk"><span>☕ Отдых · ${fmtIdxHM(list[i - 1].e)}–${fmtIdxHM(it.s)}</span><b>${fmtIdxDur(gap)}</b></div>`;
+      }
+    }
+    const dur = Math.max(0, it.e - it.s);
+    studyMs += dur;
+    const ico = it.subj === "mikra" ? "🦠" : "🔬";
+    rows += `<div class="isess-row study"><span><b>📚 Сессия ${i + 1}</b> ${ico} <span class="mu">${fmtIdxHM(it.s)}–${fmtIdxHM(it.e)}</span></span><b style="color:var(--ok)">${fmtIdxDur(dur)}</b></div>`;
+  });
+  if (tDay === todayStr && list.length) {
+    const tail = Date.now() - list[list.length - 1].e;
+    if (tail >= 60000) {
+      brkMs += tail;
+      rows += `<div class="isess-row brk"><span>💤 Сейчас отдых · с ${fmtIdxHM(list[list.length - 1].e)}</span><b>${fmtIdxDur(tail)}</b></div>`;
+    }
+  }
+  const dayTabs = `<div style="display:flex;gap:5px;margin-bottom:6px">
+    <button class="s" style="width:auto;margin:0;padding:3px 9px;font-size:11.5px;${idxSessDay==="today"?"border-color:var(--ac);color:var(--ac);font-weight:700":""}" onclick="setIdxSessDay('today')">Сегодня</button>
+    <button class="s" style="width:auto;margin:0;padding:3px 9px;font-size:11.5px;${idxSessDay==="yest"?"border-color:var(--ac);color:var(--ac);font-weight:700":""}" onclick="setIdxSessDay('yest')">Вчера</button>
+  </div>`;
+  const sum = list.length
+    ? `<div class="mu" style="font-size:12px;margin-bottom:4px">Учёба: <b style="color:var(--ok)">${fmtIdxDur(studyMs)}</b> (${list.length} сесс.) · Отдых: <b>${fmtIdxDur(brkMs)}</b></div>`
+    : `<div class="mu" style="font-size:12px">За этот день сессий с таймером пока нет.</div>`;
+  return `<div class="isess-box">${dayTabs}${sum}${rows}</div>`;
+}
 function renderDailyPlanBox() {
   const m = getSubjPlanData("mikra"), p = getSubjPlanData("patan");
   const totToday = m.today + p.today;
@@ -546,10 +614,12 @@ function renderDailyPlanBox() {
     <div class="plan-bar"><i style="width:${pct}%"></i></div>
     ${rowHtml(m)}
     ${rowHtml(p)}
-    <button class="s" style="margin-top:9px;padding:7px 10px;font-size:12.5px" onclick="togglePaceCalc()">
-      ⚡ Как снизить темп (калькулятор) ${showPaceCalc ? "▲" : "▼"}
-    </button>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px">
+      <button class="s" style="flex:1;min-width:140px;margin:0;padding:7px 10px;font-size:12.5px" onclick="togglePaceCalc()">⚡ Калькулятор темпа ${showPaceCalc ? "▲" : "▼"}</button>
+      <button class="s" style="flex:1;min-width:140px;margin:0;padding:7px 10px;font-size:12.5px" onclick="toggleIdxSess()">📅 Сессии за день ${showIdxSess ? "▲" : "▼"}</button>
+    </div>
     ${calcHtml}
+    ${showIdxSess ? renderIdxSessionsHtml() : ""}
   </div>`;
 }
 

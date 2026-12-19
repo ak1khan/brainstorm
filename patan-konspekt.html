@@ -235,6 +235,17 @@ body.editing .sec-img-del{display:inline-flex}
 .img-lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:999;display:flex;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
 .img-lb img{max-width:96vw;max-height:92vh;border-radius:8px;object-fit:contain;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .ce{white-space:pre-wrap}
+.sess-box{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:14px}
+.sess-hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;font-weight:700;font-size:14px;color:var(--ink)}
+.sess-sum{font-size:12px;color:var(--mu);margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap}
+.sess-sum b{color:var(--ink)}
+.sess-list{display:flex;flex-direction:column;gap:6px}
+.sess-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;font-size:12.5px}
+.sess-row.study{background:var(--card);border:1px solid var(--bd);border-left:3px solid #16a34a}
+.sess-row.study.live{border-left-color:#22c55e;background:rgba(34,197,94,.08)}
+.sess-row.brk{background:transparent;border:1px dashed var(--bd);color:var(--mu);font-size:12px;padding:5px 10px}
+.sess-tm{font-variant-numeric:tabular-nums;color:var(--mu);font-size:11.5px;white-space:nowrap}
+.sess-dur{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1005,7 +1016,7 @@ let sbClient=null,sbUser=null,isAdmin=false,mineMode=false,mineFilter='all',mine
 let leadMode=false,leadTab='all',leadRows=[],leadLoading=false,leadErr='';
 const TMRKEY='patan-timer-v1';
 const LAST_STUDY_KEY='exam-last-study-end-v1';
-let tmr={sec:0,runSince:0,runQ:'',q:{},todaySec:0,todayDate:'',lastEnd:0};
+let tmr={sec:0,runSince:0,runQ:'',q:{},todaySec:0,todayDate:'',lastEnd:0,sessStart:0};
 try{
   const x=JSON.parse(localStorage.getItem(TMRKEY)||'{}');
   if(typeof x.sec==='number')tmr.sec=x.sec;
@@ -1015,7 +1026,87 @@ try{
   if(typeof x.todaySec==='number')tmr.todaySec=x.todaySec;
   if(typeof x.todayDate==='string')tmr.todayDate=x.todayDate;
   if(typeof x.lastEnd==='number')tmr.lastEnd=x.lastEnd;
+  if(typeof x.sessStart==='number')tmr.sessStart=x.sessStart;
 }catch(e){}
+const SESS_KEY='exam-sessions-v1';
+let sessDay='today';
+function loadSessions(){
+  try{const a=JSON.parse(localStorage.getItem(SESS_KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}
+}
+function saveSessions(arr){
+  const cut=Date.now()-14*24*3600e3;
+  const clean=(arr||[]).filter(x=>x&&x.s&&x.e&&x.e>x.s&&x.e>=cut).sort((a,b)=>a.s-b.s).slice(-200);
+  try{localStorage.setItem(SESS_KEY,JSON.stringify(clean));}catch(e){}
+  return clean;
+}
+function mergeSessions(localArr,remoteArr){
+  const byS=new Map();
+  [...(localArr||[]),...(remoteArr||[])].forEach(x=>{
+    if(!x||!x.s||!x.e||x.e<=x.s)return;
+    const prev=byS.get(x.s);
+    if(!prev||x.e>prev.e)byS.set(x.s,{s:x.s,e:x.e,subj:x.subj||EXAM_SUBJ,date:x.date||localDateKey(x.s)});
+  });
+  return saveSessions(Array.from(byS.values()));
+}
+function recordStudySession(startMs,endMs){
+  if(!startMs||!endMs||endMs-startMs<10000)return;
+  const list=loadSessions();
+  const last=list[list.length-1];
+  if(last&&last.subj===EXAM_SUBJ&&startMs-last.e<60000&&localDateKey(last.s)===localDateKey(endMs)){
+    last.e=Math.max(last.e,endMs);
+  }else{
+    list.push({s:startMs,e:endMs,subj:EXAM_SUBJ,date:localDateKey(startMs)});
+  }
+  saveSessions(list);
+}
+function fmtClockHM(ms){
+  return new Date(ms).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+}
+function fmtDurRu(ms){
+  const sec=Math.max(0,Math.floor(ms/1000));
+  if(sec<60)return sec+'с';
+  const m=Math.floor(sec/60);
+  if(m<60)return m+' мин';
+  const h=Math.floor(m/60),rm=m%60;
+  return rm?(h+' ч '+rm+' мин'):(h+' ч');
+}
+function renderSessionsBoxHtml(){
+  const todayStr=localDateKey();
+  const yestStr=localDateKey(Date.now()-24*3600e3);
+  const targetDay=(sessDay==='yest')?yestStr:todayStr;
+  const raw=loadSessions().filter(x=>(x.date||localDateKey(x.s))===targetDay).sort((a,b)=>a.s-b.s);
+  const hasLive=(targetDay===todayStr && !!tmr.runSince);
+  const liveStart=tmr.sessStart||tmr.runSince;
+  const list=raw.slice();
+  if(hasLive&&liveStart){list.push({s:liveStart,e:Date.now(),subj:EXAM_SUBJ,live:true});}
+  let studyMs=0,brkMs=0,rowsHtml='';
+  list.forEach((it,idx)=>{
+    if(idx>0){
+      const gap=it.s-list[idx-1].e;
+      if(gap>=60000){
+        brkMs+=gap;
+        rowsHtml+='<div class="sess-row brk"><span>☕ Отдых · <span class="sess-tm">'+fmtClockHM(list[idx-1].e)+' – '+fmtClockHM(it.s)+'</span></span><span class="sess-dur">'+fmtDurRu(gap)+'</span></div>';
+      }
+    }
+    const dur=Math.max(0,it.e-it.s);
+    studyMs+=dur;
+    const ico=it.subj==='mikra'?'🦠 Микра':'🔬 Патан';
+    const liveTag=it.live?' <span style="color:#22c55e;font-weight:700">· идёт сейчас</span>':'';
+    rowsHtml+='<div class="sess-row study'+(it.live?' live':'')+'"><div><b>'+(it.live?'🟢':'📚')+' Сессия '+(idx+1)+'</b> <span style="font-size:11.5px;color:var(--mu)">('+ico+')</span>'+liveTag+' <span class="sess-tm">· '+fmtClockHM(it.s)+' – '+(it.live?'…':fmtClockHM(it.e))+'</span></div><span class="sess-dur" style="color:#16a34a">'+fmtDurRu(dur)+'</span></div>';
+  });
+  if(targetDay===todayStr && list.length && !hasLive){
+    const tailGap=Date.now()-list[list.length-1].e;
+    if(tailGap>=60000){
+      brkMs+=tailGap;
+      rowsHtml+='<div class="sess-row brk"><span>💤 Сейчас отдых · <span class="sess-tm">с '+fmtClockHM(list[list.length-1].e)+'</span></span><span class="sess-dur">'+fmtDurRu(tailGap)+'</span></div>';
+    }
+  }
+  const avgMs=list.length?Math.round(studyMs/list.length):0;
+  const tabs='<span style="display:inline-flex;gap:5px"><button class="ebtn-sm" data-sday="today" style="'+(sessDay==='today'?'background:var(--ac);color:#fff;border-style:solid;border-color:var(--ac)':'border-color:var(--bd);color:var(--mu)')+'">Сегодня</button><button class="ebtn-sm" data-sday="yest" style="'+(sessDay==='yest'?'background:var(--ac);color:#fff;border-style:solid;border-color:var(--ac)':'border-color:var(--bd);color:var(--mu)')+'">Вчера</button></span>';
+  const sumHtml=list.length?('<div class="sess-sum"><span>Учёба: <b style="color:#16a34a">'+fmtDurRu(studyMs)+'</b> ('+list.length+' сесс.)</span><span>Отдых: <b>'+fmtDurRu(brkMs)+'</b></span><span>Средняя: <b>'+fmtDurRu(avgMs)+'</b></span></div>'):'<div style="font-size:12.5px;color:var(--mu)">За этот день сессий с таймером пока нет — запускай ⏱ вверху, и тут появится хронология учёбы и перерывов.</div>';
+  return '<div class="sess-box"><div class="sess-hdr"><span>📅 Сессии учёбы и перерывы</span>'+tabs+'</div>'+sumHtml+(rowsHtml?'<div class="sess-list">'+rowsHtml+'</div>':'')+'</div>';
+}
+
 function getLastStudyEnd(){
   let g=0;try{g=Number(localStorage.getItem(LAST_STUDY_KEY)||0)||0;}catch(e){}
   return Math.max(tmr.lastEnd||0,g);
@@ -1102,9 +1193,15 @@ function syncTmrUi(){
 }
 function toggleTimer(){
   if(tmr.runSince){
-    flushTimer();tmr.runSince=0;setLastStudyEnd(Date.now());saveTmr();syncTmrUi();pushExamCloud();
+    const sStart=tmr.sessStart||tmr.runSince, sEnd=Date.now();
+    flushTimer();tmr.runSince=0;tmr.sessStart=0;setLastStudyEnd(sEnd);
+    recordStudySession(sStart,sEnd);
+    saveTmr();syncTmrUi();pushExamCloud();
+    if(trkMode)renderTracker();
   }else{
-    tmr.runQ=qKey(ti,qi);tmr.runSince=Date.now();saveTmr();syncTmrUi();pushExamCloud();
+    const now=Date.now();
+    tmr.runQ=qKey(ti,qi);tmr.runSince=now;tmr.sessStart=now;saveTmr();syncTmrUi();pushExamCloud();
+    if(trkMode)renderTracker();
   }
 }
 setInterval(()=>{
@@ -1227,7 +1324,7 @@ function renderTracker(){
     const st=secStats[sec],p=st.tot?Math.round(st.done/st.tot*100):0;
     return '<tr data-trkti="'+st.ti+'" data-trkqi="'+st.qi+'" style="cursor:pointer"><td><b>'+esc(sec)+'</b></td><td>'+st.tot+'</td><td style="color:#16a34a;font-weight:700">'+st.done+'</td><td>'+(st.tot-st.done)+'</td><td><span class="trk-mb"><i style="width:'+p+'%"></i></span><b>'+p+'%</b></td></tr>';
   }).join('');
-  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">📊 Дашборд подготовки · Экзамен 20 января</div><button class="chk-b" style="flex:none;padding:6px 12px" id="trkExit">К таблицам</button></div><div class="trk-kpis"><div class="trk-kpi"><div class="trk-l">Всего вопросов</div><div class="trk-v">'+total+'</div></div><div class="trk-kpi"><div class="trk-l">Выучено</div><div class="trk-v" style="color:#16a34a">'+done+'</div><div class="trk-s">авто (🎯) + ручные ✔</div></div><div class="trk-kpi"><div class="trk-l">Осталось</div><div class="trk-v">'+left+'</div></div><div class="trk-kpi"><div class="trk-l">Прогресс</div><div class="trk-v" style="color:var(--ac)">'+pct.toFixed(1)+'%</div></div><div class="trk-kpi"><div class="trk-l">Время учёбы</div><div class="trk-v" style="color:#16a34a">'+fmtStudyLong(getStudySec())+'</div><div class="trk-s">таймер вверху ⏱</div></div><div class="trk-kpi"><div class="trk-l">План на сегодня</div><div class="trk-v" style="color:'+(hitToday?'#16a34a':'var(--ac)')+'">'+doneToday+' / '+planToday+'</div><div class="trk-s">'+(hitToday?'✔ План выполнен!':'осталось сегодня: '+Math.max(0,planToday-doneToday))+'</div></div><div class="trk-kpi"><div class="trk-l">До экзамена</div><div class="trk-v">'+(days?days+' дн':'сегодня')+'</div><div class="trk-s">темп: <b>'+pace+' вопр./день</b></div></div></div><div class="trk-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+renderPaceCalcHtml(left,days)+'<div class="tblw"><table class="lead-tbl"><thead><tr><th>Раздел</th><th>Всего</th><th>Выучено</th><th>Осталось</th><th>Прогресс</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">📊 Дашборд подготовки · Экзамен 20 января</div><button class="chk-b" style="flex:none;padding:6px 12px" id="trkExit">К таблицам</button></div><div class="trk-kpis"><div class="trk-kpi"><div class="trk-l">Всего вопросов</div><div class="trk-v">'+total+'</div></div><div class="trk-kpi"><div class="trk-l">Выучено</div><div class="trk-v" style="color:#16a34a">'+done+'</div><div class="trk-s">авто (🎯) + ручные ✔</div></div><div class="trk-kpi"><div class="trk-l">Осталось</div><div class="trk-v">'+left+'</div></div><div class="trk-kpi"><div class="trk-l">Прогресс</div><div class="trk-v" style="color:var(--ac)">'+pct.toFixed(1)+'%</div></div><div class="trk-kpi"><div class="trk-l">Время учёбы</div><div class="trk-v" style="color:#16a34a">'+fmtStudyLong(getStudySec())+'</div><div class="trk-s">таймер вверху ⏱</div></div><div class="trk-kpi"><div class="trk-l">План на сегодня</div><div class="trk-v" style="color:'+(hitToday?'#16a34a':'var(--ac)')+'">'+doneToday+' / '+planToday+'</div><div class="trk-s">'+(hitToday?'✔ План выполнен!':'осталось сегодня: '+Math.max(0,planToday-doneToday))+'</div></div><div class="trk-kpi"><div class="trk-l">До экзамена</div><div class="trk-v">'+(days?days+' дн':'сегодня')+'</div><div class="trk-s">темп: <b>'+pace+' вопр./день</b></div></div></div><div class="trk-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+renderPaceCalcHtml(left,days)+renderSessionsBoxHtml()+'<div class="tblw"><table class="lead-tbl"><thead><tr><th>Раздел</th><th>Всего</th><th>Выучено</th><th>Осталось</th><th>Прогресс</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
 function localDateKey(ts){
   const d=ts?new Date(ts):new Date();
@@ -1404,6 +1501,7 @@ async function pushExamCloud(){
       study_seconds:getStudySec(),
       study_seconds_today:getTodayStudySec(),
       study_today_date:localDateKey(),
+      sessions:loadSessions().filter(x=>x.subj===EXAM_SUBJ).slice(-120),
       is_studying:!!tmr.runSince,
       timer_started_at:tmr.runSince?new Date(tmr.runSince).toISOString():null,
       last_heartbeat_at:tmr.runSince?nowIso:null,
@@ -1419,7 +1517,7 @@ async function pushExamCloud(){
 async function pullExamCloud(fromLive){
   if(!sbClient||!sbUser)return;
   try{
-    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,study_seconds_today,study_today_date,trk_done,q_timers,edits,highlights,edits_updated_at,goal_ovr,last_study_end_at').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
+    const {data,error}=await sbClient.from('exam_progress').select('srs,study_seconds,study_seconds_today,study_today_date,trk_done,q_timers,edits,highlights,edits_updated_at,goal_ovr,last_study_end_at,sessions').eq('user_id',sbUser.id).eq('subject',EXAM_SUBJ).maybeSingle();
     if(error)return;
     let localNewer=false,cloudChanged=false,chkChanged=false,trkChanged=false,tmrChanged=false,editsChanged=false;
     const remote=(data&&data.srs)||{};
@@ -1474,6 +1572,11 @@ async function pullExamCloud(fromLive){
     if(chkChanged){try{localStorage.setItem(CKEY,JSON.stringify(chkRes))}catch(ex){}}
     if(trkChanged){try{localStorage.setItem(TDKEY,JSON.stringify(trkDone));localStorage.setItem(TDTSKEY,JSON.stringify(trkDoneTs))}catch(ex){}}
     if(data && data.last_study_end_at){const uTs=Date.parse(data.last_study_end_at)||0;if(uTs>getLastStudyEnd()){setLastStudyEnd(uTs);saveTmr();syncIdleUi();}}
+    if(data && Array.isArray(data.sessions) && data.sessions.length){
+      const beforeN=loadSessions().length;
+      const mergedS=mergeSessions(loadSessions(),data.sessions);
+      if(mergedS.length!==beforeN)cloudChanged=true;
+    }
     if(data && typeof data.study_seconds==='number' && data.study_seconds>getStudySec()){
       tmr.sec=data.study_seconds;if(tmr.runSince)tmr.runSince=Date.now();tmrChanged=true;
     }
@@ -2027,6 +2130,7 @@ $('main').addEventListener('click',e=>{
   if(e.target.id==='trkExit'){trkMode=false;document.body.classList.remove('tracking');renderMain();return;}
   const sg=e.target.closest('[data-setgoal]');if(sg){setGoalOvr(+sg.dataset.setgoal,+sg.dataset.goaldays,+sg.dataset.goalt);return;}
   if(e.target.closest('[data-clrgoal]')){setGoalOvr(0);return;}
+  const sdBtn=e.target.closest('[data-sday]');if(sdBtn){sessDay=sdBtn.dataset.sday;renderTracker();return;}
   const r=e.target.closest('[data-trkti]');
   if(r){ti=+r.dataset.trkti;qi=+r.dataset.trkqi;trkMode=false;document.body.classList.remove('tracking');renderBars();renderMain();window.scrollTo(0,0);}
 });
