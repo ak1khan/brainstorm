@@ -2340,14 +2340,7 @@ $('main').addEventListener('focusout',e=>{
 });
 window.addEventListener('pagehide',flushActiveEdit);
 
-$('main').addEventListener('keydown',e=>{
-  if(!editMode)return;
-  const ce=e.target.closest('.ce');
-  if(ce && e.key==='Enter' && !e.shiftKey){
-    e.preventDefault();
-    ce.blur();
-  }
-});
+
 
 $('undobtn').addEventListener('mousedown',e=>{e.preventDefault();});
 function performUndo(){
