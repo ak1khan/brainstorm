@@ -923,10 +923,10 @@ function renderSection(s,si){
           }
         });
       }else{
-        if(!editMode && it.k && !it.v){
-          rowsHtml+='<tr><td class="k" colspan="3"><span class="ce" data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k,cKey('itk',si,ii))+'</span></td></tr>';
-        }else if(!editMode && !it.k && it.v && (it.added || !s.items.some(x=>!x.deleted&&x.k))){
-          rowsHtml+='<tr><td colspan="3"><span class="ce" data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v,cKey('itv',si,ii))+'</span></td></tr>';
+        if(it.k && !it.v){
+          rowsHtml+='<tr><td class="k" colspan="3"><div class="valw"><span class="ce"'+edAttr+' data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k,cKey('itk',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
+        }else if(!it.k && it.v && (it.added || !s.items.some(x=>!x.deleted&&x.k))){
+          rowsHtml+='<tr><td colspan="3"><div class="valw"><span class="ce"'+edAttr+' data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
         }else{
           rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origK,it.k,cKey('itk',si,ii))+'</span></td><td class="subk"></td><td><div class="valw"><span class="ce"'+edAttr+' data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(it.origV,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
         }
@@ -938,10 +938,10 @@ function renderSection(s,si){
     s.items.forEach((it,ii)=>{
       if(it.deleted)return;
       const ok=s.added?it.k:it.origK, ov=s.added?it.v:it.origV;
-      if(!editMode && it.k && !it.v){
-        rowsHtml+='<tr><td class="k" colspan="2"><span class="ce" data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ok,it.k,cKey('itk',si,ii))+'</span></td></tr>';
-      }else if(!editMode && !it.k && it.v && (it.added || !anyKey)){
-        rowsHtml+='<tr><td colspan="2"><span class="ce" data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ov,it.v,cKey('itv',si,ii))+'</span></td></tr>';
+      if(it.k && !it.v){
+        rowsHtml+='<tr><td class="k" colspan="2"><div class="valw"><span class="ce"'+edAttr+' data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ok,it.k,cKey('itk',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
+      }else if(!it.k && it.v && (it.added || !anyKey)){
+        rowsHtml+='<tr><td colspan="2"><div class="valw"><span class="ce"'+edAttr+' data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ov,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
       }else{
         rowsHtml+='<tr><td class="k"><span class="ce"'+edAttr+' data-ph="Понятие" data-kind="itk" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ok,it.k,cKey('itk',si,ii))+'</span></td><td><div class="valw"><span class="ce"'+edAttr+' data-ph="Описание" data-kind="itv" data-si="'+si+'" data-ii="'+ii+'">'+renderDiff(ov,it.v,cKey('itv',si,ii))+'</span><button class="edel" data-del="item" data-si="'+si+'" data-ii="'+ii+'" title="Удалить">×</button></div></td></tr>';
       }
@@ -2078,6 +2078,7 @@ $('main').addEventListener('click',e=>{
   }
 });
 $('editbtn').onclick=()=>{
+  const _sy=window.scrollY;
   if(editMode)flushActiveEdit();
   editMode=!editMode;
   if(editMode&&hlMode){hlMode=false;document.body.classList.remove('marking');}
@@ -2087,9 +2088,11 @@ $('editbtn').onclick=()=>{
   if(editMode&&(chkMode||revMode)&&!chkRev){chkRev=true;}
   document.body.classList.toggle('editing',editMode);
   renderMain();
+  window.scrollTo(0,_sy);
 };
 
 $('mkbtn').onclick=()=>{
+  const _sy=window.scrollY;
   if(editMode)flushActiveEdit();
   hlMode=!hlMode;
   if(hlMode&&editMode){editMode=false;document.body.classList.remove('editing');}
@@ -2099,6 +2102,7 @@ $('mkbtn').onclick=()=>{
   if(hlMode&&(chkMode||revMode)&&!chkRev){chkRev=true;}
   document.body.classList.toggle('marking',hlMode);
   renderMain();
+  window.scrollTo(0,_sy);
 };
 
 $('hlbar').onclick=e=>{
