@@ -257,7 +257,6 @@ body.editing .sec-img-del{display:inline-flex}
     <div class="tbar" id="tbar"></div>
     <button class="back tarr" id="tnext" title="Прокрутить билеты вправо">›</button>
     <button class="back ubtn" id="undobtn" title="Отменить последнее изменение" hidden>↶</button>
-    <button class="back minebtn" id="minebtn" title="Шахта знаний (админ)" hidden>⛏</button>
     <button class="back tmrbtn" id="tmrbtn" title="Таймер учёбы (старт / пауза)">⏱ 00:00</button>
     <span class="idle-pill" id="idlePill" title="Время без учёбы после последней сессии" hidden></span>
     <button class="back trkbtn" id="trkbtn" title="Дашборд прогресса">📊</button>
@@ -2068,7 +2067,7 @@ $('main').addEventListener('click',e=>{
   const lt=e.target.closest('[data-ltab]');
   if(lt){leadTab=lt.dataset.ltab;renderMain();return;}
 });
-$('minebtn').onclick=()=>{
+if($('minebtn'))$('minebtn').onclick=()=>{
   if(leadMode){leadMode=false;document.body.classList.remove('leading');}
   if(!isAdmin)return;
   mineMode=!mineMode;
