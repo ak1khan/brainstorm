@@ -405,14 +405,14 @@ function getSubjPlanData(subj) {
   const total = (myExamPlan[subj] && myExamPlan[subj].total) || (isP ? 120 : 119);
   const done = (myExamPlan[subj] && myExamPlan[subj].done) || 0;
   const today = (myExamPlan[subj] && myExamPlan[subj].today) || 0;
-  const examIso = isP ? "2027-01-21T09:00:00" : "2027-01-14T09:00:00";
+  const examIso = isP ? "2027-01-20T09:00:00" : "2027-01-14T09:00:00";
   const days = Math.max(1, Math.ceil((new Date(examIso) - new Date()) / (24 * 3600e3)));
   const left = Math.max(0, total - done);
   const leftStart = Math.max(0, total - Math.max(0, done - today));
   const ovr = getGoalOvr(subj);
   const planToday = ovr ? ovr.perDay : Math.ceil(leftStart / days);
   const pace = left / days;
-  return { subj, name: isP ? "🔬 Патан" : "🦠 Микра", examLbl: isP ? "21 янв" : "14 янв", total, done, today, left, days, planToday, pace, ovr };
+  return { subj, name: isP ? "🔬 Патан" : "🦠 Микра", examLbl: isP ? "20 янв" : "14 янв", total, done, today, left, days, planToday, pace, ovr };
 }
 function togglePaceCalc() { showPaceCalc = !showPaceCalc; render(); }
 function setPaceTab(t) { paceTab = t; render(); }
