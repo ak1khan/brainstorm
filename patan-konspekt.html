@@ -990,6 +990,7 @@ function renderBars(){
     $('qbar').innerHTML=qb;
   }
   const aq=$('qbar').querySelector('.qchip.on');if(aq)aq.scrollIntoView({inline:'center',block:'nearest'});
+  try{localStorage.setItem(EXAM_SUBJ+'-pos-v1',JSON.stringify({ti,qi,ordMode,cbi}));}catch(e){}
 }
 
 const SUPA_URL='https://rzkxktgcxpqnswtaxgoi.supabase.co';
@@ -2646,7 +2647,18 @@ $('qbar').onclick=e=>{
 };
 $('srch').oninput=e=>{qf=e.target.value;renderMain()};
 
-(function(){const p=new URLSearchParams(location.search);const pt=p.get('t'),pq=p.get('q');if(pt!==null&&TICKETS[+pt])ti=+pt;if(pq!==null&&TICKETS[ti].questions[+pq])qi=+pq;})();
+(function(){
+  try{
+    const pos=JSON.parse(localStorage.getItem(EXAM_SUBJ+'-pos-v1')||'null');
+    if(pos){
+      if(typeof pos.ordMode==='boolean')ordMode=pos.ordMode;
+      if(typeof pos.cbi==='number')cbi=pos.cbi;
+      if(typeof pos.ti==='number'&&TICKETS[pos.ti])ti=pos.ti;
+      if(typeof pos.qi==='number'&&TICKETS[ti]&&TICKETS[ti].questions[pos.qi])qi=pos.qi;
+    }
+  }catch(e){}
+  const p=new URLSearchParams(location.search);const pt=p.get('t'),pq=p.get('q');if(pt!==null&&TICKETS[+pt])ti=+pt;if(pq!==null&&TICKETS[ti].questions[+pq])qi=+pq;
+})();
 syncTmrUi();seedSrsFromChk();computeSrsStats(srs);renderBars();renderMain();checkAdminMine();
 </script>
 </body>
