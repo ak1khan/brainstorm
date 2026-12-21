@@ -1011,7 +1011,7 @@ const SUPA_KEY='sb_publishable_JgbuThXHczjYsH1BkwM1Eg_C2J6ZUTI';
 const ORE_NAMES=['Камень','Уголь','Железо','Золото','Алмаз','Незерит'];
 const ORE_ICO=['🪨','⬛','⬜','🟨','💎','🔥'];
 const EXAM_SUBJ='patan';
-let sbClient=null,sbUser=null,isAdmin=false,mineMode=false,mineFilter='all',mineSel=null;
+let sbClient=null,sbUser=null,isAdmin=false,atStudyActive=false,atStudyStartedAt=null,atHbInt=null,mineMode=false,mineFilter='all',mineSel=null;
 let leadMode=false,leadTab='all',leadRows=[],leadLoading=false,leadErr='';
 const TMRKEY='patan-timer-v1';
 const LAST_STUDY_KEY='exam-last-study-end-v1';
@@ -1501,15 +1501,15 @@ async function pushExamCloud(){
       study_seconds_today:getTodayStudySec(),
       study_today_date:localDateKey(),
       sessions:loadSessions().filter(x=>x.subj===EXAM_SUBJ).slice(-120),
-      is_studying:!!tmr.runSince,
-      timer_started_at:tmr.runSince?new Date(tmr.runSince).toISOString():null,
-      last_heartbeat_at:tmr.runSince?nowIso:null,
-      last_study_end_at:(tmr.runSince?nowIso:(tmr.lastEnd?new Date(tmr.lastEnd).toISOString():null)),
+      is_studying:!!tmr.runSince||!!atStudyActive,
+      timer_started_at:tmr.runSince?new Date(tmr.runSince).toISOString():(atStudyActive&&atStudyStartedAt?atStudyStartedAt:null),
+      last_heartbeat_at:(tmr.runSince||atStudyActive)?nowIso:null,
+      last_study_end_at:((tmr.runSince||atStudyActive)?nowIso:(tmr.lastEnd?new Date(tmr.lastEnd).toISOString():null)),
       updated_at:nowIso
     },{onConflict:'user_id,subject'});
     if(!error){
       const ch=ensureLiveCh();
-      if(ch)ch.send({type:'broadcast',event:'exam_upd',payload:{subj:EXAM_SUBJ,uid:sbUser.id,studying:!!tmr.runSince}}).catch(()=>{});
+      if(ch)ch.send({type:'broadcast',event:'exam_upd',payload:{subj:EXAM_SUBJ,uid:sbUser.id,studying:!!tmr.runSince||!!atStudyActive}}).catch(()=>{});
     }
   }catch(e){}
 }
@@ -1767,8 +1767,63 @@ const SB_OPTS={auth:{persistSession:true,autoRefreshToken:true,detectSessionInUr
       isAdmin=true;
       const mb=$('minebtn');if(mb)mb.hidden=false;
       const lb=$('leadbtn');if(lb)lb.hidden=false;
+      initAdminAntiTimerSync();
     }
   }catch(e){}
+}
+function _atTodayArgs(){
+  const d=new Date(),td=localDateKey();
+  const s=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,0,0,0).toISOString();
+  return {p_today_date:td,p_today_start:s};
+}
+function _atApplyExamRows(rows){
+  if(!Array.isArray(rows))return;
+  rows.forEach(r=>{
+    if(!r||r.subject!==EXAM_SUBJ)return;
+    const sec=Number(r.study_seconds)||0;
+    const tod=Number(r.study_seconds_today)||0;
+    if(sec>=tmr.sec){tmr.sec=sec;}
+    if(r.study_today_date===localDateKey()){tmr.todayDate=r.study_today_date;tmr.todaySec=tod;}
+    if(r.last_study_end_at){const le=Date.parse(r.last_study_end_at)||0;if(le)setLastStudyEnd(le);}
+    if(Array.isArray(r.sessions))mergeSessions(loadSessions(),r.sessions);
+    saveTmr();syncTmrUi();
+  });
+}
+async function _atSyncFromKonspekt(allowSwitch){
+  if(!sbClient||!sbUser||!isAdmin)return;
+  try{
+    const {data:st,error}=await sbClient.from('admin_focus_state').select('mode_active,current_kind,current_subject,current_started_at').eq('user_id',sbUser.id).maybeSingle();
+    if(error||!st||!st.mode_active||st.current_kind!=='study'){
+      atStudyActive=false;atStudyStartedAt=null;return;
+    }
+    if(allowSwitch&&st.current_subject!==EXAM_SUBJ){
+      const {data:sw}=await sbClient.rpc('admin_focus_switch',{
+        p_mode_active:true,p_kind:'study',p_label:'Учёба',p_emoji:'📚',p_subject:EXAM_SUBJ,p_note:'',..._atTodayArgs()
+      });
+      if(sw&&sw.state){atStudyActive=true;atStudyStartedAt=sw.state.current_started_at;}
+      if(sw&&sw.exam_rows)_atApplyExamRows(sw.exam_rows);
+      const ch=ensureLiveCh();
+      if(ch){
+        ch.send({type:'broadcast',event:'at_upd',payload:{from:CLIENT_ID}}).catch(()=>{});
+        ch.send({type:'broadcast',event:'exam_upd',payload:{subj:EXAM_SUBJ,uid:sbUser.id,studying:true}}).catch(()=>{});
+      }
+      return;
+    }
+    if(st.current_subject===EXAM_SUBJ){
+      atStudyActive=true;atStudyStartedAt=st.current_started_at;
+      const {data:hb}=await sbClient.rpc('admin_focus_heartbeat',_atTodayArgs());
+      if(hb&&hb.exam_rows)_atApplyExamRows(hb.exam_rows);
+    }else{
+      atStudyActive=false;atStudyStartedAt=null;
+    }
+  }catch(e){}
+}
+function initAdminAntiTimerSync(){
+  _atSyncFromKonspekt(true);
+  if(!atHbInt){
+    atHbInt=setInterval(()=>{if(!document.hidden&&atStudyActive)_atSyncFromKonspekt(false);},30000);
+    document.addEventListener('visibilitychange',()=>{if(isAdmin)_atSyncFromKonspekt(!document.hidden);});
+  }
 }
 function showMineToast(msg){
   if(!isAdmin)return;
