@@ -30,8 +30,9 @@
   const currentPathUrl = canonicalUrl(location.href);
   const isHub = /\/(index\.html)?$/.test(location.pathname);
   const updateScriptUrl = canonicalUrl('./app-update.js');
+  const emojiScriptUrl = canonicalUrl('./apple-emoji.js');
 
-  const watchedSet = new Set([currentPathUrl, updateScriptUrl]);
+  const watchedSet = new Set([currentPathUrl, updateScriptUrl, emojiScriptUrl]);
   if (isHub) {
     [
       './anti-timer.html',
