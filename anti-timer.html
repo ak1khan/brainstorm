@@ -104,13 +104,18 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:10px 13px;b
 @media(min-width:860px){.at-grid{grid-template-columns:420px minmax(0,1fr)}}
 
 /* Bottom navigation bar */
-.bnav{position:fixed;inset:auto 0 0;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--bd);padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
-.bnav-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.bnav button{min-height:48px;padding:8px 10px;border-radius:14px;background:var(--soft);color:var(--mu);font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.bnav{position:fixed;inset:auto 0 0;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--bd);padding:7px 10px calc(7px + env(safe-area-inset-bottom))}
+.bnav-in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bnav button{margin:0;min-height:50px;padding:6px 8px;border-radius:14px;background:var(--soft);color:var(--mu);font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
 .bnav button[aria-current="page"]{background:var(--ac);color:var(--on)}
-.bnav-badge{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,currentColor 15%,transparent);display:inline-flex;align-items:center;gap:3px;line-height:1.25}
+.bnav-top{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.bnav-badge{font-size:11px;font-weight:700;padding:2px 6px;border-radius:99px;background:color-mix(in srgb,currentColor 15%,transparent);display:inline-flex;align-items:center;gap:3px;line-height:1.2}
 .bnav-badge:empty{display:none}
-@media(max-width:400px){.bnav button{font-size:13px;padding:8px 6px;gap:4px}.bnav-badge{font-size:10.5px;padding:2px 5px}}
+@media(max-width:560px){
+  .bnav button{flex-direction:column;gap:2px;min-height:52px;padding:5px 4px;font-size:11.5px;line-height:1.15}
+  .bnav-top{font-size:15px}
+  .bnav-badge{font-size:10.5px;padding:1px 5px}
+}
 
 /* Scoped Discipline Diary ("бумажный гроссбух") */
 .disc-root{--d-paper:#f4ecd8;--d-card:#fbf6e8;--d-ink:#201e19;--d-soft:#6d6655;--d-line:#cdbf9b;--d-acc:#1f5268;--d-on:#fbf6e8;--d-fault:#8c2f24;max-width:600px;margin:0 auto;background:var(--d-paper);color:var(--d-ink);font:16px/1.45 "PT Sans",system-ui,sans-serif;border-radius:24px;padding:18px 16px 24px;border:1px solid var(--d-line);box-shadow:0 6px 24px rgba(0,0,0,.06)}
@@ -1297,13 +1302,17 @@ function ensureAdminShell() {
     </div>
     <nav class="bnav dock" id="bnav" aria-label="Навигация">
       <div class="bnav-in">
+        <button type="button" data-view="home" onclick="location.href='./index.html'">
+          <span class="bnav-top"><span>🏠</span></span>
+          <span>Главная</span>
+        </button>
         <button type="button" data-view="timer" onclick="setMainView('timer')">
-          <span>⚡ Анти-таймер</span>
-          <span class="bnav-badge" id="bnavTimerBadge"></span>
+          <span class="bnav-top"><span>⚡</span><span class="bnav-badge" id="bnavTimerBadge"></span></span>
+          <span>Таймер</span>
         </button>
         <button type="button" data-view="discipline" onclick="setMainView('discipline')">
-          <span>📖 Дисциплина</span>
-          <span class="bnav-badge" id="bnavDiscBadge"></span>
+          <span class="bnav-top"><span>📖</span><span class="bnav-badge" id="bnavDiscBadge"></span></span>
+          <span>Дисциплина</span>
         </button>
       </div>
     </nav>
@@ -1320,22 +1329,22 @@ function renderTopChrome() {
   const st = atGetState();
   const isDisc = activeView === "discipline";
   const syncTxt = isDisc
-    ? (discSyncStatus === "syncing" ? "⏳ Синхронизация…" : discSyncStatus === "err" ? "⚠️ Локально" : "☁️ В облаке")
-    : (atSyncStatus === "syncing" ? "⏳ Синхронизация…" : atSyncStatus === "err" ? "⚠️ Ошибка сети" : "☁️ Синхронизировано");
+    ? (discSyncStatus === "syncing" ? "⏳" : discSyncStatus === "err" ? "⚠️" : "☁️")
+    : (atSyncStatus === "syncing" ? "⏳" : atSyncStatus === "err" ? "⚠️" : "☁️");
+  const syncTitle = isDisc
+    ? (discSyncStatus === "syncing" ? "Синхронизация…" : discSyncStatus === "err" ? "Локально" : "В облаке")
+    : (atSyncStatus === "syncing" ? "Синхронизация…" : atSyncStatus === "err" ? "Ошибка сети" : "Синхронизировано");
   el.innerHTML = `<div class="topbar">
-    <button class="s back" onclick="location.href='./index.html'">← Brainstorm</button>
+    <div class="title-wrap">
+      <h1>${isDisc ? "📖 Дисциплина" : "⚡ Анти-таймер"}</h1>
+      <span class="adm-ico" title="Доступно только администратору" aria-label="Доступно только администратору"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg></span>
+      <span class="sync-pill" title="${syncTitle}">${syncTxt}</span>
+    </div>
     <div class="topbar-r">
       ${(!isDisc && st.mode_active) ? `<button class="s" style="width:auto;padding:7px 11px;font-size:12.5px;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--bd))" onclick="atStopMode()" ${atBusy ? "disabled" : ""}>⏹ Выкл</button>` : ""}
       <button class="s ico" onclick="refreshAllCloud()" title="Обновить из облака" ${atBusy ? "disabled" : ""}>🔄</button>
       <button class="s ico" onclick="toggleTheme()" title="Сменить тему">${isDark ? "☀️" : "🌙"}</button>
     </div>
-  </div>
-  <div class="page-hdr">
-    <div class="title-wrap">
-      <h1>${isDisc ? "📖 Дневник дисциплины" : "⚡ Анти-таймер"}</h1>
-      <span class="adm-ico" title="Доступно только администратору" aria-label="Доступно только администратору"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg></span>
-    </div>
-    <span class="sync-pill" title="Синхронизация с Supabase">${syncTxt}</span>
   </div>`;
 }
 

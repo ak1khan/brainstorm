@@ -75,6 +75,18 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:10px 13px;b
 .adm-pin{position:relative}
 .adm-pin::after{content:"";position:absolute;top:-5px;right:-4px;width:15px;height:15px;border-radius:50%;background:var(--admpin) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z'/%3E%3C/svg%3E") center/8px 8px no-repeat;border:1.5px solid var(--card);box-sizing:border-box;pointer-events:none;z-index:2;box-shadow:0 1px 2px rgba(0,0,0,.22)}
 .dock{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
+.bnav{position:fixed;inset:auto 0 0;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--bd);padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px))}
+.bnav-in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bnav button{margin:0;min-height:50px;padding:6px 8px;border-radius:14px;background:var(--soft);color:var(--mu);font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.bnav button[aria-current="page"]{background:var(--ac);color:var(--on)}
+.bnav-top{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.bnav-badge{font-size:11px;font-weight:700;padding:2px 6px;border-radius:99px;background:color-mix(in srgb,currentColor 15%,transparent);display:inline-flex;align-items:center;gap:3px;line-height:1.2;font-variant-numeric:tabular-nums}
+.bnav-badge:empty{display:none}
+@media(max-width:560px){
+  .bnav button{flex-direction:column;gap:2px;min-height:52px;padding:5px 4px;font-size:11.5px;line-height:1.15}
+  .bnav-top{font-size:15px}
+  .bnav-badge{font-size:10.5px;padding:1px 5px}
+}
 .dk{max-width:680px;margin:0 auto;display:flex;gap:10px}
 .dk button{margin:0;flex:1;width:auto;min-height:50px}
 .big{font-size:48px;font-weight:800;letter-spacing:-.03em;text-align:center;margin:8px 0}
@@ -904,31 +916,57 @@ function teardownAntiTimer() {
   if (atTickTimer) { clearInterval(atTickTimer); atTickTimer = null; }
   if (atHbTimer) { clearInterval(atHbTimer); atHbTimer = null; }
 }
-function renderAntiTimerBtn() {
+function getDiscTodayPct() {
+  try {
+    const store = JSON.parse(localStorage.getItem("disc") || "{}") || {};
+    const dg = (doc, k, def) => (store[doc] && store[doc][k] && ("v" in store[doc][k])) ? store[doc][k].v : def;
+    const defG = [["m","Утро"],["d","День"],["e","Вечер"],["n","Не делаю"]].map(([id, t]) => ({ id, t }));
+    const defItems = {
+      m: ["Встать по первому будильнику","Стакан воды","Зарядка 15 минут","Заправить кровать","Составить план дня"],
+      d: ["Глубокая работа 2 часа","Движение или тренировка","Читать 20 страниц","Учёба или навык"],
+      e: ["Порядок на месте","Приготовить всё на завтра","Подвести итог дня","Лечь до 23:00"],
+      n: ["Телефон в первый час после сна","Бесцельная лента соцсетей","Сладкое и фастфуд","Откладывать главное дело"]
+    };
+    const groups = dg("config", "groups", defG);
+    const all = groups.flatMap(g => dg("config", g.id, (defItems[g.id] || []).map((t, i) => ({ id: g.id + i, t }))));
+    if (!all.length) return 0;
+    const day = "d-" + localDateKey();
+    return Math.round(100 * all.filter(i => dg(day, i.id)).length / all.length);
+  } catch (e) { return 0; }
+}
+function getAtBnavBadgeInfo(now) {
   const st = atGetState();
-  const now = Date.now();
-  let txt = "⏳", bg = "var(--soft)", tCol = "var(--tx)", title = "Открыть Анти-таймер (учёба по умолчанию)";
-  if (st.mode_active) {
-    const dur = Math.max(0, now - (Date.parse(st.current_started_at) || now));
-    if (st.current_kind === "study") {
-      txt = `<span class="live-dot" style="margin-right:2px"></span>${atFmtHdr(dur)}`;
-      bg = "var(--okbg)";
-      tCol = "var(--ok)";
-      title = "Учусь (" + (AT_SUBJ_META[st.current_subject] ? AT_SUBJ_META[st.current_subject].name : "Учёба") + ") · " + atFmtDur(dur) + " · открыть Анти-таймер";
-    } else if (st.current_kind === "sleep") {
-      txt = "😴 " + atFmtHdr(dur);
-      bg = "var(--slpbg)";
-      tCol = "var(--slp)";
-      title = "Сон · " + atFmtDur(dur) + " · открыть Анти-таймер";
-    } else {
-      const over = atCalcTodayAwayMs(now) > (st.daily_away_budget_minutes || 180) * 60000;
-      txt = esc(st.current_emoji || "☕") + " " + atFmtHdr(dur);
-      bg = over ? "var(--badbg)" : "var(--midbg)";
-      tCol = over ? "var(--bad)" : "var(--mid)";
-      title = (st.current_label || "Вне учёбы") + " · " + atFmtDur(dur) + " · открыть Анти-таймер";
-    }
+  if (!st.mode_active) return { html: "", bg: "", col: "" };
+  const dur = Math.max(0, now - (Date.parse(st.current_started_at) || now));
+  if (st.current_kind === "study") {
+    return { html: `<span class="live-dot" style="width:6px;height:6px;margin-right:2px"></span>${atFmtHdr(dur)}`, bg: "var(--okbg)", col: "var(--ok)" };
   }
-  return `<button id="atHdrBtn" class="s hdr-pill adm-pin" style="background:${bg};color:${tCol}" onclick="location.href='./anti-timer.html'" title="${esc(title + " · только админ")}">${txt}</button>`;
+  if (st.current_kind === "sleep") {
+    return { html: "😴 " + atFmtHdr(dur), bg: "var(--slpbg)", col: "var(--slp)" };
+  }
+  const over = atCalcTodayAwayMs(now) > (st.daily_away_budget_minutes || 180) * 60000;
+  return { html: esc(st.current_emoji || "☕") + " " + atFmtHdr(dur), bg: over ? "var(--badbg)" : "var(--midbg)", col: over ? "var(--bad)" : "var(--mid)" };
+}
+function renderAdminBnav() {
+  const b = getAtBnavBadgeInfo(Date.now());
+  const bStyle = b.col ? `style="background:${b.bg};color:${b.col}"` : "";
+  const dp = getDiscTodayPct();
+  return `<nav class="bnav dock" id="bnav" aria-label="Навигация">
+    <div class="bnav-in">
+      <button type="button" data-view="home" aria-current="page" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        <span class="bnav-top"><span>🏠</span></span>
+        <span>Главная</span>
+      </button>
+      <button type="button" data-view="timer" onclick="location.href='./anti-timer.html'">
+        <span class="bnav-top"><span>⚡</span><span class="bnav-badge" id="bnavTimerBadge" ${bStyle}>${b.html}</span></span>
+        <span>Таймер</span>
+      </button>
+      <button type="button" data-view="discipline" onclick="location.href='./anti-timer.html#discipline'">
+        <span class="bnav-top"><span>📖</span><span class="bnav-badge" id="bnavDiscBadge">${dp}%</span></span>
+        <span>Дисциплина</span>
+      </button>
+    </div>
+  </nav>`;
 }
 function atTick() {
   if (!isAdmin) return;
@@ -938,31 +976,12 @@ function atTick() {
     atLastRenderDay = todayStr;
     atPullCloud();
   }
-  const st = atGetState();
-  const btn = document.getElementById("atHdrBtn");
-  if (!btn) return;
-  const budgetMs = (st.daily_away_budget_minutes || 180) * 60000;
-  if (!st.mode_active) {
-    btn.innerHTML = "⏳";
-    btn.style.background = "var(--soft)";
-    btn.style.color = "var(--tx)";
-  } else {
-    const dur = Math.max(0, now - (Date.parse(st.current_started_at) || now));
-    if (st.current_kind === "study") {
-      btn.innerHTML = `<span class="live-dot" style="margin-right:2px"></span>${atFmtHdr(dur)}`;
-      btn.style.background = "var(--okbg)";
-      btn.style.color = "var(--ok)";
-    } else if (st.current_kind === "sleep") {
-      btn.textContent = "😴 " + atFmtHdr(dur);
-      btn.style.background = "var(--slpbg)";
-      btn.style.color = "var(--slp)";
-    } else {
-      const over = atCalcTodayAwayMs(now) > budgetMs;
-      btn.textContent = (st.current_emoji || "☕") + " " + atFmtHdr(dur);
-      btn.style.background = over ? "var(--badbg)" : "var(--midbg)";
-      btn.style.color = over ? "var(--bad)" : "var(--mid)";
-    }
-  }
+  const badge = document.getElementById("bnavTimerBadge");
+  if (!badge) return;
+  const b = getAtBnavBadgeInfo(now);
+  badge.innerHTML = b.html;
+  badge.style.background = b.bg || "";
+  badge.style.color = b.col || "";
 }
 
 function toggleRevMine() { if (!isAdmin) return; showRevMine = !showRevMine; loadLocalSrsCache(); render(); if (showRevMine && user) pullMyExamPlan(); }
@@ -1883,7 +1902,6 @@ function renderLanding(app) {
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex:none">
           ${renderDailyPlanBtn()}
-          ${isAdmin ? renderAntiTimerBtn() : ""}
           ${isAdmin ? `<button class="s ico adm-pin" onclick="location.href='./pc.html'" title="Управление ПК · только админ" aria-label="Управление ПК (только админ)" style="background:var(--badbg);color:var(--bad)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg></button>` : ""}
           ${(!user && sb) ? `<button class="hdr-pill" style="background:var(--ac);color:var(--on);padding:0 16px" onclick="toggleAuthForm()">Войти</button>` : ""}
           <button class="s ico" onclick="toggleTheme()" title="Сменить тему">${isDark ? "☀️" : "🌙"}</button>
@@ -1895,6 +1913,7 @@ function renderLanding(app) {
       ${renderExamLeadBox()}
       ${archiveSection}
     </div>
+    ${isAdmin ? renderAdminBnav() : ""}
   `;
   updateSyncBadge();
 }
