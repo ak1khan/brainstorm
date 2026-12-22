@@ -216,7 +216,10 @@ let user = (() => {
     return (p && p.user) || (p && p.currentSession && p.currentSession.user) || null;
   } catch (e) { return null; }
 })();
-let isAdmin = false;
+const ADMIN_CACHE_KEY = "bs_admin_uid_v1";
+let isAdmin = (() => {
+  try { return !!(user && user.id && localStorage.getItem(ADMIN_CACHE_KEY) === user.id); } catch (e) { return false; }
+})();
 const ADM_ICO_SVG = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg>`;
 function admIco(tip = "Только для админа") {
   return `<span class="adm-ico" title="${esc(tip)}" aria-label="${esc(tip)}">${ADM_ICO_SVG}</span>`;
@@ -1191,6 +1194,7 @@ async function fetchPageSettings() {
 async function checkAdmin() {
   if (!sb || !user) {
     isAdmin = false;
+    try { localStorage.removeItem(ADMIN_CACHE_KEY); } catch (e) {}
     return;
   }
   try {
@@ -1199,10 +1203,14 @@ async function checkAdmin() {
       .select("user_id")
       .eq("user_id", user.id)
       .maybeSingle();
-    isAdmin = !error && !!(data && data.user_id);
-  } catch (e) {
-    isAdmin = false;
-  }
+    if (!error) {
+      isAdmin = !!(data && data.user_id);
+      try {
+        if (isAdmin) localStorage.setItem(ADMIN_CACHE_KEY, user.id);
+        else localStorage.removeItem(ADMIN_CACHE_KEY);
+      } catch (e) {}
+    }
+  } catch (e) {}
 }
 
 async function toggleArchivePage(pageKey, archived) {
@@ -1328,12 +1336,19 @@ async function initAuth() {
     const { data } = await sb.auth.getSession();
     if (data && data.session && data.session.user) {
       user = data.session.user;
-      await checkAdmin();
-      if (isAdmin) initAntiTimer();
-      await pullCloud();
-      pullMyExamPlan();
-    } else if (user) {
+      const prevAdm = isAdmin;
+      const admP = checkAdmin().then(() => {
+        if (isAdmin) initAntiTimer();
+        else { showRevMine = false; hmSelId = ""; teardownAntiTimer(); }
+        if (isAdmin !== prevAdm) render();
+      });
+      await Promise.all([admP, pullCloud(), pullMyExamPlan()]);
+    } else if (user || isAdmin) {
       user = null;
+      isAdmin = false;
+      showRevMine = false;
+      hmSelId = "";
+      try { localStorage.removeItem(ADMIN_CACHE_KEY); } catch (e) {}
       teardownAntiTimer();
       render();
     }
@@ -1343,15 +1358,17 @@ async function initAuth() {
       user = nextUser;
       if (changed && user) {
         showAuthForm = false;
-        await checkAdmin();
-        if (isAdmin) initAntiTimer();
-        else { showRevMine = false; hmSelId = ""; teardownAntiTimer(); }
-        await pullCloud();
-        pullMyExamPlan();
+        const admP = checkAdmin().then(() => {
+          if (isAdmin) initAntiTimer();
+          else { showRevMine = false; hmSelId = ""; teardownAntiTimer(); }
+          render();
+        });
+        await Promise.all([admP, pullCloud(), pullMyExamPlan()]);
       } else if (changed && !user) {
         isAdmin = false;
         showRevMine = false;
         hmSelId = "";
+        try { localStorage.removeItem(ADMIN_CACHE_KEY); } catch (e) {}
         teardownAntiTimer();
         syncStatus = "";
         render();
@@ -1445,6 +1462,7 @@ async function doLogout() {
   isAdmin = false;
   showRevMine = false;
   hmSelId = "";
+  try { localStorage.removeItem(ADMIN_CACHE_KEY); } catch (e) {}
   teardownAntiTimer();
   syncStatus = "";
   render();
@@ -2042,6 +2060,7 @@ function renderSummary(app) {
 }
 
 initTheme();
+if (isAdmin) { atLoadCache(); if (!atTickTimer) atTickTimer = setInterval(atTick, 1000); }
 render();
 fetchPageSettings();
 initAuth();

@@ -297,9 +297,19 @@ function toggleTheme() {
   }
 }
 
-let authLoading = true;
-let user = null;
-let isAdmin = false;
+const ADMIN_CACHE_KEY = "bs_admin_uid_v1";
+let user = (() => {
+  try {
+    const raw = SB_STORAGE.getItem("sb-rzkxktgcxpqnswtaxgoi-auth-token");
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    return (p && p.user) || (p && p.currentSession && p.currentSession.user) || null;
+  } catch (e) { return null; }
+})();
+let isAdmin = (() => {
+  try { return !!(user && user.id && localStorage.getItem(ADMIN_CACHE_KEY) === user.id); } catch (e) { return false; }
+})();
+let authLoading = !isAdmin;
 let liveCh = null;
 let activeView = (() => {
   try {
@@ -2234,13 +2244,25 @@ async function checkAdmin(u) {
   if (!sb || !u) return false;
   try {
     const { data, error } = await sb.from("admins").select("user_id").eq("user_id", u.id).maybeSingle();
-    return !error && !!(data && data.user_id);
+    if (error) return null;
+    const ok = !!(data && data.user_id);
+    try {
+      if (ok) localStorage.setItem(ADMIN_CACHE_KEY, u.id);
+      else localStorage.removeItem(ADMIN_CACHE_KEY);
+    } catch (e) {}
+    return ok;
   } catch (e) {
-    return false;
+    return null;
   }
 }
 
 async function init() {
+  if (isAdmin) {
+    atLoadCache();
+    discLoadLocal();
+    startTimers();
+    render();
+  }
   if (!sb) {
     authLoading = false;
     render();
@@ -2248,9 +2270,14 @@ async function init() {
   }
   try {
     const { data } = await sb.auth.getSession();
-    user = data && data.session ? data.session.user : null;
+    const sessUser = data && data.session ? data.session.user : null;
+    user = sessUser;
     if (user) {
-      isAdmin = await checkAdmin(user);
+      const verified = await checkAdmin(user);
+      if (verified !== null) isAdmin = verified;
+    } else {
+      isAdmin = false;
+      try { localStorage.removeItem(ADMIN_CACHE_KEY); } catch (e) {}
     }
   } catch (e) {}
   authLoading = false;
@@ -2266,6 +2293,10 @@ async function init() {
       atHeartbeat();
     }
   } else {
+    stopTimers();
+    atState = null;
+    atEntries = [];
+    discReady = false;
     render();
   }
 
@@ -2274,7 +2305,13 @@ async function init() {
     const changed = (nextUser ? nextUser.id : null) !== (user ? user.id : null);
     if (!changed) return;
     user = nextUser;
-    isAdmin = user ? await checkAdmin(user) : false;
+    if (user) {
+      const verified = await checkAdmin(user);
+      isAdmin = verified === null ? false : verified;
+    } else {
+      isAdmin = false;
+      try { localStorage.removeItem(ADMIN_CACHE_KEY); } catch (e) {}
+    }
     if (isAdmin) {
       atLoadCache();
       discLoadLocal();
