@@ -6,9 +6,11 @@
 <title>Анти-таймер · Brainstorm</title>
 <link rel="icon" type="image/png" href="./favicon.png">
 <link rel="apple-touch-icon" href="./logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&family=PT+Sans:wght@400;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap');
 :root{--bg:#eceef4;--card:#fff;--soft:#f3f4f8;--tx:#161a2b;--mu:#646b82;--ac:#4b4ded;--ok:#0b8a57;--okbg:#dcf5e9;--bad:#d12f45;--badbg:#fde5e8;--mid:#b86207;--midbg:#fdefd8;--slp:#5b54d6;--slpbg:#ecebfd;--adm:#7c3aed;--admbg:#f1e9fe;--bd:#e0e2ec;--on:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1120;--card:#191c2e;--soft:#22263b;--tx:#eef0f8;--mu:#9aa1bb;--ac:#8b8dff;--ok:#43d69a;--okbg:#12362a;--bad:#ff7285;--badbg:#401b27;--mid:#ffb454;--midbg:#3b2b16;--slp:#a09bff;--slpbg:#262452;--adm:#c084fc;--admbg:#2e1a47;--bd:#2d3149;--on:#10121f;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f1120;--card:#191c2e;--soft:#22263b;--tx:#eef0f8;--mu:#9aa1bb;--ac:#8b8dff;--ok:#43d69a;--okbg:#12362a;--bad:#ff7285;--badbg:#401b27;--mid:#ffb454;--midbg:#3b2b16;--slp:#a09bff;--slpbg:#262452;--adm:#c084fc;--admbg:#2e1a47;--bd:#2d3149;--on:#10121f;color-scheme:dark}
@@ -95,10 +97,102 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:10px 13px;b
 .at-form-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:480px){.at-form-row{grid-template-columns:1fr}}
 @media(max-width:859px){
+.w{padding-bottom:calc(154px + env(safe-area-inset-bottom))}
 .at-col:last-child>.c:first-child{order:2}
-.at-hero.away>button.ok,.at-hero.sleep>button.ok{position:fixed;z-index:20;left:14px;right:14px;width:auto;bottom:calc(12px + env(safe-area-inset-bottom));background:var(--ok)!important;color:var(--on)!important;box-shadow:0 8px 24px #0006}
+.at-hero.away>button.ok,.at-hero.sleep>button.ok{position:fixed;z-index:20;left:14px;right:14px;width:auto;bottom:calc(74px + env(safe-area-inset-bottom));background:var(--ok)!important;color:var(--on)!important;box-shadow:0 8px 24px #0006}
 }
 @media(min-width:860px){.at-grid{grid-template-columns:420px minmax(0,1fr)}}
+
+/* Bottom navigation bar */
+.bnav{position:fixed;inset:auto 0 0;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--bd);padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
+.bnav-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bnav button{min-height:48px;padding:8px 10px;border-radius:14px;background:var(--soft);color:var(--mu);font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.bnav button[aria-current="page"]{background:var(--ac);color:var(--on)}
+.bnav-badge{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,currentColor 15%,transparent);display:inline-flex;align-items:center;gap:3px;line-height:1.25}
+.bnav-badge:empty{display:none}
+@media(max-width:400px){.bnav button{font-size:13px;padding:8px 6px;gap:4px}.bnav-badge{font-size:10.5px;padding:2px 5px}}
+
+/* Scoped Discipline Diary ("бумажный гроссбух") */
+.disc-root{--d-paper:#f4ecd8;--d-card:#fbf6e8;--d-ink:#201e19;--d-soft:#6d6655;--d-line:#cdbf9b;--d-acc:#1f5268;--d-on:#fbf6e8;--d-fault:#8c2f24;max-width:600px;margin:0 auto;background:var(--d-paper);color:var(--d-ink);font:16px/1.45 "PT Sans",system-ui,sans-serif;border-radius:24px;padding:18px 16px 24px;border:1px solid var(--d-line);box-shadow:0 6px 24px rgba(0,0,0,.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .disc-root{--d-paper:#15181a;--d-card:#1e2325;--d-ink:#ece5d3;--d-soft:#a39d8c;--d-line:#3a4143;--d-acc:#7fbdd3;--d-on:#11181b;--d-fault:#e58a78}}
+:root[data-theme="dark"] .disc-root{--d-paper:#15181a;--d-card:#1e2325;--d-ink:#ece5d3;--d-soft:#a39d8c;--d-line:#3a4143;--d-acc:#7fbdd3;--d-on:#11181b;--d-fault:#e58a78}
+@media(max-width:480px){.disc-root{padding:14px 12px 20px;border-radius:20px}}
+.disc-root *{box-sizing:border-box}
+.disc-root h1,.disc-root h2{font-family:"PT Serif",Georgia,serif;line-height:1.2;text-wrap:balance;margin:0}
+.disc-root h1{font-size:24px;font-weight:700}
+.disc-root h2{font-size:18px;font-weight:700;margin:24px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.disc-root h2 small{font:13px "PT Sans",sans-serif;color:var(--d-soft)}
+.disc-root button,.disc-root input,.disc-root textarea{font:inherit;color:inherit}
+.disc-root button{width:auto;min-height:0;padding:0;border:0;border-radius:0;background:none;font-weight:400;cursor:pointer;touch-action:manipulation;transition:none}
+.disc-root button:hover:not(:disabled){filter:none}
+.disc-root button:active:not(:disabled){transform:none}
+.disc-root button:focus-visible,.disc-root input:focus-visible,.disc-root textarea:focus-visible{outline:2px solid var(--d-acc);outline-offset:2px}
+.disc-root input,.disc-root textarea{width:auto;min-height:0;padding:0;border:0;border-radius:0;background:transparent}
+.disc-root input[type="color"]{width:44px;height:36px;padding:2px;border:1px solid var(--d-line);border-radius:8px;cursor:pointer;background:var(--d-paper);flex:none}
+.disc-root .d-subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--d-card);border:1px solid var(--d-line);border-radius:14px;padding:4px;margin-bottom:18px}
+.disc-root .d-subtabs button{min-height:42px;border-radius:10px;font-weight:700;color:var(--d-soft);font-size:14.5px}
+.disc-root .d-subtabs button[aria-current="page"]{background:var(--d-acc);color:var(--d-on)}
+.disc-root .d-hdr{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.disc-root .d-hdr p{color:var(--d-soft);font-size:14px;margin:2px 0 0}
+.disc-root .d-ring{width:66px;height:66px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--d-acc) calc(var(--p)*1%),var(--d-line) 0)}
+.disc-root .d-ring b{width:54px;height:54px;border-radius:50%;background:var(--d-paper);display:grid;place-items:center;font-size:16px}
+.disc-root .d-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:14px}
+.disc-root .d-strip button{border:1px solid var(--d-line);border-radius:10px;padding:6px 0;font-size:12px;color:var(--d-soft)}
+.disc-root .d-strip b{display:block;font-size:17px;color:var(--d-ink)}
+.disc-root .d-strip [aria-pressed="true"]{background:var(--d-acc);border-color:var(--d-acc);color:var(--d-on)}
+.disc-root .d-strip [aria-pressed="true"] b{color:var(--d-on)}
+.disc-root .d-strip :disabled{opacity:.35}
+.disc-root .d-box{background:var(--d-card);border:1px solid var(--d-line);border-radius:14px;overflow:hidden}
+.disc-root .d-creed{margin-top:14px;padding:14px 16px;font:italic 17px/1.5 "PT Serif",serif;white-space:pre-line}
+.disc-root .d-virtue{padding:14px 16px}
+.disc-root .d-virtue h3{font:700 20px "PT Serif",serif;text-transform:uppercase;letter-spacing:.04em;text-align:center;margin:0 0 4px}
+.disc-root .d-virtue p{text-align:center;color:var(--d-soft);font-family:"PT Serif",serif;margin:0}
+.disc-root .d-row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 14px;text-align:left;border-bottom:1px solid var(--d-line)}
+.disc-root .d-row:last-child{border-bottom:0}
+.disc-root .d-mark{width:28px;height:28px;flex:none;border:2px solid var(--d-line);border-radius:8px;display:grid;place-items:center;font-weight:700;transition:background .15s,transform .15s}
+.disc-root .on .d-mark{background:var(--d-acc);border-color:var(--d-acc);color:var(--d-on);transform:scale(1.06)}
+.disc-root .on .d-txt{color:var(--d-soft);text-decoration:line-through}
+.disc-root .d-field{width:100%;background:transparent;border:0;min-height:52px;padding:12px 4px;resize:vertical}
+.disc-root .d-prio .d-row{padding:0 14px}
+.disc-root .d-prio button{padding:8px 0}
+.disc-root .d-chips{display:flex;flex-wrap:wrap;gap:8px}
+.disc-root .d-chips button{border:1px solid var(--d-line);background:var(--d-card);border-radius:99px;padding:9px 14px;min-height:42px}
+.disc-root .d-chips [aria-pressed="true"]{border-color:var(--d-fault);color:var(--d-fault);font-weight:700}
+.disc-root .d-chips [aria-pressed="true"]::before{content:"● "}
+.disc-root label.d-q{display:block;padding:10px 14px 0;font-weight:700;border-top:1px solid var(--d-line)}
+.disc-root label.d-q:first-child{border:0}
+.disc-root label.d-q+textarea{padding:6px 14px 12px}
+.disc-root .d-wk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
+.disc-root .d-wk button{width:48px;height:44px;border:1px solid var(--d-line);border-radius:10px;font-size:20px}
+.disc-root .d-wk button:disabled{opacity:.3}
+.disc-root table{width:100%;border-collapse:collapse;table-layout:fixed;background:var(--d-card);font-size:13px}
+.disc-root th,.disc-root td{border:1px solid var(--d-line);height:40px;text-align:center;overflow-wrap:anywhere}
+.disc-root th:first-child{width:37%;text-align:left;padding:3px 6px;font-weight:400}
+.disc-root thead th{font-family:"PT Serif",serif;font-weight:700}
+.disc-root td button{width:100%;height:40px;font-size:20px;color:var(--d-acc)}
+.disc-root td.f button{color:var(--d-fault)}
+.disc-root td button:disabled{cursor:default}
+.disc-root .d-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.disc-root .d-stats div{background:var(--d-card);border:1px solid var(--d-line);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:var(--d-soft)}
+.disc-root .d-stats b{display:block;font:700 24px "PT Serif",serif;color:var(--d-ink)}
+.disc-root .d-heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.disc-root .d-heat i{aspect-ratio:1.6;border-radius:5px;border:1px solid var(--d-line);background:color-mix(in srgb,var(--d-acc) var(--a),transparent)}
+.disc-root .d-edit{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--d-line);padding:0 6px 0 14px}
+.disc-root .d-edit>.d-field{flex:1;min-width:0}
+.disc-root .d-edit:last-of-type{border:0}
+.disc-root .d-edit button{width:44px;min-height:44px;color:var(--d-soft);font-size:18px;flex:none}
+.disc-root .d-grp{margin-bottom:12px}
+.disc-root .d-edit .d-two{flex:1;min-width:0}
+.disc-root .d-edit .d-two .d-field{min-height:40px;padding:6px 4px}
+.disc-root .d-edit .d-two .d-sub{font-size:14px;color:var(--d-soft)}
+.disc-root .d-edit.head .d-field{font-weight:700}
+.disc-root .d-edit input[type="checkbox"]{width:22px;height:22px;flex:none;accent-color:var(--d-acc)}
+.disc-root .d-wide{width:100%;min-height:48px;border:1px dashed var(--d-line);border-radius:12px;color:var(--d-acc);font-weight:700}
+.disc-root .d-opt{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px;min-height:54px;border-bottom:1px solid var(--d-line)}
+.disc-root .d-opt:last-child{border:0}
+.disc-root .d-opt input[type="text"],.disc-root .d-opt input[type="number"]{background:transparent;border:0;text-align:right;min-width:0;flex:1;min-height:40px}
+.disc-root .d-add{width:100%;min-height:48px;color:var(--d-acc);font-weight:700;border-top:1px solid var(--d-line)}
+.disc-root .d-status{margin:18px 0 0;text-align:center;font-size:13px;color:var(--d-soft)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -195,13 +289,26 @@ function toggleTheme() {
   const next = isDark ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", next);
   try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
-  render();
+  if (isAdmin) {
+    renderTopChrome();
+    if (activeView === "discipline" && discTab === "setup") discRender();
+  } else {
+    render();
+  }
 }
 
 let authLoading = true;
 let user = null;
 let isAdmin = false;
 let liveCh = null;
+let activeView = (() => {
+  try {
+    const h = (location.hash || "").toLowerCase();
+    const p = new URLSearchParams(location.search).get("tab");
+    if (h === "#discipline" || p === "discipline") return "discipline";
+  } catch (e) {}
+  return "timer";
+})();
 
 let atState = null;
 let atEntries = [];
@@ -309,6 +416,11 @@ function startLiveChannel() {
       .on("broadcast", { event: "at_upd" }, (msg) => {
         if (isAdmin && msg && msg.payload && msg.payload.from !== AT_CLIENT_ID) {
           atPullCloud(true);
+        }
+      })
+      .on("broadcast", { event: "disc_upd" }, (msg) => {
+        if (isAdmin && msg && msg.payload && msg.payload.from !== AT_CLIENT_ID) {
+          discPullCloud(true);
         }
       })
       .subscribe();
@@ -1039,9 +1151,37 @@ function atBuildHeatmap(nowMs) {
   return { weeks, streak, budgetMs };
 }
 
+function atFmtBnav(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return s + "с";
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + "м";
+  const h = Math.floor(m / 60), rm = m % 60;
+  return h + "ч" + (rm ? String(rm).padStart(2, "0") : "");
+}
+
+function updateBnavBadges(st, curDur) {
+  const tb = document.getElementById("bnavTimerBadge");
+  if (tb) {
+    if (!st || !st.mode_active) {
+      tb.innerHTML = "";
+    } else if (st.current_kind === "study") {
+      tb.innerHTML = `<span class="live-dot" style="width:6px;height:6px;margin-right:2px"></span>${atFmtBnav(curDur)}`;
+    } else if (st.current_kind === "sleep") {
+      tb.textContent = "😴 " + atFmtBnav(curDur);
+    } else {
+      tb.textContent = (st.current_emoji || "☕") + " " + atFmtBnav(curDur);
+    }
+  }
+  const db = document.getElementById("bnavDiscBadge");
+  if (db) {
+    db.textContent = discPct(discToday) + "%";
+  }
+}
+
 function updateDocTitle(st, curDur) {
   if (!isAdmin || !st || !st.mode_active) {
-    document.title = "Анти-таймер · Brainstorm";
+    document.title = activeView === "discipline" ? "Дневник дисциплины · Brainstorm" : "Анти-таймер · Brainstorm";
     return;
   }
   const clk = atFmtClock(curDur);
@@ -1062,16 +1202,20 @@ function atTick() {
   if (todayStr !== atLastRenderDay) {
     if (atSelectedDate === atLastRenderDay) atSelectedDate = todayStr;
     atLastRenderDay = todayStr;
+    discCheckRollover();
     render();
     return;
   }
   const st = atGetState();
   if (!st.mode_active) {
     updateDocTitle(st, 0);
+    updateBnavBadges(st, 0);
     return;
   }
   const curDur = Math.max(0, now - (Date.parse(st.current_started_at) || now));
   updateDocTitle(st, curDur);
+  updateBnavBadges(st, curDur);
+  if (activeView !== "timer") return;
 
   const td = atBuildDayData(todayStr, now);
   const budgetMs = (st.daily_away_budget_minutes || 180) * 60000;
@@ -1122,6 +1266,111 @@ function atTick() {
   }
 }
 
+function ensureAdminShell() {
+  if (document.getElementById("viewTimer")) return false;
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    <div id="topChrome"></div>
+    <div id="viewTimer"></div>
+    <div id="viewDisc" hidden>
+      <div class="disc-root" id="discRoot">
+        <div class="d-subtabs" id="discSubtabs" role="tablist" aria-label="Разделы дневника">
+          <button type="button" data-dtab="today" aria-current="page">Сегодня</button>
+          <button type="button" data-dtab="week">Неделя</button>
+          <button type="button" data-dtab="setup">Моё</button>
+        </div>
+        <section id="discToday"></section>
+        <section id="discWeek" hidden></section>
+        <section id="discSetup" hidden></section>
+        <p id="discStatus" class="d-status" role="status"></p>
+      </div>
+    </div>
+    <nav class="bnav dock" id="bnav" aria-label="Навигация">
+      <div class="bnav-in">
+        <button type="button" data-view="timer" onclick="setMainView('timer')">
+          <span>⚡ Анти-таймер</span>
+          <span class="bnav-badge" id="bnavTimerBadge"></span>
+        </button>
+        <button type="button" data-view="discipline" onclick="setMainView('discipline')">
+          <span>📖 Дисциплина</span>
+          <span class="bnav-badge" id="bnavDiscBadge"></span>
+        </button>
+      </div>
+    </nav>
+  `;
+  discBindEvents();
+  return true;
+}
+
+function renderTopChrome() {
+  const el = document.getElementById("topChrome");
+  if (!el || !isAdmin) return;
+  const curTheme = document.documentElement.getAttribute("data-theme");
+  const isDark = curTheme === "dark" || (!curTheme && window.matchMedia("(prefers-color-scheme:dark)").matches);
+  const st = atGetState();
+  const isDisc = activeView === "discipline";
+  const syncTxt = isDisc
+    ? (discSyncStatus === "syncing" ? "⏳ Синхронизация…" : discSyncStatus === "err" ? "⚠️ Локально" : "☁️ В облаке")
+    : (atSyncStatus === "syncing" ? "⏳ Синхронизация…" : atSyncStatus === "err" ? "⚠️ Ошибка сети" : "☁️ Синхронизировано");
+  el.innerHTML = `<div class="topbar">
+    <button class="s back" onclick="location.href='./index.html'">← Brainstorm</button>
+    <div class="topbar-r">
+      ${(!isDisc && st.mode_active) ? `<button class="s" style="width:auto;padding:7px 11px;font-size:12.5px;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--bd))" onclick="atStopMode()" ${atBusy ? "disabled" : ""}>⏹ Выкл</button>` : ""}
+      <button class="s ico" onclick="refreshAllCloud()" title="Обновить из облака" ${atBusy ? "disabled" : ""}>🔄</button>
+      <button class="s ico" onclick="toggleTheme()" title="Сменить тему">${isDark ? "☀️" : "🌙"}</button>
+    </div>
+  </div>
+  <div class="page-hdr">
+    <div class="title-wrap">
+      <h1>${isDisc ? "📖 Дневник дисциплины" : "⚡ Анти-таймер"}</h1>
+      <span class="adm-ico" title="Доступно только администратору" aria-label="Доступно только администратору"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg></span>
+    </div>
+    <span class="sync-pill" title="Синхронизация с Supabase">${syncTxt}</span>
+  </div>`;
+}
+
+function syncBnavState() {
+  const vt = document.getElementById("viewTimer");
+  const vd = document.getElementById("viewDisc");
+  if (vt) vt.hidden = activeView !== "timer";
+  if (vd) vd.hidden = activeView !== "discipline";
+  document.querySelectorAll("#bnav button[data-view]").forEach(b => {
+    if (b.dataset.view === activeView) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+}
+
+function setMainView(v) {
+  const next = v === "discipline" ? "discipline" : "timer";
+  if (activeView === next && document.getElementById("viewTimer")) return;
+  activeView = next;
+  try {
+    const url = new URL(location.href);
+    url.hash = next === "discipline" ? "#discipline" : "";
+    history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+  } catch (e) {}
+  if (!isAdmin) return;
+  ensureAdminShell();
+  syncBnavState();
+  renderTopChrome();
+  const st = atGetState();
+  const curDur = st.mode_active ? Math.max(0, Date.now() - (Date.parse(st.current_started_at) || Date.now())) : 0;
+  updateDocTitle(st, curDur);
+  updateBnavBadges(st, curDur);
+  if (activeView === "discipline") {
+    discRender();
+  } else {
+    render();
+  }
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function refreshAllCloud() {
+  if (!isAdmin) return;
+  atPullCloud(false);
+  discPullCloud(false);
+}
+
 function render() {
   const app = document.getElementById("app");
   const curTheme = document.documentElement.getAttribute("data-theme");
@@ -1154,10 +1403,24 @@ function render() {
     return;
   }
 
+  const created = ensureAdminShell();
+  syncBnavState();
+
   const st = atGetState();
   const now = Date.now();
   const todayStr = localDateKey(now);
   atLastRenderDay = todayStr;
+  const curDur = st.mode_active ? Math.max(0, now - (Date.parse(st.current_started_at) || now)) : 0;
+  updateDocTitle(st, curDur);
+  renderTopChrome();
+  updateBnavBadges(st, curDur);
+
+  if (created && activeView === "discipline") {
+    discRender();
+    return;
+  }
+  if (activeView !== "timer") return;
+
   const budgetMins = st.daily_away_budget_minutes || 180;
   const budgetMs = budgetMins * 60000;
   const td = atBuildDayData(todayStr, now);
@@ -1166,33 +1429,12 @@ function render() {
   const presets = atGetPresets();
 
   const curSubj = AT_SUBJ_META[st.current_subject] || AT_SUBJ_META.mikra;
-  const curDur = st.mode_active ? Math.max(0, now - (Date.parse(st.current_started_at) || now)) : 0;
-  updateDocTitle(st, curDur);
 
   const ratio = td.awayMs / Math.max(1, budgetMs);
   const over = td.awayMs > budgetMs;
   const bColor = over ? "var(--bad)" : (ratio >= 0.7 ? "var(--mid)" : "var(--ok)");
   const awakeMs = td.studyMs + td.awayMs;
   const studyPct = awakeMs > 0 ? Math.round((td.studyMs / awakeMs) * 100) : 0;
-
-  const syncTxt = atSyncStatus === "syncing" ? "⏳ Синхронизация…" : atSyncStatus === "err" ? "⚠️ Ошибка сети" : "☁️ Синхронизировано";
-
-  // Top Bar & Page Title
-  const topBar = `<div class="topbar">
-    <button class="s back" onclick="location.href='./index.html'">← Brainstorm</button>
-    <div class="topbar-r">
-      ${st.mode_active ? `<button class="s" style="width:auto;padding:7px 11px;font-size:12.5px;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--bd))" onclick="atStopMode()" ${atBusy ? "disabled" : ""}>⏹ Выкл</button>` : ""}
-      <button class="s ico" onclick="atPullCloud(false)" title="Обновить из облака" ${atBusy ? "disabled" : ""}>🔄</button>
-      <button class="s ico" onclick="toggleTheme()" title="Сменить тему">${isDark ? "☀️" : "🌙"}</button>
-    </div>
-  </div>
-  <div class="page-hdr">
-    <div class="title-wrap">
-      <h1>⚡ Анти-таймер</h1>
-      <span class="adm-ico" title="Доступно только администратору" aria-label="Доступно только администратору"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg></span>
-    </div>
-    <span class="sync-pill" title="Синхронизация с Supabase">${syncTxt}</span>
-  </div>`;
 
   // 1) Hero Live State Card
   const subjButtons = ["mikra", "patan", "other"].map(sk => {
@@ -1534,25 +1776,442 @@ function render() {
     ${rowsHtml}
   </div>`;
 
-  app.innerHTML = `
-    ${topBar}
-    ${atErr ? `<div class="err">${esc(atErr)}</div>` : ""}
-    <div class="at-grid">
-      <div class="at-col">
-        ${heroCardHtml}
-        ${actionsCardHtml}
+  const viewTimerEl = document.getElementById("viewTimer");
+  if (viewTimerEl) {
+    viewTimerEl.innerHTML = `
+      ${atErr ? `<div class="err">${esc(atErr)}</div>` : ""}
+      <div class="at-grid">
+        <div class="at-col">
+          ${heroCardHtml}
+          ${actionsCardHtml}
+        </div>
+        <div class="at-col">
+          ${calCardHtml}
+          ${dayCardHtml}
+        </div>
       </div>
-      <div class="at-col">
-        ${calCardHtml}
-        ${dayCardHtml}
-      </div>
-    </div>
-  `;
+    `;
+  }
 
   if (!atDidInitialScroll) {
     atDidInitialScroll = true;
     atScrollCalRight();
   }
+}
+
+// ==========================================
+// DISCIPLINE DIARY (ДНЕВНИК ДИСЦИПЛИНЫ)
+// ==========================================
+const DISC_LS_KEY = "disc";
+const DISC_V = [
+  ["Воздержание","Ешьте не до отвала; пейте не до опьянения."],
+  ["Молчание","Говорите только то, что принесёт пользу другим или вам."],
+  ["Порядок","Каждой вещи своё место, каждому делу своё время."],
+  ["Решительность","Решив сделать нужное, делайте без отступлений."],
+  ["Бережливость","Тратьте только на благо себе или другим."],
+  ["Трудолюбие","Не теряйте времени. Занимайтесь полезным."],
+  ["Искренность","Не обманывайте. Мыслите честно и говорите так же."],
+  ["Справедливость","Никому не вредите ни делом, ни бездействием."],
+  ["Умеренность","Избегайте крайностей и не копите обиды."],
+  ["Чистота","Держите в чистоте тело, одежду и жилище."],
+  ["Спокойствие","Не волнуйтесь из-за мелочей и неизбежного."],
+  ["Целомудрие","Берегите свои силы, покой и доброе имя, своё и чужое."],
+  ["Смирение","Подражайте Иисусу и Сократу."]
+];
+const DISC_GROUPS = [["m","Утро"],["d","День"],["e","Вечер"],["n","Не делаю"]];
+const DISC_DEF = {
+  m:["Встать по первому будильнику","Стакан воды","Зарядка 15 минут","Заправить кровать","Составить план дня"],
+  d:["Глубокая работа 2 часа","Движение или тренировка","Читать 20 страниц","Учёба или навык"],
+  e:["Порядок на месте","Приготовить всё на завтра","Подвести итог дня","Лечь до 23:00"],
+  n:["Телефон в первый час после сна","Бесцельная лента соцсетей","Сладкое и фастфуд","Откладывать главное дело"]
+};
+const DISC_CREED = "Дисциплина выше настроения.\nСначала главное, потом приятное.\nПропустил раз: вернись сегодня же.";
+const DISC_DOC_RE = /^(config|d-\d{4}-\d{2}-\d{2})$/;
+
+const discIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const discParse = s => new Date(s + "T12:00");
+const discAdd = (s, n) => { const d = discParse(s); d.setDate(d.getDate() + n); return discIso(d); };
+const discMonday = s => discAdd(s, -((discParse(s).getDay() + 6) % 7));
+const discFmt = (s, o) => discParse(s).toLocaleDateString("ru-RU", o);
+
+let discStore = {};
+function discLoadLocal() {
+  try { discStore = JSON.parse(localStorage.getItem(DISC_LS_KEY) || "{}") || {}; } catch (e) { discStore = {}; }
+}
+discLoadLocal();
+
+let discReady = false;
+let discSyncStatus = "";
+let discStatusText = "Загружаю записи…";
+const discDirty = new Set();
+const discTimers = {};
+const discChain = {};
+
+let discToday = discIso(new Date());
+let discSel = discToday;
+let discWk = discMonday(discToday);
+let discMode = "h";
+let discTab = "today";
+
+const discGet = (doc, k, def) => (discStore[doc] && discStore[doc][k] && ("v" in discStore[doc][k])) ? discStore[doc][k].v : def;
+function discSaveLocal() {
+  try { localStorage.setItem(DISC_LS_KEY, JSON.stringify(discStore)); } catch (e) {}
+}
+function discSetStatus(t) {
+  discStatusText = t;
+  const el = document.getElementById("discStatus");
+  if (el) el.textContent = t;
+}
+function discSet(doc, k, v) {
+  if (!discStore[doc]) discStore[doc] = {};
+  discStore[doc][k] = { v, t: Date.now() };
+  discSaveLocal();
+  discPush(doc);
+  const db = document.getElementById("bnavDiscBadge");
+  if (db) db.textContent = discPct(discToday) + "%";
+}
+function discBroadcast(doc) {
+  try {
+    if (!liveCh) startLiveChannel();
+    if (liveCh) {
+      liveCh.send({ type: "broadcast", event: "disc_upd", payload: { from: AT_CLIENT_ID, doc } }).catch(() => {});
+    }
+  } catch (e) {}
+}
+function discPush(doc) {
+  if (!DISC_DOC_RE.test(doc)) return;
+  discDirty.add(doc);
+  if (!sb || !user || !isAdmin || !discReady) return;
+  discSyncStatus = "syncing";
+  if (activeView === "discipline") renderTopChrome();
+  clearTimeout(discTimers[doc]);
+  discTimers[doc] = setTimeout(() => {
+    discChain[doc] = (discChain[doc] || Promise.resolve()).then(async () => {
+      const payload = discStore[doc] || {};
+      const { error } = await sb.from("admin_discipline_docs").upsert({
+        user_id: user.id,
+        doc_id: doc,
+        data: payload,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id,doc_id" });
+      if (error) throw error;
+      discDirty.delete(doc);
+      discSyncStatus = "ok";
+      discSetStatus("Сохранено в облаке");
+      if (activeView === "discipline") renderTopChrome();
+      discBroadcast(doc);
+    }).catch(() => {
+      discSyncStatus = "err";
+      discSetStatus("Не удалось сохранить в облако. Запись осталась на этом устройстве.");
+      if (activeView === "discipline") renderTopChrome();
+    });
+  }, 600);
+}
+
+async function discPullCloud(silent) {
+  if (!sb || !user || !isAdmin) return;
+  if (!silent) {
+    discSyncStatus = "syncing";
+    if (activeView === "discipline") renderTopChrome();
+  }
+  try {
+    const { data, error } = await sb.from("admin_discipline_docs")
+      .select("doc_id, data")
+      .eq("user_id", user.id);
+    if (error) throw error;
+    let changed = false;
+    const remote = {};
+    for (const row of (data || [])) {
+      const r = (row.data && typeof row.data === "object") ? row.data : {};
+      remote[row.doc_id] = r;
+      if (!discStore[row.doc_id]) discStore[row.doc_id] = {};
+      const l = discStore[row.doc_id];
+      for (const k in r) {
+        if (r[k] && typeof r[k] === "object" && "v" in r[k] && (!l[k] || (r[k].t || 0) > (l[k].t || 0))) {
+          l[k] = { v: r[k].v, t: r[k].t || 0 };
+          changed = true;
+        }
+      }
+    }
+    const wasReady = discReady;
+    discReady = true;
+    for (const doc in discStore) {
+      if (!DISC_DOC_RE.test(doc)) continue;
+      const locDoc = discStore[doc] || {};
+      const remDoc = remote[doc] || {};
+      const hasNewer = discDirty.has(doc) || Object.keys(locDoc).some(k => locDoc[k] && !((remDoc[k] && remDoc[k].t) >= (locDoc[k].t || 0)));
+      if (hasNewer) discPush(doc);
+    }
+    discSyncStatus = "ok";
+    discSetStatus("Записи сохраняются в облаке");
+    if (changed) discSaveLocal();
+    const db = document.getElementById("bnavDiscBadge");
+    if (db) db.textContent = discPct(discToday) + "%";
+    if (activeView === "discipline") {
+      renderTopChrome();
+      if ((changed || !wasReady) && !isUserTyping()) discRender();
+    }
+  } catch (e) {
+    discSyncStatus = "err";
+    discSetStatus("Облако недоступно. Записи хранятся на этом устройстве.");
+    if (activeView === "discipline") renderTopChrome();
+  }
+}
+
+const discGroups = () => discGet("config", "groups", DISC_GROUPS.map(([id, t]) => ({ id, t })));
+const discVirtues = () => discGet("config", "virtues", DISC_V.map(([t, d], i) => ({ id: "v" + i, t, d })));
+const discPrios = () => discGet("config", "prios", ["Самое важное", "Второе по важности", "Третье"].map((t, i) => ({ id: "p" + i, t })));
+const discQuestions = () => discGet("config", "questions", [["goal", "Какое добро я сделаю сегодня?"], ["good", "Что хорошего я сделал?"], ["fix", "Что исправлю завтра?"]].map(([id, t]) => ({ id, t })));
+const discSections = () => discGet("config", "sections", [["creed", "Мои правила"], ["prios", "Главное на день"], ["habits", "Привычки"], ["virtue", "Добродетель недели"], ["faults", "Где оступился"], ["summary", "Итог дня"]].map(([id, t]) => ({ id, t, on: true })));
+const discItems = g => discGet("config", g, (DISC_DEF[g] || []).map((t, i) => ({ id: g + i, t })));
+const discList = k => k === "groups" ? discGroups() : k === "virtues" ? discVirtues() : k === "prios" ? discPrios() : k === "questions" ? discQuestions() : k === "sections" ? discSections() : discItems(k);
+const discAll = () => discGroups().flatMap(g => discItems(g.id));
+const discVIndex = d => {
+  const n = discVirtues().length || 1;
+  const start = discGet("config", "start", "2026-12-21");
+  return ((Math.round((discParse(discMonday(d)) - discParse(start)) / 6048e5) % n) + n) % n;
+};
+const discGoalPct = () => Math.min(100, Math.max(1, +discGet("config", "goalPct", 70) || 70));
+const discPct = d => {
+  const a = discAll();
+  return a.length ? Math.round(100 * a.filter(i => discGet("d-" + d, i.id)).length / a.length) : 0;
+};
+function discStreak() {
+  let n = 0, m = discGoalPct(), d = discPct(discToday) >= m ? discToday : discAdd(discToday, -1);
+  while (n < 3650 && discPct(d) >= m) { n++; d = discAdd(d, -1); }
+  return n;
+}
+
+function discLook() {
+  const root = document.getElementById("discRoot");
+  if (!root) return;
+  const a = discGet("config", "accent", "");
+  if (/^#[0-9a-f]{6}$/i.test(a)) {
+    const n = parseInt(a.slice(1), 16);
+    const light = (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.6 + (n & 255) * 0.1 > 150;
+    root.style.setProperty("--d-acc", a);
+    root.style.setProperty("--d-on", light ? "#111" : "#fff");
+  } else {
+    root.style.removeProperty("--d-acc");
+    root.style.removeProperty("--d-on");
+  }
+}
+
+function discBlock(s) {
+  const day = "d-" + discSel, V_ = discVirtues(), v = discVIndex(discSel);
+  const h2 = (extra = "") => `<h2>${esc(s.t)}<small>${extra}</small></h2>`;
+  if (s.id === "creed") return `<div class="d-box d-creed">${esc(discGet("config", "creed", DISC_CREED))}</div>`;
+  if (s.id === "prios") {
+    const ps = discPrios();
+    return !ps.length ? "" : h2() + `<div class="d-box d-prio">${ps.map((p, i) => {
+      const dk = "pd" + p.id.slice(1), on = discGet(day, dk);
+      return `<div class="d-row ${on ? "on" : ""}"><button type="button" data-toggle="${esc(dk)}" aria-pressed="${!!on}" aria-label="Дело ${i + 1} сделано"><span class="d-mark">${on ? "✓" : (i + 1)}</span></button><input class="d-field d-txt" id="disc-${esc(p.id)}" data-text="${esc(p.id)}" value="${esc(discGet(day, p.id, ""))}" placeholder="${esc(p.t)}"></div>`;
+    }).join("")}</div>`;
+  }
+  if (s.id === "habits") {
+    return discGroups().map(g => {
+      const l = discItems(g.id);
+      return !l.length ? "" : `<h2>${esc(g.t)}<small>${g.id === "n" ? "удержался: отметь · " : ""}${l.filter(i => discGet(day, i.id)).length} из ${l.length}</small></h2><div class="d-box">${l.map(i => {
+        const on = discGet(day, i.id);
+        return `<button type="button" class="d-row ${on ? "on" : ""}" data-toggle="${esc(i.id)}" aria-pressed="${!!on}"><span class="d-mark">${on ? "✓" : ""}</span><span class="d-txt">${esc(i.t)}</span></button>`;
+      }).join("")}</div>`;
+    }).join("");
+  }
+  if (!V_.length && (s.id === "virtue" || s.id === "faults")) return "";
+  if (s.id === "virtue") return h2(`${v + 1} из ${V_.length}`) + `<div class="d-box d-virtue"><h3>${esc(V_[v].t)}</h3><p>${esc(V_[v].d)}</p></div>`;
+  if (s.id === "faults") return h2("нажми, чтобы поставить точку") + `<div class="d-chips">${V_.map(x => `<button type="button" data-toggle="${esc(x.id)}" aria-pressed="${!!discGet(day, x.id)}">${esc(x.t)}</button>`).join("")}</div>`;
+  const qs = discQuestions();
+  return !qs.length ? "" : h2() + `<div class="d-box">${qs.map(q => `<label class="d-q" for="disc-${esc(q.id)}">${esc(q.t)}</label><textarea class="d-field" rows="2" id="disc-${esc(q.id)}" data-text="${esc(q.id)}">${esc(discGet(day, q.id, ""))}</textarea>`).join("")}</div>`;
+}
+
+function discRenderToday() {
+  const el = document.getElementById("discToday");
+  if (!el) return;
+  const p = discPct(discSel), mon = discMonday(discSel);
+  let h = `<div class="d-hdr"><div><h1>${discSel === discToday ? esc(discGet("config", "title", "Сегодня")) : discFmt(discSel, { weekday: "long" }).replace(/^./, c => c.toUpperCase())}</h1><p>${discFmt(discSel, { day: "numeric", month: "long" })}, серия: ${discStreak()} дн.</p></div><div class="d-ring" style="--p:${p}" aria-label="Выполнено ${p}%"><b>${p}%</b></div></div><div class="d-strip">`;
+  for (let i = 0; i < 7; i++) {
+    const d = discAdd(mon, i);
+    h += `<button type="button" data-day="${d}" aria-pressed="${d === discSel}" ${d > discToday ? "disabled" : ""}>${discFmt(d, { weekday: "short" })}<b>${discParse(d).getDate()}</b></button>`;
+  }
+  el.innerHTML = h + "</div>" + discSections().filter(s => s.on).map((s, i) => (i === 0 && s.id === "creed" ? '<div style="height:14px"></div>' : "") + discBlock(s)).join("");
+}
+
+function discRenderWeek() {
+  const el = document.getElementById("discWeek");
+  if (!el) return;
+  const V_ = discVirtues(), days = [0, 1, 2, 3, 4, 5, 6].map(i => discAdd(discWk, i)), vi = discVIndex(discWk), f = discMode === "v" && V_.length > 0;
+  const rows = f ? V_ : discAll();
+  const past = days.filter(d => d <= discToday);
+  const avg = past.length ? Math.round(past.reduce((s, d) => s + discPct(d), 0) / past.length) : 0;
+  const faults = days.reduce((s, d) => s + V_.filter(x => discGet("d-" + d, x.id)).length, 0);
+  let h = `<h1>${f ? esc(V_[vi].t) : "Моя неделя"}</h1><div class="d-wk"><button type="button" data-week="-7" aria-label="Прошлая неделя">‹</button><b>${discFmt(discWk, { day: "numeric", month: "short" })} – ${discFmt(days[6], { day: "numeric", month: "short" })}</b><button type="button" data-week="7" aria-label="Следующая неделя" ${discAdd(discWk, 7) > discToday ? "disabled" : ""}>›</button></div>
+  <div class="d-chips" style="margin-bottom:10px">${[["h", "Привычки"], ["v", "Добродетели"]].map(([k, n]) => `<button type="button" data-mode="${k}" style="${discMode === k ? "background:var(--d-acc);color:var(--d-on);font-weight:700" : ""}">${n}</button>`).join("")}</div>
+  <p style="font-size:13px;color:var(--d-soft);margin:0 0 8px">${f ? "Точка означает нарушение. Чем чище строка, тем лучше." : "Точка означает, что сделано."}</p>
+  <table><thead><tr><th></th>${days.map(d => `<th>${discFmt(d, { weekday: "short" })}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row"${f && r.id === V_[vi].id ? ' style="font-weight:700;color:var(--d-acc)"' : ""}>${esc(r.t)}</th>${days.map(d => {
+    const on = discGet("d-" + d, r.id);
+    return `<td class="${f ? "f" : ""}"><button type="button" data-cell="${esc(r.id)}" data-d="${d}" aria-label="${esc(r.t)}, ${discFmt(d, { day: "numeric", month: "long" })}" aria-pressed="${!!on}" ${d > discToday ? "disabled" : ""}>${on ? "●" : ""}</button></td>`;
+  }).join("")}</tr>`).join("")}</tbody></table>
+  <div class="d-stats"><div><b>${avg}%</b>среднее за неделю</div><div><b>${discStreak()}</b>дней подряд от ${discGoalPct()}%</div><div><b>${faults}</b>точек нарушений</div></div>
+  <h2>Последние 5 недель<small>темнее значит лучше</small></h2><div class="d-heat">`;
+  const s = discAdd(discMonday(discToday), -28);
+  for (let i = 0; i < 35; i++) {
+    const d = discAdd(s, i);
+    h += `<i style="--a:${d > discToday ? 0 : discPct(d)}%" title="${discFmt(d, { day: "numeric", month: "long" })}: ${d > discToday ? "впереди" : discPct(d) + "%"}"></i>`;
+  }
+  el.innerHTML = h + "</div>";
+}
+
+function discRenderSetup() {
+  const el = document.getElementById("discSetup");
+  if (!el) return;
+  const V_ = discVirtues();
+  const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { return "auto"; } })();
+  const dBtn = (k, id, first) => `<button type="button" data-up="${esc(id)}" data-k="${esc(k)}" aria-label="Выше" ${first ? "disabled style='opacity:.3'" : ""}>↑</button><button type="button" data-del="${esc(id)}" data-k="${esc(k)}" aria-label="Удалить">✕</button>`;
+  const dInp = (k, x, f, label, cls = "") => `<input class="d-field ${cls}" id="de-${esc(k)}-${esc(x.id)}-${f}" data-list="${esc(k)}" data-id="${esc(x.id)}" data-f="${f}" value="${esc(x[f] ?? "")}" aria-label="${label}" placeholder="${label}">`;
+  const dEditor = (k, desc) => `<div class="d-box">${discList(k).map((x, i) => `<div class="d-edit">${desc ? `<div class="d-two">${dInp(k, x, "t", "Название")}${dInp(k, x, "d", "Описание", "d-sub")}</div>` : dInp(k, x, "t", "Название")}${dBtn(k, x.id, !i)}</div>`).join("")}<button type="button" class="d-add" data-add="${esc(k)}">+ Добавить</button></div>`;
+  el.innerHTML = `<h1>Настроить всё</h1>
+  <h2>Вид</h2><div class="d-box">
+  <label class="d-opt">Заголовок<input type="text" id="dc-title" data-cfg="title" value="${esc(discGet("config", "title", "Сегодня"))}"></label>
+  <label class="d-opt">Цвет отметок<input type="color" id="dc-accent" data-cfg="accent" value="${esc(discGet("config", "accent", "#1f5268"))}"></label>
+  <label class="d-opt">День засчитан от, %<input type="number" id="dc-goal" min="1" max="100" data-cfg="goalPct" value="${discGoalPct()}"></label>
+  <div class="d-opt">Тема<span class="d-chips">${[["auto", "Авто"], ["light", "Светлая"], ["dark", "Тёмная"]].map(([k, n]) => `<button type="button" data-dtheme="${k}" style="${savedTheme === k ? "background:var(--d-acc);color:var(--d-on)" : ""}">${n}</button>`).join("")}</span></div></div>
+  <h2>Разделы экрана<small>галочка: показывать</small></h2><div class="d-box">${discSections().map((x, i) => `<div class="d-edit"><input type="checkbox" id="don-${esc(x.id)}" data-on="${esc(x.id)}" ${x.on ? "checked" : ""} aria-label="Показывать">${dInp("sections", x, "t", "Название раздела")}<button type="button" data-up="${esc(x.id)}" data-k="sections" aria-label="Выше" ${i ? "" : "disabled style='opacity:.3'"}>↑</button></div>`).join("")}</div>
+  <h2>Мои правила</h2><div class="d-box"><textarea class="d-field" rows="5" id="dcreed" data-cfg="creed" style="padding:12px 14px" aria-label="Мои правила">${esc(discGet("config", "creed", DISC_CREED))}</textarea></div>
+  <h2>Группы привычек</h2>${discGroups().map((g, i) => `<div class="d-box d-grp"><div class="d-edit head">${dInp("groups", g, "t", "Название группы")}${dBtn("groups", g.id, !i)}</div>${discItems(g.id).map((x, j) => `<div class="d-edit">${dInp(g.id, x, "t", "Пункт")}${dBtn(g.id, x.id, !j)}</div>`).join("")}<button type="button" class="d-add" data-add="${esc(g.id)}">+ Добавить пункт</button></div>`).join("")}<button type="button" class="d-wide" data-add="groups">+ Новая группа</button>
+  <h2>Главные дела<small>подсказки в полях</small></h2>${dEditor("prios")}
+  <h2>Добродетели</h2>${dEditor("virtues", true)}
+  ${V_.length ? `<h2>Добродетель этой недели</h2><div class="d-chips">${V_.map((x, i) => `<button type="button" data-virtue="${i}" style="${discVIndex(discToday) === i ? "background:var(--d-acc);color:var(--d-on);font-weight:700" : ""}">${esc(x.t)}</button>`).join("")}</div>` : ""}
+  <h2>Вопросы итога дня</h2>${dEditor("questions")}
+  <h2>Резервная копия</h2><div class="d-box"><textarea class="d-field" rows="3" id="dbackup" style="padding:12px 14px;font-size:13px" aria-label="Текст копии" placeholder="Вставьте сюда копию, чтобы восстановить"></textarea><button type="button" class="d-add" data-backup="copy">Скопировать мои данные</button><button type="button" class="d-add" data-backup="load">Восстановить из текста</button></div>`;
+}
+
+function discRender() {
+  discLook();
+  const map = { today: "discToday", week: "discWeek", setup: "discSetup" };
+  for (const k of ["today", "week", "setup"]) {
+    const sec = document.getElementById(map[k]);
+    if (sec) sec.hidden = k !== discTab;
+  }
+  document.querySelectorAll("#discSubtabs button[data-dtab]").forEach(b => {
+    if (b.dataset.dtab === discTab) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  ({ today: discRenderToday, week: discRenderWeek, setup: discRenderSetup })[discTab]();
+  const stEl = document.getElementById("discStatus");
+  if (stEl) stEl.textContent = discStatusText;
+  const db = document.getElementById("bnavDiscBadge");
+  if (db) db.textContent = discPct(discToday) + "%";
+}
+
+function discBackup(kind, b) {
+  const area = document.getElementById("dbackup");
+  if (!area) return;
+  if (kind === "copy") {
+    area.value = JSON.stringify(discStore);
+    area.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(area.value).then(() => { b.textContent = "Скопировано"; }, () => { b.textContent = "Выделено: скопируйте вручную"; });
+    } else {
+      b.textContent = "Выделено: скопируйте вручную";
+    }
+    return;
+  }
+  try {
+    const data = JSON.parse(area.value);
+    const docs = Object.entries(data).filter(([k, v]) => DISC_DOC_RE.test(k) && v && typeof v === "object");
+    if (!docs.length) throw 0;
+    for (const [doc, fields] of docs) {
+      for (const k in fields) {
+        if (fields[k] && "v" in fields[k]) discSet(doc, k, fields[k].v);
+      }
+    }
+    discRender();
+    discSetStatus("Копия восстановлена");
+  } catch (e) {
+    discSetStatus("Это не похоже на копию. Вставьте текст целиком.");
+  }
+}
+
+function discCheckRollover() {
+  const n = discIso(new Date());
+  if (n !== discToday) {
+    if (discSel === discToday) discSel = n;
+    discToday = n;
+    discWk = discMonday(n);
+    if (activeView === "discipline") discRender();
+  }
+}
+
+function discBindEvents() {
+  const wrap = document.getElementById("viewDisc");
+  if (!wrap || wrap.dataset.bound) return;
+  wrap.dataset.bound = "1";
+
+  wrap.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.disabled) return;
+    const d = b.dataset;
+    if (d.dtab) {
+      discTab = d.dtab;
+      discRender();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+    if (d.day) discSel = d.day;
+    else if (d.toggle) discSet("d-" + discSel, d.toggle, !discGet("d-" + discSel, d.toggle));
+    else if (d.cell) discSet("d-" + d.d, d.cell, !discGet("d-" + d.d, d.cell));
+    else if (d.week) discWk = discAdd(discWk, +d.week);
+    else if (d.mode) discMode = d.mode;
+    else if (d.virtue) discSet("config", "start", discAdd(discMonday(discToday), -7 * (+d.virtue)));
+    else if (d.dtheme) {
+      const k = d.dtheme;
+      discSet("config", "theme", k);
+      if (k === "auto") {
+        document.documentElement.removeAttribute("data-theme");
+        try { localStorage.removeItem(THEME_KEY); } catch (ex) {}
+      } else {
+        document.documentElement.setAttribute("data-theme", k);
+        try { localStorage.setItem(THEME_KEY, k); } catch (ex) {}
+      }
+      renderTopChrome();
+    } else if (d.backup) {
+      discBackup(d.backup, b);
+      return;
+    } else if (d.add) {
+      const k = d.add;
+      const id = (k === "groups" ? "g" : k === "virtues" ? "v" : k === "prios" ? "p" : k === "questions" ? "q" : k) + "_" + Date.now().toString(36);
+      discSet("config", k, [...discList(k), { id, t: "", d: "" }]);
+      discRender();
+      const inp = document.getElementById(`de-${k}-${id}-t`);
+      if (inp) inp.focus();
+      return;
+    } else if (d.del) {
+      if (!b.dataset.sure) {
+        b.dataset.sure = "1";
+        b.textContent = "Да?";
+        b.style.color = "var(--d-fault)";
+        setTimeout(() => { delete b.dataset.sure; b.textContent = "✕"; b.style.color = ""; }, 2500);
+        return;
+      }
+      discSet("config", d.k, discList(d.k).filter(i => i.id !== d.del));
+    } else if (d.up) {
+      const l = [...discList(d.k)], i = l.findIndex(x => x.id === d.up);
+      if (i > 0) [l[i - 1], l[i]] = [l[i], l[i - 1]];
+      discSet("config", d.k, l);
+    } else {
+      return;
+    }
+    discRender();
+  });
+
+  wrap.addEventListener("input", e => {
+    const t = e.target, d = t.dataset;
+    if (d.text) discSet("d-" + discSel, d.text, t.value);
+    else if (d.cfg) discSet("config", d.cfg, t.value);
+    else if (d.list) discSet("config", d.list, discList(d.list).map(i => i.id === d.id ? { ...i, [d.f]: t.value } : i));
+    else if (d.on) discSet("config", "sections", discSections().map(i => i.id === d.on ? { ...i, on: t.checked } : i));
+    if (d.cfg === "accent") discLook();
+  });
 }
 
 function startTimers() {
@@ -1598,10 +2257,11 @@ async function init() {
 
   if (isAdmin) {
     atLoadCache();
+    discLoadLocal();
     startLiveChannel();
     startTimers();
     render();
-    await atPullCloud(false);
+    await Promise.all([atPullCloud(false), discPullCloud(false)]);
     if (atState && atState.mode_active && atState.current_kind === "study") {
       atHeartbeat();
     }
@@ -1617,14 +2277,16 @@ async function init() {
     isAdmin = user ? await checkAdmin(user) : false;
     if (isAdmin) {
       atLoadCache();
+      discLoadLocal();
       startLiveChannel();
       startTimers();
       render();
-      await atPullCloud(false);
+      await Promise.all([atPullCloud(false), discPullCloud(false)]);
     } else {
       stopTimers();
       atState = null;
       atEntries = [];
+      discReady = false;
       render();
     }
   });
@@ -1634,7 +2296,9 @@ async function init() {
     if (document.hidden) {
       atHeartbeat();
     } else {
+      discCheckRollover();
       atPullCloud(true);
+      discPullCloud(true);
       atHeartbeat();
     }
   });
@@ -1642,8 +2306,16 @@ async function init() {
   window.addEventListener("pageshow", () => {
     if (isAdmin) {
       atLoadCache();
+      discLoadLocal();
       atPullCloud(true);
+      discPullCloud(true);
     }
+  });
+
+  window.addEventListener("hashchange", () => {
+    if (!isAdmin) return;
+    const target = (location.hash || "").toLowerCase() === "#discipline" ? "discipline" : "timer";
+    if (target !== activeView) setMainView(target);
   });
 }
 
