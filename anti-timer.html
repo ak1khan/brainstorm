@@ -62,6 +62,10 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:10px 13px;b
 .at-chip{min-height:58px;padding:8px;font-size:13.5px;background:var(--soft);color:var(--tx);border:2px solid transparent;display:flex;align-items:center;justify-content:center;gap:6px;overflow-wrap:anywhere}
 .at-chip.slp{background:var(--slpbg);color:var(--slp)}
 .at-chip.cur{border-color:var(--mid);background:var(--midbg)}.at-chip.slp.cur{border-color:var(--slp);background:var(--slpbg)}
+.at-chip.mng{border:1.5px dashed var(--bd)}
+.at-chip.mng.ed{border:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--soft))}
+.at-chip.add-new{border:1.5px dashed var(--ac);background:transparent;color:var(--ac)}
+.at-chip-ed{font-size:12px;opacity:.65}
 .at-chip-del{color:var(--bad);font-weight:800}
 .at-custom{display:flex;gap:7px;align-items:center;margin-top:12px}.at-custom input{flex:1;min-width:0}.at-custom button{width:auto;flex:none;padding:10px 13px}
 .at-em-grid{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:8px;border-radius:14px;background:var(--soft)}
@@ -123,7 +127,7 @@ const AT_DEFAULT_PRESETS = [
   { id: "chores", label: "Дела", emoji: "🛒", kind: "away" },
   { id: "chat", label: "Общение", emoji: "💬", kind: "away" }
 ];
-const AT_EMOJIS = ["☕","🍳","🍽","🚿","😴","🛋","📱","🚶","🏋️","🛒","💬","🚗","🚌","🎮","📺","📖","🧹","💊","🏥","🎧","💼","🫖","🍕","✨"];
+const AT_EMOJIS = ["☕","🍳","🍽","🚿","😴","🛋","📱","🚶","🏋️","🛒","💬","🚗","🚌","🎮","📺","📖","🧹","💊","🏥","🎧","💼","🫖","🍕","✨","🛌","🧘","🏃","🎬","🎵","📞","🧼","🍔"];
 const AT_SUBJ_META = {
   mikra: { icon: "🦠", name: "Микра" },
   patan: { icon: "🔬", name: "Патан" },
@@ -208,6 +212,7 @@ let atSelectedDate = localDateKey();
 let atLastRenderDay = localDateKey();
 let atShowBudgetEdit = false;
 let atManagePresets = false;
+let atEditPreset = null;
 let atShowEmojiPicker = false;
 let atCustomEmoji = "☕";
 let atCustomLabel = "";
@@ -386,7 +391,7 @@ async function atPullCloud(silent) {
     atSyncStatus = "err";
     if (!silent) atErr = (e && e.message) || "Ошибка синхронизации";
   }
-  if (!atEditEntry && !atShowAdjustCur && !atShowBudgetEdit && !isUserTyping()) render();
+  if (!atEditEntry && !atShowAdjustCur && !atShowBudgetEdit && !atManagePresets && !atEditPreset && !isUserTyping()) render();
   else atTick();
 }
 
@@ -536,12 +541,127 @@ async function atSavePresets(nextPresets, silent) {
     if (!silent) render();
   }
 }
+function atToggleManagePresets() {
+  atManagePresets = !atManagePresets;
+  atEditPreset = null;
+  atShowEmojiPicker = false;
+  atErr = "";
+  render();
+}
+function atOpenEditPreset(idx) {
+  const p = atGetPresets()[idx];
+  if (!p) return;
+  if (atEditPreset && atEditPreset.idx === idx) {
+    atEditPreset = null;
+  } else {
+    atEditPreset = {
+      idx,
+      id: p.id || ("p_" + idx),
+      label: p.label || "",
+      emoji: p.emoji || "☕",
+      kind: p.kind === "sleep" ? "sleep" : "away"
+    };
+  }
+  atErr = "";
+  render();
+  if (atEditPreset) {
+    requestAnimationFrame(() => {
+      const f = document.getElementById("atPrForm");
+      if (f) f.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }
+}
+function atOpenNewPreset() {
+  atEditPreset = { idx: -1, id: null, label: "", emoji: "☕", kind: "away" };
+  atErr = "";
+  render();
+  requestAnimationFrame(() => {
+    const f = document.getElementById("atPrForm");
+    if (f) f.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const inp = document.getElementById("atPrLbl");
+    if (inp) inp.focus();
+  });
+}
+function atCancelEditPreset() {
+  atEditPreset = null;
+  atErr = "";
+  render();
+}
+function atSyncPresetInputs() {
+  if (!atEditPreset) return;
+  const em = document.getElementById("atPrEm");
+  const lb = document.getElementById("atPrLbl");
+  if (em) atEditPreset.emoji = em.value;
+  if (lb) atEditPreset.label = lb.value;
+}
+function atSetPresetKind(k) {
+  if (!atEditPreset) return;
+  atSyncPresetInputs();
+  atEditPreset.kind = k === "sleep" ? "sleep" : "away";
+  render();
+}
+function atPickPresetEmoji(idx) {
+  if (!atEditPreset) return;
+  atSyncPresetInputs();
+  atEditPreset.emoji = AT_EMOJIS[idx] || "☕";
+  render();
+}
+async function atSavePresetForm() {
+  if (!atEditPreset) return;
+  atSyncPresetInputs();
+  const label = (atEditPreset.label || "").trim().slice(0, 40);
+  if (!label) {
+    atErr = "Напиши название пресета";
+    render();
+    return;
+  }
+  const kind = atEditPreset.kind === "sleep" ? "sleep" : "away";
+  const emoji = (atEditPreset.emoji || "").trim().slice(0, 8) || (kind === "sleep" ? "😴" : "☕");
+  const next = atGetPresets().map(x => Object.assign({}, x));
+  if (atEditPreset.idx === -1) {
+    next.push({ id: "p_" + Date.now().toString(36), label, emoji, kind });
+  } else if (atEditPreset.idx >= 0 && atEditPreset.idx < next.length) {
+    next[atEditPreset.idx] = {
+      id: next[atEditPreset.idx].id || ("p_" + Date.now().toString(36)),
+      label,
+      emoji,
+      kind
+    };
+  }
+  atEditPreset = null;
+  atErr = "";
+  await atSavePresets(next, false);
+}
+async function atMovePreset(idx, delta) {
+  const next = atGetPresets().map(x => Object.assign({}, x));
+  const target = idx + delta;
+  if (idx < 0 || idx >= next.length || target < 0 || target >= next.length) return;
+  atSyncPresetInputs();
+  const tmp = next[idx];
+  next[idx] = next[target];
+  next[target] = tmp;
+  if (atEditPreset && atEditPreset.idx === idx) atEditPreset.idx = target;
+  await atSavePresets(next, false);
+}
 function atDeletePreset(idx) {
-  const next = atGetPresets().filter((_, i) => i !== idx);
-  if (!next.length) return;
+  const cur = atGetPresets();
+  if (cur.length <= 1) {
+    atErr = "Должен остаться хотя бы один пресет";
+    render();
+    return;
+  }
+  const p = cur[idx];
+  if (!p) return;
+  if (!confirm("Удалить пресет «" + (p.emoji || "") + " " + p.label + "»?")) return;
+  const next = cur.filter((_, i) => i !== idx);
+  atEditPreset = null;
+  atErr = "";
   atSavePresets(next, false);
 }
 function atResetPresets() {
+  if (!confirm("Сбросить пресеты к стандартному списку?")) return;
+  atEditPreset = null;
+  atErr = "";
   atSavePresets(AT_DEFAULT_PRESETS.slice(), false);
 }
 async function atSaveBudget(mins) {
@@ -1219,30 +1339,69 @@ function render() {
     const isCur = st.mode_active && st.current_kind === p.kind && st.current_label === p.label;
     const isSlp = p.kind === "sleep";
     if (atManagePresets) {
-      return `<button class="at-chip ${isSlp ? "slp" : ""}" onclick="atDeletePreset(${idx})" title="Удалить пресет">${esc(p.emoji)} ${esc(p.label)} <span class="at-chip-del">×</span></button>`;
+      const isEd = atEditPreset && atEditPreset.idx === idx;
+      return `<button class="at-chip mng ${isSlp ? "slp" : ""} ${isEd ? "ed" : ""}" onclick="atOpenEditPreset(${idx})" title="Нажмите, чтобы изменить пресет">${esc(p.emoji)} ${esc(p.label)} <span class="at-chip-ed">✎</span></button>`;
     }
     return `<button class="at-chip ${isSlp ? "slp" : ""} ${isCur ? "cur" : ""}" onclick="atSwitchPreset(${idx})" ${atBusy ? "disabled" : ""}>${esc(p.emoji)} ${esc(p.label)}</button>`;
-  }).join("");
+  }).join("") + (atManagePresets
+    ? `<button class="at-chip add-new ${atEditPreset && atEditPreset.idx === -1 ? "ed" : ""}" onclick="atOpenNewPreset()" title="Добавить новый пресет">+ Новый</button>`
+    : "");
 
-  const emojiPickerHtml = atShowEmojiPicker
+  let presetEditorHtml = "";
+  if (atManagePresets && atEditPreset) {
+    const ep = atEditPreset;
+    const isNew = ep.idx === -1;
+    const canLeft = !isNew && ep.idx > 0;
+    const canRight = !isNew && ep.idx < presets.length - 1;
+    const canDel = !isNew && presets.length > 1;
+    presetEditorHtml = `<div class="at-form" id="atPrForm">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+        <b>${isNew ? "+ Новый пресет" : "✎ Изменить пресет"}</b>
+        ${!isNew ? `<div style="display:flex;gap:4px">
+          <button class="at-mini-btn" style="background:var(--soft);color:var(--tx)" onclick="atMovePreset(${ep.idx},-1)" ${canLeft ? "" : "disabled"} title="Переместить влево">←</button>
+          <button class="at-mini-btn" style="background:var(--soft);color:var(--tx)" onclick="atMovePreset(${ep.idx},1)" ${canRight ? "" : "disabled"} title="Переместить вправо">→</button>
+        </div>` : ""}
+      </div>
+      <div style="display:flex;gap:7px;align-items:center">
+        <input id="atPrEm" type="text" maxlength="8" value="${esc(ep.emoji)}" oninput="if(atEditPreset)atEditPreset.emoji=this.value" style="width:62px;text-align:center;font-size:20px;padding:6px" title="Эмодзи">
+        <input id="atPrLbl" type="text" maxlength="40" value="${esc(ep.label)}" oninput="if(atEditPreset)atEditPreset.label=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();atSavePresetForm();}else if(event.key==='Escape'){atCancelEditPreset();}" placeholder="Название пресета" style="flex:1">
+      </div>
+      <div class="at-em-grid" style="max-height:142px;overflow-y:auto">
+        ${AT_EMOJIS.map((em, i) => `<button class="at-em-btn ${ep.emoji === em ? "on" : ""}" onclick="atPickPresetEmoji(${i})">${em}</button>`).join("")}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+        <button class="at-pill ${ep.kind !== "sleep" ? "on" : ""}" onclick="atSetPresetKind('away')">☕ Вне учёбы (в лимит)</button>
+        <button class="at-pill ${ep.kind === "sleep" ? "slp" : ""}" style="${ep.kind === "sleep" ? "box-shadow:0 0 0 2px var(--slp)" : ""}" onclick="atSetPresetKind('sleep')">😴 Сон (отдельно)</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button onclick="atSavePresetForm()" style="padding:10px 14px;font-size:14px">${isNew ? "Добавить" : "Сохранить"}</button>
+        <button class="s" onclick="atCancelEditPreset()" style="padding:10px 14px;font-size:14px">Отмена</button>
+        ${!isNew ? `<button class="s" onclick="atDeletePreset(${ep.idx})" ${canDel ? "" : "disabled"} style="padding:10px 12px;font-size:14px;color:var(--bad);flex:none" title="${canDel ? "Удалить пресет" : "Нельзя удалить последний пресет"}">🗑</button>` : ""}
+      </div>
+    </div>`;
+  }
+
+  const emojiPickerHtml = !atManagePresets && atShowEmojiPicker
     ? `<div class="at-em-grid">${AT_EMOJIS.map((em, i) => `<button class="at-em-btn ${atCustomEmoji === em ? "on" : ""}" onclick="atPickCustomEmoji(${i})">${em}</button>`).join("")}</div>`
     : "";
 
   const actionsCardHtml = `<div class="c">
     <div class="at-sec-hdr">
-      <span>⚡ Засечь действие</span>
+      <span>${atManagePresets ? "⚙ Редактирование пресетов" : "⚡ Засечь действие"}</span>
       <div style="display:flex;gap:5px;align-items:center">
-        ${atManagePresets ? `<button class="at-mini-btn" style="border-color:var(--bd)" onclick="atResetPresets()">Сбросить</button>` : ""}
-        <button class="at-mini-btn" style="${atManagePresets ? "border-color:var(--ac);color:var(--ac)" : ""}" onclick="atManagePresets=!atManagePresets;render()">${atManagePresets ? "Готово" : "⚙ Пресеты"}</button>
+        ${atManagePresets ? `<button class="at-mini-btn" style="background:var(--soft);color:var(--tx)" onclick="atResetPresets()">Сбросить</button>` : ""}
+        <button class="at-mini-btn" style="${atManagePresets ? "background:var(--ac);color:var(--on)" : "background:var(--soft);color:var(--tx)"}" onclick="atToggleManagePresets()">${atManagePresets ? "Готово" : "⚙ Пресеты"}</button>
       </div>
     </div>
+    ${atManagePresets ? `<div class="mu" style="font-size:12.5px;margin-bottom:10px">Нажми на пресет, чтобы изменить название, эмодзи, тип или порядок</div>` : ""}
     <div class="at-presets">${presetChips}</div>
-    <div class="at-custom">
+    ${presetEditorHtml}
+    ${!atManagePresets ? `<div class="at-custom">
       <button class="s" style="padding:8px 10px;font-size:16px" onclick="atShowEmojiPicker=!atShowEmojiPicker;render()" title="Выбрать эмодзи">${esc(atCustomEmoji)}</button>
       <input id="atCustomInp" type="text" maxlength="40" value="${esc(atCustomLabel)}" oninput="atCustomLabel=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();atStartCustomAction(false);}" placeholder="Своё действие (чай, магазин...)">
       <button onclick="atStartCustomAction(false)" ${atBusy ? "disabled" : ""} title="Запустить сейчас">▶</button>
       <button class="s" onclick="atStartCustomAction(true)" ${atBusy ? "disabled" : ""} title="Сохранить в пресеты и запустить">+</button>
-    </div>
+    </div>` : ""}
     ${emojiPickerHtml}
   </div>`;
 
