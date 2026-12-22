@@ -1160,8 +1160,10 @@ function flushTimer(){
   tmr.runQ=qKey(ti,qi);
   saveTmr();
 }
+function getQTimersSum(){let s=0;Object.values(tmr.q||{}).forEach(v=>{const n=Number(v)||0;if(n>0)s+=n;});return Math.floor(s);}
 function getStudySec(){
-  return Math.floor(tmr.sec + (tmr.runSince?Math.max(0,(Date.now()-tmr.runSince)/1000):0));
+  const base=Math.max(tmr.sec||0,getQTimersSum());
+  return Math.floor(base + (tmr.runSince?Math.max(0,(Date.now()-tmr.runSince)/1000):0));
 }
 function getQSec(tIdx,qIdx){
   const k=qKey(tIdx,qIdx);
@@ -1213,6 +1215,7 @@ setInterval(()=>{
   if(getStudySec()%30===0)pushExamCloud();
 },1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&tmr.runSince){flushTimer();pushExamCloud();}});
+window.addEventListener('pagehide',()=>{if(tmr.runSince){flushTimer();pushExamCloud();}});
 const TDKEY='exam-tracker-done-v1';
 let expOpen={};
 const TDTSKEY='exam-tracker-done-ts-v1';
@@ -1580,8 +1583,13 @@ async function pullExamCloud(fromLive){
       const mergedS=mergeSessions(loadSessions(),data.sessions);
       if(mergedS.length!==beforeN)cloudChanged=true;
     }
-    if(data && typeof data.study_seconds==='number' && data.study_seconds>getStudySec()){
-      tmr.sec=data.study_seconds;if(tmr.runSince)tmr.runSince=Date.now();tmrChanged=true;
+    if(tmr.runSince && ((data && typeof data.study_seconds==='number' && data.study_seconds>getStudySec()) || (data && data.study_today_date===localDateKey() && typeof data.study_seconds_today==='number' && data.study_seconds_today>getTodayStudySec()))){
+      flushTimer();
+    }
+    const qtSum=getQTimersSum();
+    const bestTot=Math.max(tmr.sec||0,qtSum,(data&&typeof data.study_seconds==='number')?data.study_seconds:0);
+    if(bestTot>(tmr.sec||0)){
+      tmr.sec=bestTot;tmrChanged=true;
     }
     if(data && data.study_today_date===localDateKey() && typeof data.study_seconds_today==='number' && data.study_seconds_today>getTodayStudySec()){
       tmr.todayDate=data.study_today_date;tmr.todaySec=data.study_seconds_today;tmrChanged=true;

@@ -239,11 +239,12 @@ async function syncLocalExamProgressToCloud() {
   try { doneCnt = JSON.parse(localStorage.getItem("exam-done-cnt-v1") || "{}"); } catch (e) {}
   let remMap = {};
   try {
-    const { data: remRows } = await sb.from("exam_progress")
-      .select("subject,study_seconds,study_seconds_today,study_today_date")
+    const { data: remRows, error: remErr } = await sb.from("exam_progress")
+      .select("subject,studied_questions,study_seconds,study_seconds_today,study_today_date")
       .eq("user_id", user.id);
+    if (remErr) return;
     (remRows || []).forEach(r => { remMap[r.subject] = r; });
-  } catch (e) {}
+  } catch (e) { return; }
   for (const [subj, srsKey, tmrKey] of [["patan", "patan-srs-v1", "patan-timer-v1"], ["mikra", "mikra-srs-v1", "mikra-timer-v1"]]) {
     if (typeof doneCnt[subj] !== "number") continue;
     let srsObj = {};
@@ -255,16 +256,20 @@ async function syncLocalExamProgressToCloud() {
     try {
       tx = JSON.parse(localStorage.getItem(tmrKey) || "{}");
       const runDt = tx.runSince ? Math.max(0, (Date.now() - tx.runSince) / 1000) : 0;
-      study_seconds = Math.floor((tx.sec || 0) + runDt);
+      const qtSum = Object.values(tx.q || {}).reduce((a, v) => a + Math.max(0, Number(v) || 0), 0);
+      study_seconds = Math.floor(Math.max(tx.sec || 0, qtSum) + runDt);
       study_seconds_today = Math.floor((tx.todayDate === todayStr ? (tx.todaySec || 0) : 0) + runDt);
     } catch (e) {}
     const rem = remMap[subj];
+    const remTot = (rem && rem.study_seconds) || 0;
+    const remTod = (rem && rem.study_today_date === todayStr) ? (rem.study_seconds_today || 0) : 0;
+    const remQ = (rem && rem.studied_questions) || 0;
     if (rem) {
-      const remTot = rem.study_seconds || 0;
-      const remTod = rem.study_today_date === todayStr ? (rem.study_seconds_today || 0) : 0;
-      if (remTot > study_seconds) { study_seconds = remTot; tx.sec = remTot; }
-      if (remTod > study_seconds_today) { study_seconds_today = remTod; tx.todaySec = remTod; tx.todayDate = todayStr; }
-      try { localStorage.setItem(tmrKey, JSON.stringify(tx)); } catch (e) {}
+      let txChanged = false;
+      if (remTot > study_seconds) { study_seconds = remTot; tx.sec = remTot; if (tx.runSince) tx.runSince = Date.now(); txChanged = true; }
+      if (remTod > study_seconds_today) { study_seconds_today = remTod; tx.todaySec = remTod; tx.todayDate = todayStr; txChanged = true; }
+      if (txChanged) { try { localStorage.setItem(tmrKey, JSON.stringify(tx)); } catch (e) {} }
+      if (study_seconds <= remTot && study_seconds_today <= remTod && doneCnt[subj] <= remQ) continue;
     }
     try {
       await sb.from("exam_progress").upsert({
@@ -273,7 +278,7 @@ async function syncLocalExamProgressToCloud() {
         user_email: user.email || "",
         srs: srsObj,
         studied_sections: vals.length,
-        studied_questions: doneCnt[subj],
+        studied_questions: Math.max(doneCnt[subj], remQ),
         mastered_sections: vals.filter(x => (x.lvl || 0) >= 1).length,
         study_seconds,
         study_seconds_today,
