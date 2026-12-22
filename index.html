@@ -909,7 +909,7 @@ function atTick() {
   }
 }
 
-function toggleRevMine() { showRevMine = !showRevMine; loadLocalSrsCache(); render(); if (showRevMine && user) pullMyExamPlan(); }
+function toggleRevMine() { if (!isAdmin) return; showRevMine = !showRevMine; loadLocalSrsCache(); render(); if (showRevMine && user) pullMyExamPlan(); }
 function setHmSubj(s) { hmSubj = s; hmSelId = ""; render(); }
 function setHmFilter(f) { hmFilter = f; hmSelId = ""; render(); }
 function selectHmBlock(id) { hmSelId = (hmSelId === id ? "" : id); render(); }
@@ -936,6 +936,7 @@ function collectHomeMineBlocks() {
   return out;
 }
 function renderRevMineBox() {
+  if (!isAdmin) return "";
   const all = collectHomeMineBlocks();
   const dueM = all.filter(x => x.subj === "mikra" && x.due).length;
   const dueP = all.filter(x => x.subj === "patan" && x.due).length;
@@ -999,8 +1000,8 @@ function renderRevMineBox() {
       ${popHtml}
     </div>`;
   }
-  return `<button class="s" style="margin-top:12px;border-color:${dueAll?"#d97706":"var(--ac)"};color:${dueAll?"#f59e0b":"var(--ac)"};font-weight:600" onclick="toggleRevMine()">
-    🔁 Повторение · ⛏ Шахта ${badge} ${showRevMine ? "▲" : "▼"}
+  return `<button class="s" style="margin-top:12px;border-color:${dueAll?"#d97706":"var(--ac)"};color:${dueAll?"#f59e0b":"var(--ac)"};font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap" onclick="toggleRevMine()" title="Только для админа">
+    <span>🔁 Повторение · ⛏ Шахта ${badge} ${showRevMine ? "▲" : "▼"}</span>${admIco("Только для админа")}
   </button>${inner}`;
 }
 
@@ -1278,11 +1279,13 @@ async function initAuth() {
         showAuthForm = false;
         await checkAdmin();
         if (isAdmin) initAntiTimer();
-        else teardownAntiTimer();
+        else { showRevMine = false; hmSelId = ""; teardownAntiTimer(); }
         await pullCloud();
         pullMyExamPlan();
       } else if (changed && !user) {
         isAdmin = false;
+        showRevMine = false;
+        hmSelId = "";
         teardownAntiTimer();
         syncStatus = "";
         render();
@@ -1374,6 +1377,8 @@ async function doLogout() {
   await sb.auth.signOut();
   user = null;
   isAdmin = false;
+  showRevMine = false;
+  hmSelId = "";
   teardownAntiTimer();
   syncStatus = "";
   render();
@@ -1796,7 +1801,7 @@ function renderLanding(app) {
       </div>
       ${showDailyPlan ? renderDailyPlanBox() : ""}
       ${activeHtml}
-      ${renderRevMineBox()}
+      ${isAdmin ? renderRevMineBox() : ""}
       ${renderExamLeadBox()}
       ${archiveSection}
     </div>
