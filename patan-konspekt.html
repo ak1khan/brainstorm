@@ -250,6 +250,9 @@ body.editing .sec-img-del{display:inline-flex}
 .mine-toast .adm-ico{background:rgba(192,132,252,.22);color:#c084fc;border-color:rgba(192,132,252,.45)}
 .adm-pin{position:relative}
 .adm-pin::after{content:"";position:absolute;top:-5px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--admpin) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z'/%3E%3C/svg%3E") center/8px 8px no-repeat;border:1.5px solid var(--card);box-sizing:border-box;pointer-events:none;z-index:2;box-shadow:0 1px 2px rgba(0,0,0,.22)}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.75);opacity:1}70%{box-shadow:0 0 0 6px rgba(34,197,94,0);opacity:.85}100%{box-shadow:0 0 0 0 rgba(34,197,94,0);opacity:1}}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;vertical-align:middle;animation:livePulse 1.6s infinite;flex:none}
+.live-tag{display:inline-flex;align-items:center;font-size:11px;font-weight:700;color:#22c55e;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -1209,12 +1212,24 @@ function toggleTimer(){
     if(trkMode)renderTracker();
   }
 }
+let lastCloudPushAt=0,leadFetchedAt=0;
 setInterval(()=>{
-  if(!tmr.runSince){syncIdleUi();return;}
-  syncTmrUi();
-  if(getStudySec()%30===0)pushExamCloud();
+  if(tmr.runSince){
+    syncTmrUi();
+    if(Date.now()-lastCloudPushAt>=25000)pushExamCloud();
+  }else{
+    syncIdleUi();
+  }
+  if(leadMode&&leadFetchedAt&&!document.hidden){
+    const dt=Math.max(0,Math.floor((Date.now()-leadFetchedAt)/1000));
+    document.querySelectorAll('[data-lbase]').forEach(el=>{
+      const sec=Number(el.dataset.lbase||0)+dt;
+      const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60,p=n=>String(n).padStart(2,'0');
+      el.textContent=el.dataset.lfmt==='clock'?(h?(h+':'+p(m)+':'+p(s)):(p(m)+':'+p(s))):(h?(h+'ч '+p(m)+'м '+p(s)+'с'):(m+'м '+p(s)+'с'));
+    });
+  }
 },1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&tmr.runSince){flushTimer();pushExamCloud();}});
+document.addEventListener('visibilitychange',()=>{if(tmr.runSince){if(document.hidden){flushTimer();pushExamCloud();}else{syncTmrUi();pushExamCloud();}}if(!document.hidden&&leadMode)loadLeaderboard(true);});
 window.addEventListener('pagehide',()=>{if(tmr.runSince){flushTimer();pushExamCloud();}});
 const TDKEY='exam-tracker-done-v1';
 let expOpen={};
@@ -1459,6 +1474,9 @@ function ensureLiveCh(){
         if(!p||!sbUser||p.uid!==sbUser.id||p.subj!==EXAM_SUBJ||p.from===CLIENT_ID)return;
         if(!editMode)pullExamCloud(true);
       })
+      .on('broadcast',{event:'exam_upd'},()=>{
+        if(leadMode)loadLeaderboard(true);
+      })
       .subscribe();
   }catch(e){}
   return liveCh;
@@ -1488,6 +1506,7 @@ async function pushEditsCloud(){
 }
 async function pushExamCloud(){
   if(!sbClient||!sbUser)return;
+  lastCloudPushAt=Date.now();
   try{
     const st=computeSrsStats(srs);
     const nowIso=new Date().toISOString();
@@ -1509,7 +1528,7 @@ async function pushExamCloud(){
       study_today_date:localDateKey(),
       sessions:loadSessions().filter(x=>x.subj===EXAM_SUBJ).slice(-120),
       is_studying:!!tmr.runSince||!!atStudyActive,
-      timer_started_at:tmr.runSince?new Date(tmr.runSince).toISOString():(atStudyActive&&atStudyStartedAt?atStudyStartedAt:null),
+      timer_started_at:tmr.runSince?new Date(tmr.sessStart||tmr.runSince).toISOString():(atStudyActive&&atStudyStartedAt?atStudyStartedAt:null),
       last_heartbeat_at:(tmr.runSince||atStudyActive)?nowIso:null,
       last_study_end_at:((tmr.runSince||atStudyActive)?nowIso:(tmr.lastEnd?new Date(tmr.lastEnd).toISOString():null)),
       updated_at:nowIso
@@ -1672,14 +1691,16 @@ async function pullExamCloud(fromLive){
   }catch(e){}
 }
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;if(!sbUser&&sbClient){try{const {data:sd}=await sbClient.auth.getSession();if(sd&&sd.session&&sd.session.user){sbUser=sd.session.user;const w=$('syncWarn');if(w)w.remove();}}catch(e){}}if(sbUser&&!editMode)pullExamCloud();});
-async function loadLeaderboard(){
+async function loadLeaderboard(silent){
   if(!sbClient||!isAdmin)return;
-  leadLoading=true;leadErr='';renderMain();
+  if(!silent){leadLoading=true;leadErr='';renderMain();}
   try{
-    const {data,error}=await sbClient.from('exam_progress').select('user_id,user_email,subject,studied_questions,studied_sections,mastered_sections,updated_at').order('studied_sections',{ascending:false});
+    const {data,error}=await sbClient.rpc('get_exam_leaderboard_v4');
     if(error)throw error;
     leadRows=data||[];
-  }catch(e){leadErr=e.message||'Ошибка загрузки';}
+    leadFetchedAt=Date.now();
+    leadErr='';
+  }catch(e){if(!silent)leadErr=e.message||'Ошибка загрузки';}
   leadLoading=false;renderMain();
 }
 function fmtAgo(iso){
@@ -1695,26 +1716,42 @@ function renderLead(){
   if(leadLoading){body='<div class="empty">Загрузка рейтинга...</div>';}
   else if(leadErr){body='<div class="empty" style="color:#ef4444">'+esc(leadErr)+'</div>';}
   else{
-    const agg={};
+    const agg={},todayStr=localDateKey();
     leadRows.forEach(r=>{
       if(leadTab!=='all' && r.subject!==leadTab)return;
       const key=r.user_id;
-      if(!agg[key])agg[key]={id:r.user_id,email:r.user_email||r.user_id.slice(0,8),q:0,s:0,m:0,upd:r.updated_at};
+      if(!agg[key])agg[key]={id:r.user_id,email:r.user_email||r.user_id.slice(0,8),q:0,s:0,m:0,sec:0,secToday:0,upd:r.updated_at,live:false,liveSubj:'',liveSessSec:0,liveHb:0};
       agg[key].q+=r.studied_questions||0;
       agg[key].s+=r.studied_sections||0;
       agg[key].m+=r.mastered_sections||0;
+      agg[key].sec+=r.study_seconds||0;
+      if(r.study_today_date===todayStr)agg[key].secToday+=r.study_seconds_today||0;
+      if(r.is_studying){
+        const hb=Date.parse(r.last_heartbeat_at)||Date.now();
+        const st=Date.parse(r.timer_started_at)||hb;
+        const sessSec=Math.max(0,Math.floor((hb-st)/1000));
+        if(!agg[key].live||hb>=agg[key].liveHb){agg[key].live=true;agg[key].liveHb=hb;agg[key].liveSubj=r.subject;agg[key].liveSessSec=sessSec;}
+      }
       if(r.updated_at && (!agg[key].upd || r.updated_at>agg[key].upd))agg[key].upd=r.updated_at;
     });
-    const list=Object.values(agg).sort((a,b)=>b.m-a.m || b.s-a.s || b.q-a.q);
+    const list=Object.values(agg).sort((a,b)=>b.q-a.q || b.sec-a.sec);
     if(!list.length){
       body='<div class="empty">Пока нет сохранённого прогресса по экзаменам. Пройди проверку (🎯) — данные сразу появятся здесь.</div>';
     }else{
       const medals=['🥇','🥈','🥉'];
+      const dtNow=leadFetchedAt?Math.max(0,Math.floor((Date.now()-leadFetchedAt)/1000)):0;
+      const fmtClk=s=>{const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60,p=n=>String(n).padStart(2,'0');return h?(h+':'+p(m)+':'+p(sc)):(p(m)+':'+p(sc));};
+      const fmtTm=(s,live)=>{if(live){const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60,p=n=>String(n).padStart(2,'0');return h?(h+'ч '+p(m)+'м '+p(sc)+'с'):(m+'м '+p(sc)+'с');}return s>=3600?(Math.floor(s/3600)+'ч '+Math.floor((s%3600)/60)+'м'):(s>=60?(Math.floor(s/60)+'м'):(s>0?(s+'с'):'—'));};
       const rows=list.map((u,i)=>{
         const isMe=sbUser&&u.id===sbUser.id;
-        return '<tr class="'+(isMe?'lead-me':'')+'"><td><b>'+(medals[i]||('#'+(i+1)))+'</b></td><td>'+esc(u.email)+(isMe?' <span style="font-size:11px;color:var(--ed);font-weight:700">(ты)</span>':'')+'</td><td><b>'+u.q+'</b></td><td>'+u.s+'</td><td><b>'+u.m+'</b></td><td style="font-size:12px;color:var(--mu)">'+fmtAgo(u.upd)+'</td></tr>';
+        const add=u.live?dtNow:0;
+        const dot=u.live?'<span class="live-dot" title="Засекает время прямо сейчас"></span>':'';
+        const sub=u.live?('<div class="live-tag">⏱&nbsp;<span data-lbase="'+u.liveSessSec+'" data-lfmt="clock">'+fmtClk(u.liveSessSec+add)+'</span>&nbsp;·&nbsp;'+(u.liveSubj==='mikra'?'Микра':'Патан')+'</div>'):'';
+        const lT=u.live?(' data-lbase="'+u.secToday+'" data-lfmt="dur"'):'';
+        const lA=u.live?(' data-lbase="'+u.sec+'" data-lfmt="dur"'):'';
+        return '<tr class="'+(isMe?'lead-me':'')+'"><td><b>'+(medals[i]||('#'+(i+1)))+'</b></td><td><div style="display:flex;align-items:center;gap:6px">'+dot+'<span>'+esc(u.email)+(isMe?' <span style="font-size:11px;color:var(--ed);font-weight:700">(ты)</span>':'')+'</span></div>'+sub+'</td><td><b>'+u.q+'</b></td><td style="white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;color:'+(u.live?'#22c55e':'var(--ac)')+'"'+lT+'>'+fmtTm(u.secToday+add,u.live)+'</td><td style="white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;color:#16a34a"'+lA+'>'+fmtTm(u.sec+add,u.live)+'</td><td style="font-size:12px;color:var(--mu)">'+(u.live?'<span style="color:#22c55e;font-weight:700">сейчас</span>':fmtAgo(u.upd))+'</td></tr>';
       }).join('');
-      body='<div class="tblw"><table class="lead-tbl"><thead><tr><th>#</th><th>Пользователь</th><th>Вопросов</th><th>Подпунктов</th><th>Выучено (≥1 дн)</th><th>Активность</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+      body='<div class="tblw"><table class="lead-tbl"><thead><tr><th>#</th><th>Пользователь</th><th>Вопросов</th><th>Сегодня</th><th>Всего</th><th>Активность</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     }
   }
   $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title" style="display:flex;align-items:center;gap:6px">🏆 Рейтинг по экзаменам '+ADM_ICO_HTML+'</div><div style="display:flex;gap:6px"><button class="chk-b" style="flex:none;padding:6px 10px" id="leadRef">🔄 Обновить</button><button class="chk-b" style="flex:none;padding:6px 12px" id="leadExit">К таблицам</button></div></div><div class="lead-tabs">'+tabs+'</div>'+body+'</div>';
