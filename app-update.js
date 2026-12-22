@@ -39,6 +39,7 @@
       './patan-konspekt.html',
       './mikra-konspekt.html',
       './anti-timer.html',
+      './discipline.html',
       './pc.html',
       './tracker.html',
       './patan-bilety.html',
