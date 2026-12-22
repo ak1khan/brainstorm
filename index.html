@@ -223,18 +223,30 @@ function admIco(tip = "Только для админа") {
 }
 let pageSettings = loadPageSettings();
 let showArchive = false;
+const EXAM_LEAD_CACHE_KEY = "exam-lead-cache-v1";
 let showExamLead = false;
 let examLeadTab = "all";
 let examLeadRows = [];
 let examLeadBusy = false;
 let examLeadErr = "";
-async function toggleExamLead() {
+let examLeadFetchedAt = 0;
+let examLeadInFlight = false;
+let examLeadQueued = false;
+try {
+  const c = JSON.parse(localStorage.getItem(EXAM_LEAD_CACHE_KEY) || "null");
+  if (c && Array.isArray(c.rows) && c.rows.length) {
+    examLeadRows = c.rows;
+    examLeadFetchedAt = Number(c.ts) || 0;
+  }
+} catch (e) {}
+function toggleExamLead() {
   showExamLead = !showExamLead;
-  if (showExamLead) await loadExamLead();
-  else render();
+  render();
+  if (showExamLead) loadExamLead(examLeadRows.length > 0);
 }
 async function syncLocalExamProgressToCloud() {
-  if (!sb || !user) return;
+  if (!sb || !user) return false;
+  let didWrite = false;
   let doneCnt = {};
   try { doneCnt = JSON.parse(localStorage.getItem("exam-done-cnt-v1") || "{}"); } catch (e) {}
   let remMap = {};
@@ -242,9 +254,9 @@ async function syncLocalExamProgressToCloud() {
     const { data: remRows, error: remErr } = await sb.from("exam_progress")
       .select("subject,studied_questions,study_seconds,study_seconds_today,study_today_date")
       .eq("user_id", user.id);
-    if (remErr) return;
+    if (remErr) return false;
     (remRows || []).forEach(r => { remMap[r.subject] = r; });
-  } catch (e) { return; }
+  } catch (e) { return false; }
   for (const [subj, srsKey, tmrKey] of [["patan", "patan-srs-v1", "patan-timer-v1"], ["mikra", "mikra-srs-v1", "mikra-timer-v1"]]) {
     if (typeof doneCnt[subj] !== "number") continue;
     let srsObj = {};
@@ -292,11 +304,13 @@ async function syncLocalExamProgressToCloud() {
         payload.timer_started_at = new Date(tx.sessStart || tx.runSince).toISOString();
         payload.last_heartbeat_at = nowIso;
       }
-      await sb.from("exam_progress").upsert(payload, { onConflict: "user_id,subject" });
+      const { error: upErr } = await sb.from("exam_progress").upsert(payload, { onConflict: "user_id,subject" });
+      if (!upErr) didWrite = true;
     } catch (e) {}
   }
+  return didWrite;
 }
-let examLiveCh = null, examLiveOn = false, examLivePoll = null, examLiveTick = null, examLeadFetchedAt = 0;
+let examLiveCh = null, examLiveOn = false, examLivePoll = null, examLiveTick = null;
 function startExamLive() {
   if (!sb || examLiveCh) return;
   try {
@@ -343,18 +357,33 @@ function startExamLive() {
 async function loadExamLead(silent) {
   if (!sb) return;
   startExamLive();
-  if (!silent) { examLeadBusy = true; examLeadErr = ""; render(); }
+  if (examLeadInFlight) { examLeadQueued = true; return; }
+  examLeadInFlight = true;
+  if (!silent && !examLeadRows.length) { examLeadBusy = true; examLeadErr = ""; render(); }
+  else if (!silent) { examLeadBusy = true; examLeadErr = ""; render(); }
   try {
-    if (!silent) await syncLocalExamProgressToCloud();
+    // Never block leaderboard load on local-to-cloud sync; run sync in background
+    if (!silent && user) {
+      syncLocalExamProgressToCloud().then(changed => {
+        if (changed && showExamLead) loadExamLead(true);
+      }).catch(() => {});
+    }
     const { data, error } = await sb.rpc("get_exam_leaderboard_v4");
     if (error) throw error;
     examLeadRows = data || [];
     examLeadFetchedAt = Date.now();
     examLeadErr = "";
+    try { localStorage.setItem(EXAM_LEAD_CACHE_KEY, JSON.stringify({ rows: examLeadRows, ts: examLeadFetchedAt })); } catch (e) {}
   } catch (e) {
-    if (!silent) examLeadErr = e.message || "Ошибка загрузки";
+    if (!silent && !examLeadRows.length) examLeadErr = e.message || "Ошибка загрузки";
   }
-  examLeadBusy = false; render();
+  examLeadBusy = false;
+  examLeadInFlight = false;
+  if (showExamLead) render();
+  if (examLeadQueued) {
+    examLeadQueued = false;
+    if (showExamLead) loadExamLead(true);
+  }
 }
 function setExamLeadTab(t) { examLeadTab = t; render(); }
 function fmtLeadName(email) {
@@ -1031,8 +1060,8 @@ function renderExamLeadBox() {
       `<button class="s" style="width:auto;margin:0;padding:5px 10px;font-size:12.5px;${examLeadTab===k?"border-color:var(--ac);color:var(--ac);font-weight:700":""}" onclick="setExamLeadTab('${k}')">${lbl}</button>`
     ).join("");
     let body = "", liveCount = 0;
-    if (examLeadBusy) body = `<div class="mu" style="margin-top:8px">Загрузка...</div>`;
-    else if (examLeadErr) body = `<div class="err">${esc(examLeadErr)}</div>`;
+    if (examLeadBusy && !examLeadRows.length) body = `<div class="mu" style="margin-top:8px">Загрузка...</div>`;
+    else if (examLeadErr && !examLeadRows.length) body = `<div class="err">${esc(examLeadErr)}</div>`;
     else {
       const agg = {}, todayStr = localDateKey();
       examLeadRows.forEach(r => {
@@ -1114,7 +1143,7 @@ function renderExamLeadBox() {
     inner = `<div class="arch-box">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
         <div style="display:flex;gap:6px">${tabs}</div>
-        <div style="display:flex;align-items:center;gap:8px">${activeHdr}<button class="s" style="width:auto;margin:0;padding:5px 10px;font-size:12.5px" onclick="loadExamLead()">🔄 Обновить</button></div>
+        <div style="display:flex;align-items:center;gap:8px">${activeHdr}<button class="s" style="width:auto;margin:0;padding:5px 10px;font-size:12.5px" onclick="loadExamLead()" ${examLeadBusy ? "disabled" : ""}>${examLeadBusy ? "⏳ Обновляем…" : "🔄 Обновить"}</button></div>
       </div>
       ${body}
     </div>`;
@@ -2016,6 +2045,7 @@ initTheme();
 render();
 fetchPageSettings();
 initAuth();
+setTimeout(() => { if (sb && !document.hidden) loadExamLead(true); }, 350);
 </script>
 <script src="./app-update.js" defer></script>
 </body>
