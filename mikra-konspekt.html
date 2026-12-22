@@ -8,8 +8,8 @@
 <link rel="apple-touch-icon" href="./logo.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#f6f7f9;--card:#ffffff;--ink:#101216;--tx:#1b1f24;--mu:#5d6470;--bd:#d8dee6;--ac:#2563eb;--hd:#eef2f8;--sub:#f9fafb;--tag:#fff8db;--ed:#8b5cf6;--edbg:#f3e8ff;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#12151a;--card:#1b2028;--ink:#eef1f6;--tx:#eceff3;--mu:#9aa3b2;--bd:#2c333f;--ac:#6b9bff;--hd:#222a36;--sub:#161a21;--tag:#2b2514;--ed:#a78bfa;--edbg:#2d1f47;color-scheme:dark}}
+:root{--bg:#f6f7f9;--card:#ffffff;--ink:#101216;--tx:#1b1f24;--mu:#5d6470;--bd:#d8dee6;--ac:#2563eb;--hd:#eef2f8;--sub:#f9fafb;--tag:#fff8db;--ed:#8b5cf6;--edbg:#f3e8ff;--adm:#7c3aed;--admbg:#f3e8ff;--admpin:#7c3aed;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12151a;--card:#1b2028;--ink:#eef1f6;--tx:#eceff3;--mu:#9aa3b2;--bd:#2c333f;--ac:#6b9bff;--hd:#222a36;--sub:#161a21;--tag:#2b2514;--ed:#a78bfa;--edbg:#2d1f47;--adm:#c084fc;--admbg:#2e1a47;--admpin:#9333ea;color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
 header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--bd);padding:8px 14px}
@@ -248,6 +248,10 @@ body.editing .sec-img-del{display:inline-flex}
 .sess-row.brk{background:transparent;border:1px dashed var(--bd);color:var(--mu);font-size:12px;padding:5px 10px}
 .sess-tm{font-variant-numeric:tabular-nums;color:var(--mu);font-size:11.5px;white-space:nowrap}
 .sess-dur{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.adm-ico{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:999px;background:var(--admbg);color:var(--adm);border:1px solid color-mix(in srgb,var(--adm) 32%,transparent);flex:none;vertical-align:middle}
+.mine-toast .adm-ico{background:rgba(192,132,252,.22);color:#c084fc;border-color:rgba(192,132,252,.45)}
+.adm-pin{position:relative}
+.adm-pin::after{content:"";position:absolute;top:-5px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--admpin) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z'/%3E%3C/svg%3E") center/8px 8px no-repeat;border:1.5px solid var(--card);box-sizing:border-box;pointer-events:none;z-index:2;box-shadow:0 1px 2px rgba(0,0,0,.22)}
 </style>
 </head>
 <body>
@@ -1709,7 +1713,7 @@ function renderLead(){
       body='<div class="tblw"><table class="lead-tbl"><thead><tr><th>#</th><th>Пользователь</th><th>Вопросов</th><th>Подпунктов</th><th>Выучено (≥1 дн)</th><th>Активность</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     }
   }
-  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title">🏆 Рейтинг по экзаменам (только админ)</div><div style="display:flex;gap:6px"><button class="chk-b" style="flex:none;padding:6px 10px" id="leadRef">🔄 Обновить</button><button class="chk-b" style="flex:none;padding:6px 12px" id="leadExit">К таблицам</button></div></div><div class="lead-tabs">'+tabs+'</div>'+body+'</div>';
+  $('main').innerHTML='<div class="mine-wrap"><div class="mine-hdr"><div class="mine-title" style="display:flex;align-items:center;gap:6px">🏆 Рейтинг по экзаменам '+ADM_ICO_HTML+'</div><div style="display:flex;gap:6px"><button class="chk-b" style="flex:none;padding:6px 10px" id="leadRef">🔄 Обновить</button><button class="chk-b" style="flex:none;padding:6px 12px" id="leadExit">К таблицам</button></div></div><div class="lead-tabs">'+tabs+'</div>'+body+'</div>';
 }
 async function checkAdminMine(){
   try{
@@ -1769,8 +1773,8 @@ const SB_OPTS={auth:{persistSession:true,autoRefreshToken:true,detectSessionInUr
     const {data,error}=await sbClient.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();
     if(!error&&data&&data.user_id){
       isAdmin=true;
-      const mb=$('minebtn');if(mb)mb.hidden=false;
-      const lb=$('leadbtn');if(lb)lb.hidden=false;
+      const mb=$('minebtn');if(mb){mb.hidden=false;mb.classList.add('adm-pin');}
+      const lb=$('leadbtn');if(lb){lb.hidden=false;lb.classList.add('adm-pin');}
       initAdminAntiTimerSync();
     }
   }catch(e){}
@@ -1829,10 +1833,11 @@ function initAdminAntiTimerSync(){
     document.addEventListener('visibilitychange',()=>{if(isAdmin)_atSyncFromKonspekt(!document.hidden);});
   }
 }
+const ADM_ICO_HTML='<span class="adm-ico" title="Только для админа" aria-label="Только для админа"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg></span>';
 function showMineToast(msg){
   if(!isAdmin)return;
   const old=document.querySelector('.mine-toast');if(old)old.remove();
-  const d=document.createElement('div');d.className='mine-toast';d.textContent=msg;
+  const d=document.createElement('div');d.className='mine-toast';d.style.display='inline-flex';d.style.alignItems='center';d.style.gap='6px';d.innerHTML=ADM_ICO_HTML+'<span>'+esc(msg)+'</span>';
   document.body.appendChild(d);setTimeout(()=>d.remove(),2300);
 }
 function collectMineBlocks(){
@@ -2864,5 +2869,6 @@ $('srch').oninput=e=>{qf=e.target.value;renderMain()};
 })();
 syncTmrUi();seedSrsFromChk();computeSrsStats(srs);renderBars();renderMain();checkAdminMine();
 </script>
+<script src="./app-update.js" defer></script>
 </body>
 </html>

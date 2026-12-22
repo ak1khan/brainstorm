@@ -8,9 +8,9 @@
 <link rel="apple-touch-icon" href="./logo.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#667085;--ac:#2563eb;--ok:#16a34a;--okbg:#dcfce7;--bad:#dc2626;--badbg:#fee2e2;--mid:#d97706;--midbg:#fef3c7;--bd:#e3e6ea;--on:#fff}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--card:#1d2127;--tx:#eceff3;--mu:#98a2b3;--ac:#6b9bff;--ok:#4ade80;--okbg:#143322;--bad:#f87171;--badbg:#3b1818;--mid:#fbbf24;--midbg:#3a2a12;--bd:#2d333b;--on:#10151c;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14171c;--card:#1d2127;--tx:#eceff3;--mu:#98a2b3;--ac:#6b9bff;--ok:#4ade80;--okbg:#143322;--bad:#f87171;--badbg:#3b1818;--mid:#fbbf24;--midbg:#3a2a12;--bd:#2d333b;--on:#10151c;color-scheme:dark}
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#667085;--ac:#2563eb;--ok:#16a34a;--okbg:#dcfce7;--bad:#dc2626;--badbg:#fee2e2;--mid:#d97706;--midbg:#fef3c7;--bd:#e3e6ea;--on:#fff;--adm:#7c3aed;--admbg:#f3e8ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--card:#1d2127;--tx:#eceff3;--mu:#98a2b3;--ac:#6b9bff;--ok:#4ade80;--okbg:#143322;--bad:#f87171;--badbg:#3b1818;--mid:#fbbf24;--midbg:#3a2a12;--bd:#2d333b;--on:#10151c;--adm:#c084fc;--admbg:#2e1a47;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171c;--card:#1d2127;--tx:#eceff3;--mu:#98a2b3;--ac:#6b9bff;--ok:#4ade80;--okbg:#143322;--bad:#f87171;--badbg:#3b1818;--mid:#fbbf24;--midbg:#3a2a12;--bd:#2d333b;--on:#10151c;--adm:#c084fc;--admbg:#2e1a47;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .w{max-width:520px;margin:0 auto;padding:16px 16px 48px}
@@ -58,6 +58,7 @@ button.ico{width:40px;height:40px;padding:0;flex:none;display:flex;align-items:c
 .log-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);font-size:13.5px}
 .log-item b{display:block;font-size:14px}
 .log-item small{color:var(--mu);font-size:12px}
+.adm-ico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;background:var(--admbg);color:var(--adm);border:1px solid color-mix(in srgb,var(--adm) 32%,transparent);flex:none;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -318,7 +319,10 @@ function render(){
     ${topBar}
     <div class="c">
       <div class="hdr" style="margin-bottom:12px">
-        <h1>Пульт ПК</h1>
+        <div style="display:flex;align-items:center;gap:7px">
+          <h1>Пульт ПК</h1>
+          <span class="adm-ico" title="Доступно только администратору" aria-label="Доступно только администратору"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg></span>
+        </div>
         <span class="pill ${badge.cls}">${esc(badge.label)}</span>
       </div>
 
@@ -400,5 +404,6 @@ async function init(){
 
 init();
 </script>
+<script src="./app-update.js" defer></script>
 </body>
 </html>

@@ -65,7 +65,10 @@ input{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px so
 .arch-chk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--bd);background:var(--bg);color:var(--mu);font-size:11px;font-weight:600;cursor:pointer;user-select:none;flex:none}
 .arch-chk input{width:18px;height:18px;margin:0;accent-color:var(--ac);cursor:pointer}
 .arch-box{margin-top:12px;padding-top:12px;border-top:1px dashed var(--bd)}
-.badge-adm{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--okbg);color:var(--ok);margin-left:6px;vertical-align:middle}
+.badge-adm{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--admbg);color:var(--adm);border:1px solid color-mix(in srgb,var(--adm) 30%,transparent);margin-left:6px;vertical-align:middle}
+.adm-ico{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:999px;background:var(--admbg);color:var(--adm);border:1px solid color-mix(in srgb,var(--adm) 32%,transparent);flex:none;vertical-align:middle}
+.adm-pin{position:relative}
+.adm-pin::after{content:"";position:absolute;top:-5px;right:-4px;width:15px;height:15px;border-radius:50%;background:var(--admpin) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z'/%3E%3C/svg%3E") center/8px 8px no-repeat;border:1.5px solid var(--card);box-sizing:border-box;pointer-events:none;z-index:2;box-shadow:0 1px 2px rgba(0,0,0,.22)}
 .dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
 .dk{max-width:640px;margin:0 auto;display:flex;gap:10px}
 .dk button{margin:0;flex:1;width:auto;min-height:50px}
@@ -111,78 +114,10 @@ input{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px so
 .isess-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;font-size:12px;margin-top:5px}
 .isess-row.study{background:var(--bg);border:1px solid var(--bd);border-left:3px solid #16a34a}
 .isess-row.brk{border:1px dashed var(--bd);color:var(--mu);font-size:11.5px;padding:4px 8px}
-:root{--slp:#6366f1;--slpbg:#eef2ff;--midbg:#fef3c7}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--slp:#818cf8;--slpbg:#1e1b4b;--midbg:#3a2a12}}
-:root[data-theme="dark"]{--slp:#818cf8;--slpbg:#1e1b4b;--midbg:#3a2a12}
-@media(max-width:460px){.hdr{gap:6px}.hdr h1{font-size:18px}.hdr .ico{width:36px;height:36px;font-size:16px}}
-.at-card{margin:10px 0 14px;padding:14px;border-radius:14px;border:1px solid var(--bd);background:var(--card)}
-.at-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
-.at-hero{padding:14px;border-radius:12px;border:1.5px solid var(--bd);background:var(--bg);text-align:center}
-.at-hero.study{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--bg))}
-.at-hero.away{border-color:var(--mid);background:color-mix(in srgb,var(--mid) 10%,var(--bg))}
-.at-hero.away.over{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
-.at-hero.sleep{border-color:var(--slp);background:color-mix(in srgb,var(--slp) 10%,var(--bg))}
-.at-clock{font-size:34px;font-weight:800;line-height:1.1;margin:6px 0 4px;font-variant-numeric:tabular-nums;letter-spacing:-0.5px}
-.at-subrow{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:8px}
-.at-pill{width:auto;margin:0;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--card);color:var(--tx);border:1px solid var(--bd);display:inline-flex;align-items:center;gap:4px}
-.at-pill.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 16%,var(--card));color:var(--ac)}
-.at-pill.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
-.at-pill.slp{border-color:var(--slp);background:var(--slpbg);color:var(--slp)}
-.at-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
-.at-kpi{padding:8px 9px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);text-align:center}
-.at-kpi .lbl{font-size:11px;color:var(--mu)}
-.at-kpi .val{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:1px}
-.at-kpi .sub{font-size:10.5px;color:var(--mu);margin-top:1px}
-.at-bbar{height:8px;border-radius:99px;background:var(--bd);overflow:hidden;margin:8px 0 5px}
-.at-bbar i{display:block;height:100%;transition:width .3s,background .3s;border-radius:99px}
-.at-bmeta{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--mu)}
-.at-sec{margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)}
-.at-sec-hdr{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;font-size:12.5px;font-weight:700}
-.at-presets{display:flex;flex-wrap:wrap;gap:6px}
-.at-chip{width:auto;margin:0;padding:7px 10px;border-radius:10px;font-size:12.5px;font-weight:600;background:var(--bg);color:var(--tx);border:1px solid var(--bd);display:inline-flex;align-items:center;gap:5px;transition:transform .08s,border-color .15s}
-.at-chip:active{transform:scale(.97)}
-.at-chip.slp{border-color:color-mix(in srgb,var(--slp) 45%,var(--bd));color:var(--slp)}
-.at-chip.cur{border-color:var(--mid);background:color-mix(in srgb,var(--mid) 16%,var(--bg));box-shadow:0 0 0 1px var(--mid)}
-.at-chip.slp.cur{border-color:var(--slp);background:color-mix(in srgb,var(--slp) 18%,var(--bg));box-shadow:0 0 0 1px var(--slp)}
-.at-chip-del{margin-left:3px;color:var(--bad);font-weight:800;padding:0 2px}
-.at-custom{display:flex;gap:6px;align-items:center;margin-top:8px}
-.at-custom input{margin:0;padding:8px 10px;font-size:13px;flex:1;min-width:0}
-.at-custom button{margin:0;width:auto;padding:8px 11px;font-size:13px;flex:none}
-.at-em-grid{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;padding:7px;border-radius:10px;background:var(--bg);border:1px solid var(--bd)}
-.at-em-btn{width:30px;height:30px;margin:0;padding:0;border-radius:8px;background:transparent;color:var(--tx);font-size:16px;display:inline-flex;align-items:center;justify-content:center}
-.at-em-btn.on{background:color-mix(in srgb,var(--ac) 20%,transparent);box-shadow:0 0 0 1px var(--ac)}
-.at-cal-wrap{overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
-.at-cal{display:inline-flex;gap:4px;align-items:flex-start}
-.at-cal-days{display:flex;flex-direction:column;justify-content:space-between;height:110px;font-size:9.5px;color:var(--mu);padding:1px 3px 1px 0;user-select:none}
-.at-cal-col{display:flex;flex-direction:column;gap:4px}
-.at-cell{width:12px;height:12px;margin:0;padding:0;border-radius:3px;border:1px solid rgba(148,163,184,.12);background:rgba(148,163,184,.10);cursor:pointer;transition:transform .1s}
-.at-cell:hover:not(:disabled){transform:scale(1.22);z-index:2}
-.at-cell:disabled{opacity:.35;background:transparent;border-style:dashed;cursor:default}
-.at-cell.c4{background:#16a34a;border-color:#22c55e;box-shadow:0 0 5px rgba(34,197,94,.4)}
-.at-cell.c3{background:rgba(34,197,94,.48);border-color:rgba(34,197,94,.55)}
-.at-cell.c2{background:rgba(245,158,11,.68);border-color:rgba(245,158,11,.8)}
-.at-cell.c1{background:rgba(239,68,68,.75);border-color:rgba(239,68,68,.85)}
-.at-cell.sel{outline:2px solid var(--ac);outline-offset:1px;transform:scale(1.18);z-index:2}
-.at-legend{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--mu)}
-.at-legend span.sq{display:inline-block;width:9px;height:9px;border-radius:2px}
-.at-bar24{position:relative;height:18px;border-radius:8px;background:var(--bg);border:1px solid var(--bd);overflow:hidden;margin-bottom:3px}
-.at-bar24 i{position:absolute;top:2px;bottom:2px;border-radius:4px;opacity:.92}
-.at-bar24-lbls{display:flex;justify-content:space-between;font-size:10px;color:var(--mu);font-variant-numeric:tabular-nums;margin-bottom:8px}
-.at-tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px}
-.at-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:8px;font-size:11.5px;background:var(--bg);border:1px solid var(--bd);font-variant-numeric:tabular-nums}
-.at-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 9px;border-radius:9px;font-size:12.5px;margin-top:5px;background:var(--bg);border:1px solid var(--bd)}
-.at-row.study{border-left:3px solid var(--ok)}
-.at-row.away{border-left:3px solid var(--mid)}
-.at-row.sleep{border-left:3px solid var(--slp)}
-.at-row.live{box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 35%,transparent)}
-.at-row-acts{display:inline-flex;align-items:center;gap:4px;flex:none}
-.at-mini-btn{width:auto;margin:0;padding:3px 6px;border-radius:7px;font-size:11.5px;background:transparent;color:var(--mu);border:1px solid transparent}
-.at-mini-btn:hover{border-color:var(--bd);color:var(--tx)}
-.at-form{margin-top:8px;padding:11px;border-radius:11px;background:var(--bg);border:1.5px solid var(--ac);text-align:left;font-size:12.5px}
-.at-form label{display:block;font-size:11.5px;color:var(--mu);margin-top:7px}
-.at-form input[type="text"],.at-form input[type="datetime-local"],.at-form input[type="number"]{margin-top:4px;padding:7px 9px;font-size:13px;border-radius:8px}
-.at-form-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(max-width:440px){.at-form-row{grid-template-columns:1fr}}
+:root{--slp:#6366f1;--slpbg:#eef2ff;--midbg:#fef3c7;--adm:#7c3aed;--admbg:#f3e8ff;--admpin:#7c3aed}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--slp:#818cf8;--slpbg:#1e1b4b;--midbg:#3a2a12;--adm:#c084fc;--admbg:#2e1a47;--admpin:#9333ea}}
+:root[data-theme="dark"]{--slp:#818cf8;--slpbg:#1e1b4b;--midbg:#3a2a12;--adm:#c084fc;--admbg:#2e1a47;--admpin:#9333ea}
+@media(max-width:460px){.hdr{gap:6px}.hdr h1{font-size:18px}.hdr .ico{width:36px;height:36px;font-size:16px}.adm-pin::after{width:14px;height:14px;top:-4px;right:-4px;background-size:7.5px 7.5px}}
 </style>
 </head>
 <body>
@@ -282,6 +217,10 @@ let user = (() => {
   } catch (e) { return null; }
 })();
 let isAdmin = false;
+const ADM_ICO_SVG = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg>`;
+function admIco(tip = "Только для админа") {
+  return `<span class="adm-ico" title="${esc(tip)}" aria-label="${esc(tip)}">${ADM_ICO_SVG}</span>`;
+}
 let pageSettings = loadPageSettings();
 let showArchive = false;
 let showExamLead = false;
@@ -510,7 +449,7 @@ async function pullMyExamPlan() {
     render();
   } catch (e) {}
 }
-window.addEventListener("pageshow", () => { loadLocalPlanCache(); render(); if (user) pullMyExamPlan(); });
+window.addEventListener("pageshow", () => { loadLocalPlanCache(); if (isAdmin) { atLoadCache(); atPullCloud(true); } render(); if (user) pullMyExamPlan(); });
 function getGoalOvr(subj) {
   try {
     const m = JSON.parse(localStorage.getItem("exam-goal-ovr-v1") || "{}");
@@ -717,47 +656,22 @@ function renderDailyPlanBox() {
 }
 
 // ==========================================
-// ADMIN ANTI-TIMER (STUDY-BY-DEFAULT TRACKER)
+// ADMIN ANTI-TIMER HEADER STATUS & HEARTBEAT
+// (Full UI moved to ./anti-timer.html)
 // ==========================================
 const AT_CACHE_KEY = "admin-focus-cache-v1";
 const AT_CLIENT_ID = Math.random().toString(36).slice(2, 10);
-const AT_DEFAULT_PRESETS = [
-  { id: "sleep", label: "Сон", emoji: "😴", kind: "sleep" },
-  { id: "cook", label: "Готовлю", emoji: "🍳", kind: "away" },
-  { id: "eat", label: "Ем", emoji: "🍽", kind: "away" },
-  { id: "shower", label: "Душ / Утро", emoji: "🚿", kind: "away" },
-  { id: "rest", label: "Отдых", emoji: "🛋", kind: "away" },
-  { id: "phone", label: "Телефон", emoji: "📱", kind: "away" },
-  { id: "road", label: "Дорога", emoji: "🚶", kind: "away" },
-  { id: "sport", label: "Спорт", emoji: "🏋️", kind: "away" },
-  { id: "chores", label: "Дела", emoji: "🛒", kind: "away" },
-  { id: "chat", label: "Общение", emoji: "💬", kind: "away" }
-];
-const AT_EMOJIS = ["☕","🍳","🍽","🚿","😴","🛋","📱","🚶","🏋️","🛒","💬","🚗","🚌","🎮","📺","📖","🧹","💊","🏥","🎧","💼","🫖","🍕","✨"];
 const AT_SUBJ_META = {
   mikra: { icon: "🦠", name: "Микра" },
   patan: { icon: "🔬", name: "Патан" },
   other: { icon: "📚", name: "Другое" }
 };
 
-let showAntiTimer = false;
 let atState = null;
 let atEntries = [];
-let atBusy = false;
-let atSyncStatus = "";
-let atErr = "";
-let atSelectedDate = localDateKey();
 let atLastRenderDay = localDateKey();
-let atShowBudgetEdit = false;
-let atManagePresets = false;
-let atShowEmojiPicker = false;
-let atCustomEmoji = "☕";
-let atCustomLabel = "";
-let atShowAdjustCur = false;
-let atEditEntry = null;
 let atTickTimer = null;
 let atHbTimer = null;
-let atNeedsCalScroll = false;
 
 function atDefaultState() {
   return {
@@ -766,19 +680,12 @@ function atDefaultState() {
     current_label: "Учёба",
     current_emoji: "📚",
     current_subject: "mikra",
-    current_note: "",
     current_started_at: new Date().toISOString(),
-    study_synced_until: null,
-    daily_away_budget_minutes: 180,
-    presets: AT_DEFAULT_PRESETS.slice()
+    daily_away_budget_minutes: 180
   };
 }
 function atGetState() {
   return atState || atDefaultState();
-}
-function atGetPresets() {
-  const st = atGetState();
-  return (Array.isArray(st.presets) && st.presets.length) ? st.presets : AT_DEFAULT_PRESETS;
 }
 function atDayBounds(dateKey) {
   const [y, m, d] = dateKey.split("-").map(Number);
@@ -790,22 +697,6 @@ function atTodayParams() {
   const todayDate = localDateKey();
   const { start } = atDayBounds(todayDate);
   return { p_today_date: todayDate, p_today_start: new Date(start).toISOString() };
-}
-function atToDatetimeLocal(ms) {
-  const d = new Date(ms);
-  const p = n => String(n).padStart(2, "0");
-  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
-}
-function atFromDatetimeLocal(str) {
-  if (!str) return null;
-  const dt = new Date(str);
-  return isNaN(dt.getTime()) ? null : dt.toISOString();
-}
-function atFmtClock(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
-  const p = n => String(n).padStart(2, "0");
-  return h > 0 ? (h + ":" + p(m) + ":" + p(sc)) : (p(m) + ":" + p(sc));
 }
 function atFmtHdr(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -823,12 +714,6 @@ function atFmtDur(ms) {
   const h = Math.floor(m / 60), rm = m % 60;
   return rm ? (h + "ч " + rm + "м") : (h + "ч");
 }
-function atFmtBudget(mins) {
-  const m = Math.max(15, Math.round(mins || 180));
-  const h = Math.floor(m / 60), rm = m % 60;
-  return h ? (rm ? (h + "ч " + rm + "м") : (h + "ч")) : (rm + "м");
-}
-
 function atLoadCache() {
   try {
     const raw = JSON.parse(localStorage.getItem(AT_CACHE_KEY) || "null");
@@ -836,9 +721,13 @@ function atLoadCache() {
     if (raw && Array.isArray(raw.entries)) atEntries = raw.entries;
   } catch (e) {}
 }
-function atSaveCache() {
+function atSaveStateCache() {
   try {
-    localStorage.setItem(AT_CACHE_KEY, JSON.stringify({ state: atState, entries: atEntries, ts: Date.now() }));
+    const raw = JSON.parse(localStorage.getItem(AT_CACHE_KEY) || "null") || {};
+    raw.state = atState;
+    raw.ts = Date.now();
+    if (!Array.isArray(raw.entries)) raw.entries = atEntries;
+    localStorage.setItem(AT_CACHE_KEY, JSON.stringify(raw));
   } catch (e) {}
 }
 function atBroadcast(withExam) {
@@ -888,36 +777,40 @@ function atApplyExamRows(examRows) {
   if (lastEndMs) { try { localStorage.setItem("exam-last-study-end-v1", String(lastEndMs)); } catch (e) {} }
   if (showExamLead) loadExamLead(true);
 }
-
-async function atPullCloud(silent) {
+function atCalcTodayAwayMs(nowMs) {
+  const { start: dayStart, end: dayEnd } = atDayBounds(localDateKey(nowMs));
+  const st = atGetState();
+  let awayMs = 0;
+  const addClip = (kind, fs, fe) => {
+    if (kind === "study" || kind === "sleep" || isNaN(fs) || isNaN(fe) || fe <= fs) return;
+    const cs = Math.max(fs, dayStart), ce = Math.min(fe, dayEnd);
+    if (ce > cs) awayMs += (ce - cs);
+  };
+  atEntries.forEach(e => addClip(e.kind, Date.parse(e.started_at), Date.parse(e.ended_at)));
+  if (st.mode_active && st.current_started_at) {
+    addClip(st.current_kind, Date.parse(st.current_started_at), nowMs);
+  }
+  return awayMs;
+}
+async function atPullCloud() {
   if (!sb || !user || !isAdmin) return;
-  if (!silent) { atSyncStatus = "syncing"; atErr = ""; }
   try {
-    const sinceIso = new Date(Date.now() - 125 * 24 * 3600e3).toISOString();
+    const { start: todayStart } = atDayBounds(localDateKey());
     const [stRes, entRes] = await Promise.all([
       sb.from("admin_focus_state").select("*").eq("user_id", user.id).maybeSingle(),
       sb.from("admin_focus_entries")
-        .select("*")
+        .select("id,kind,started_at,ended_at")
         .eq("user_id", user.id)
         .is("deleted_at", null)
-        .gte("ended_at", sinceIso)
+        .gte("ended_at", new Date(todayStart).toISOString())
         .order("started_at", { ascending: true })
     ]);
-    if (stRes.error) throw stRes.error;
-    if (entRes.error) throw entRes.error;
-    atState = stRes.data || atDefaultState();
-    atEntries = entRes.data || [];
-    atSyncStatus = "ok";
-    atErr = "";
-    atSaveCache();
-  } catch (e) {
-    atSyncStatus = "err";
-    if (!silent) atErr = (e && e.message) || "Ошибка синхронизации";
-  }
-  if (!atEditEntry && !atShowAdjustCur) render();
-  else atTick();
+    if (!stRes.error) atState = stRes.data || atDefaultState();
+    if (!entRes.error && Array.isArray(entRes.data)) atEntries = entRes.data;
+    atSaveStateCache();
+  } catch (e) {}
+  atTick();
 }
-
 async function atHeartbeat() {
   if (!sb || !user || !isAdmin) return;
   const st = atState;
@@ -928,17 +821,16 @@ async function atHeartbeat() {
     if (!error && data) {
       if (data.state) atState = data.state;
       if (data.exam_rows) atApplyExamRows(data.exam_rows);
-      atSaveCache();
+      atSaveStateCache();
       atBroadcast(true);
     }
   } catch (e) {}
 }
-
 function initAntiTimer() {
   if (!isAdmin || !user) return;
   atLoadCache();
   startExamLive();
-  atPullCloud(false).then(() => {
+  atPullCloud().then(() => {
     if (atState && atState.mode_active && atState.current_kind === "study") atHeartbeat();
   });
   if (!atTickTimer) {
@@ -951,988 +843,70 @@ function initAntiTimer() {
   }
 }
 function teardownAntiTimer() {
-  showAntiTimer = false;
   atState = null;
   atEntries = [];
-  atEditEntry = null;
-  atShowAdjustCur = false;
   if (atTickTimer) { clearInterval(atTickTimer); atTickTimer = null; }
   if (atHbTimer) { clearInterval(atHbTimer); atHbTimer = null; }
 }
-
-function toggleAntiTimer() {
-  if (!isAdmin) return;
-  showAntiTimer = !showAntiTimer;
-  atErr = "";
-  if (showAntiTimer) {
-    atNeedsCalScroll = true;
-    atPullCloud(true);
-  }
-  render();
-  if (showAntiTimer) atScrollCalRight();
-}
-function atScrollCalRight() {
-  requestAnimationFrame(() => {
-    const w = document.getElementById("atCalWrap");
-    if (w) w.scrollLeft = w.scrollWidth;
-  });
-}
-
-async function atSwitch(modeActive, kind, label, emoji, subject, note) {
-  if (!sb || !user || !isAdmin || atBusy) return;
-  atBusy = true;
-  atErr = "";
-  atShowAdjustCur = false;
-  render();
-  try {
-    const st = atGetState();
-    const { data, error } = await sb.rpc("admin_focus_switch", {
-      p_mode_active: !!modeActive,
-      p_kind: kind || "study",
-      p_label: label || (kind === "study" ? "Учёба" : kind === "sleep" ? "Сон" : "Отдых"),
-      p_emoji: emoji || (kind === "study" ? "📚" : kind === "sleep" ? "😴" : "☕"),
-      p_subject: subject || st.current_subject || "mikra",
-      p_note: note || "",
-      ...atTodayParams()
-    });
-    if (error) throw error;
-    if (data && data.state) atState = data.state;
-    if (data && data.entry) {
-      atEntries = atEntries.filter(x => x.id !== data.entry.id);
-      atEntries.push(data.entry);
-      atEntries.sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
-    }
-    if (data && data.exam_rows) atApplyExamRows(data.exam_rows);
-    atSyncStatus = "ok";
-    atSaveCache();
-    atBroadcast(true);
-  } catch (e) {
-    atErr = (e && e.message) || "Не удалось переключить";
-  }
-  atBusy = false;
-  render();
-}
-
-function atStartMode(kind, subj) {
-  const st = atGetState();
-  const s = subj || st.current_subject || "mikra";
-  if (kind === "sleep") atSwitch(true, "sleep", "Сон", "😴", s, "");
-  else atSwitch(true, "study", "Учёба", "📚", s, "");
-}
-function atStopMode() {
-  if (!confirm("Выключить режим анти-таймера? Текущий отрезок сохранится.")) return;
-  const st = atGetState();
-  atSwitch(false, "study", "Учёба", "📚", st.current_subject || "mikra", "");
-}
-function atReturnToStudy(subj) {
-  const st = atGetState();
-  const s = subj || st.current_subject || "mikra";
-  atSwitch(true, "study", "Учёба", "📚", s, "");
-}
-async function atSelectSubject(subj) {
-  const st = atGetState();
-  if (st.mode_active && st.current_kind === "study") {
-    if (st.current_subject === subj) return;
-    await atSwitch(true, "study", "Учёба", "📚", subj, "");
-  } else {
-    // Remember preferred subject for when returning to study
-    atState = Object.assign({}, st, { current_subject: subj });
-    atSaveCache();
-    render();
-    if (sb && user && isAdmin) {
-      sb.from("admin_focus_state").upsert({
-        user_id: user.id,
-        current_subject: subj,
-        updated_at: new Date().toISOString()
-      }, { onConflict: "user_id" }).then(() => atBroadcast(false)).catch(() => {});
-    }
-  }
-}
-function atSwitchPreset(idx) {
-  const presets = atGetPresets();
-  const p = presets[idx];
-  if (!p) return;
-  const st = atGetState();
-  if (st.mode_active && st.current_kind === p.kind && st.current_label === p.label) return;
-  atSwitch(true, p.kind || "away", p.label, p.emoji || "☕", st.current_subject || "mikra", "");
-}
-async function atStartCustomAction(saveToPresets) {
-  const inp = document.getElementById("atCustomInp");
-  const raw = (inp ? inp.value : atCustomLabel).trim();
-  if (!raw) {
-    atErr = "Напиши название действия";
-    render();
-    return;
-  }
-  const label = raw.slice(0, 40);
-  const emoji = atCustomEmoji || "☕";
-  atCustomLabel = "";
-  atShowEmojiPicker = false;
-  if (saveToPresets) {
-    const cur = atGetPresets().slice();
-    if (!cur.some(x => x.label.toLowerCase() === label.toLowerCase())) {
-      cur.push({ id: "c_" + Date.now().toString(36), label, emoji, kind: "away" });
-      await atSavePresets(cur, true);
-    }
-  }
-  const st = atGetState();
-  await atSwitch(true, "away", label, emoji, st.current_subject || "mikra", "");
-}
-function atPickCustomEmoji(idx) {
-  atCustomEmoji = AT_EMOJIS[idx] || "☕";
-  atShowEmojiPicker = false;
-  render();
-}
-async function atSavePresets(nextPresets, silent) {
-  if (!sb || !user || !isAdmin) return;
-  const st = atGetState();
-  atState = Object.assign({}, st, { presets: nextPresets });
-  atSaveCache();
-  if (!silent) render();
-  try {
-    const { error } = await sb.from("admin_focus_state").upsert({
-      user_id: user.id,
-      presets: nextPresets,
-      updated_at: new Date().toISOString()
-    }, { onConflict: "user_id" });
-    if (error) throw error;
-    atBroadcast(false);
-  } catch (e) {
-    atErr = (e && e.message) || "Ошибка сохранения пресетов";
-    if (!silent) render();
-  }
-}
-function atDeletePreset(idx) {
-  const next = atGetPresets().filter((_, i) => i !== idx);
-  if (!next.length) return;
-  atSavePresets(next, false);
-}
-function atResetPresets() {
-  atSavePresets(AT_DEFAULT_PRESETS.slice(), false);
-}
-async function atSaveBudget(mins) {
-  const v = Math.max(15, Math.min(1440, Math.round(Number(mins) || 180)));
-  const st = atGetState();
-  atState = Object.assign({}, st, { daily_away_budget_minutes: v });
-  atShowBudgetEdit = false;
-  atSaveCache();
-  render();
-  if (!sb || !user || !isAdmin) return;
-  try {
-    const { error } = await sb.from("admin_focus_state").upsert({
-      user_id: user.id,
-      daily_away_budget_minutes: v,
-      updated_at: new Date().toISOString()
-    }, { onConflict: "user_id" });
-    if (error) throw error;
-    atBroadcast(false);
-  } catch (e) {
-    atErr = (e && e.message) || "Ошибка сохранения лимита";
-    render();
-  }
-}
-
-// Adjust currently running activity (backdate if forgot to tap in time)
-function atToggleAdjustCur() {
-  atShowAdjustCur = !atShowAdjustCur;
-  atErr = "";
-  render();
-}
-async function atBackdateCurrent(minsAgo) {
-  if (!sb || !user || !isAdmin || atBusy) return;
-  const st = atGetState();
-  if (!st.mode_active) return;
-  const baseMs = Date.parse(st.current_started_at) || Date.now();
-  const newStartIso = new Date(baseMs - minsAgo * 60000).toISOString();
-  await atApplyAdjustCurrent(newStartIso, true, st.current_label, st.current_emoji, st.current_subject, st.current_note || "");
-}
-async function atSaveAdjustCurrentForm() {
-  const st = atGetState();
-  const startEl = document.getElementById("atAdjStart");
-  const trimEl = document.getElementById("atAdjTrim");
-  const lblEl = document.getElementById("atAdjLbl");
-  const emEl = document.getElementById("atAdjEm");
-  const noteEl = document.getElementById("atAdjNote");
-  const iso = atFromDatetimeLocal(startEl ? startEl.value : "");
-  if (!iso) { atErr = "Укажи корректное время начала"; render(); return; }
-  await atApplyAdjustCurrent(
-    iso,
-    trimEl ? !!trimEl.checked : true,
-    lblEl ? lblEl.value : st.current_label,
-    emEl ? emEl.value : st.current_emoji,
-    st.current_subject,
-    noteEl ? noteEl.value : ""
-  );
-}
-async function atApplyAdjustCurrent(newStartIso, trimPrev, label, emoji, subject, note) {
-  if (!sb || !user || !isAdmin || atBusy) return;
-  atBusy = true;
-  atErr = "";
-  render();
-  try {
-    const { data, error } = await sb.rpc("admin_focus_adjust_current", {
-      p_new_started_at: newStartIso,
-      p_trim_prev: !!trimPrev,
-      p_label: label || "",
-      p_emoji: emoji || "",
-      p_subject: subject || "mikra",
-      p_note: note || "",
-      ...atTodayParams()
-    });
-    if (error) throw error;
-    if (data && data.state) atState = data.state;
-    if (data && data.exam_rows) atApplyExamRows(data.exam_rows);
-    atShowAdjustCur = false;
-    atSaveCache();
-    atBroadcast(true);
-    await atPullCloud(true);
-  } catch (e) {
-    atErr = (e && e.message) || "Не удалось обновить время";
-  }
-  atBusy = false;
-  render();
-}
-
-// Edit or manually add a past entry
-function atOpenNewEntry() {
-  const todayStr = localDateKey();
-  const { start: dayStart } = atDayBounds(atSelectedDate);
-  let eMs, sMs;
-  if (atSelectedDate === todayStr) {
-    eMs = Date.now();
-    sMs = eMs - 30 * 60000;
-  } else {
-    sMs = dayStart + 10 * 3600e3;
-    eMs = sMs + 30 * 60000;
-  }
-  atEditEntry = {
-    id: null,
-    kind: "away",
-    label: "Отдых",
-    emoji: "🛋",
-    subject: atGetState().current_subject || "mikra",
-    startLocal: atToDatetimeLocal(sMs),
-    endLocal: atToDatetimeLocal(eMs),
-    note: ""
-  };
-  atErr = "";
-  render();
-}
-function atOpenEditEntryById(id) {
-  const row = atEntries.find(x => x.id === id);
-  if (!row) return;
-  atEditEntry = {
-    id: row.id,
-    kind: row.kind,
-    label: row.label,
-    emoji: row.emoji,
-    subject: row.subject || atGetState().current_subject || "mikra",
-    startLocal: atToDatetimeLocal(Date.parse(row.started_at)),
-    endLocal: atToDatetimeLocal(Date.parse(row.ended_at)),
-    note: row.note || ""
-  };
-  atErr = "";
-  render();
-}
-function atCancelEditEntry() {
-  atEditEntry = null;
-  atErr = "";
-  render();
-}
-function atSetEditKind(k) {
-  if (!atEditEntry) return;
-  atSyncEditInputs();
-  atEditEntry.kind = k;
-  if (k === "study") { atEditEntry.label = "Учёба"; atEditEntry.emoji = "📚"; }
-  else if (k === "sleep") { atEditEntry.label = "Сон"; atEditEntry.emoji = "😴"; }
-  else if (atEditEntry.label === "Учёба" || atEditEntry.label === "Сон") { atEditEntry.label = "Отдых"; atEditEntry.emoji = "🛋"; }
-  render();
-}
-function atSetEditSubj(s) {
-  if (!atEditEntry) return;
-  atSyncEditInputs();
-  atEditEntry.subject = s;
-  render();
-}
-function atApplyEditPreset(idx) {
-  if (!atEditEntry) return;
-  atSyncEditInputs();
-  const p = atGetPresets()[idx];
-  if (!p) return;
-  atEditEntry.kind = p.kind || "away";
-  atEditEntry.label = p.label;
-  atEditEntry.emoji = p.emoji;
-  render();
-}
-function atSyncEditInputs() {
-  if (!atEditEntry) return;
-  const l = document.getElementById("atEdLbl"), e = document.getElementById("atEdEm");
-  const s = document.getElementById("atEdStart"), en = document.getElementById("atEdEnd"), n = document.getElementById("atEdNote");
-  if (l) atEditEntry.label = l.value;
-  if (e) atEditEntry.emoji = e.value;
-  if (s) atEditEntry.startLocal = s.value;
-  if (en) atEditEntry.endLocal = en.value;
-  if (n) atEditEntry.note = n.value;
-}
-async function atSaveEntryForm() {
-  if (!sb || !user || !isAdmin || !atEditEntry || atBusy) return;
-  atSyncEditInputs();
-  const sIso = atFromDatetimeLocal(atEditEntry.startLocal);
-  const eIso = atFromDatetimeLocal(atEditEntry.endLocal);
-  if (!sIso || !eIso || Date.parse(eIso) <= Date.parse(sIso)) {
-    atErr = "Время окончания должно быть позже времени начала";
-    render();
-    return;
-  }
-  atBusy = true;
-  atErr = "";
-  render();
-  try {
-    const { data, error } = await sb.rpc("admin_focus_upsert_entry", {
-      p_id: atEditEntry.id,
-      p_kind: atEditEntry.kind,
-      p_label: (atEditEntry.label || "").trim() || (atEditEntry.kind === "study" ? "Учёба" : atEditEntry.kind === "sleep" ? "Сон" : "Отдых"),
-      p_emoji: (atEditEntry.emoji || "").trim() || (atEditEntry.kind === "study" ? "📚" : atEditEntry.kind === "sleep" ? "😴" : "☕"),
-      p_subject: atEditEntry.kind === "study" ? (atEditEntry.subject || "mikra") : null,
-      p_started_at: sIso,
-      p_ended_at: eIso,
-      p_note: (atEditEntry.note || "").trim(),
-      ...atTodayParams()
-    });
-    if (error) throw error;
-    if (data && data.entry) {
-      atEntries = atEntries.filter(x => x.id !== data.entry.id);
-      atEntries.push(data.entry);
-      atEntries.sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
-    }
-    if (data && data.exam_rows) atApplyExamRows(data.exam_rows);
-    atEditEntry = null;
-    atSaveCache();
-    atBroadcast(true);
-  } catch (e) {
-    atErr = (e && e.message) || "Ошибка сохранения записи";
-  }
-  atBusy = false;
-  render();
-}
-async function atDeleteEntryById(id) {
-  if (!sb || !user || !isAdmin || atBusy) return;
-  if (!confirm("Удалить эту запись?")) return;
-  atBusy = true;
-  atErr = "";
-  render();
-  try {
-    const { data, error } = await sb.rpc("admin_focus_delete_entry", {
-      p_id: id,
-      p_today_date: localDateKey()
-    });
-    if (error) throw error;
-    atEntries = atEntries.filter(x => x.id !== id);
-    if (atEditEntry && atEditEntry.id === id) atEditEntry = null;
-    if (data && data.exam_rows) atApplyExamRows(data.exam_rows);
-    atSaveCache();
-    atBroadcast(true);
-  } catch (e) {
-    atErr = (e && e.message) || "Не удалось удалить запись";
-  }
-  atBusy = false;
-  render();
-}
-
-// Date navigation & aggregation
-function atSelectDate(dateKey) {
-  atSelectedDate = dateKey;
-  atEditEntry = null;
-  render();
-}
-function atShiftDate(delta) {
-  const [y, m, d] = atSelectedDate.split("-").map(Number);
-  const dt = new Date(y, m - 1, d + delta);
-  const next = localDateKey(dt.getTime());
-  const today = localDateKey();
-  atSelectedDate = next > today ? today : next;
-  atEditEntry = null;
-  render();
-}
-
-function atBuildDayData(dateKey, nowMs) {
-  const { start: dayStart, end: dayEnd } = atDayBounds(dateKey);
-  const st = atGetState();
-  const segments = [];
-  let studyMs = 0, awayMs = 0, sleepMs = 0, studyCount = 0;
-  const actionTotals = new Map();
-
-  const pushClip = (item, isLive) => {
-    const fs = Date.parse(item.started_at);
-    const fe = isLive ? nowMs : Date.parse(item.ended_at);
-    if (isNaN(fs) || isNaN(fe) || fe <= fs) return;
-    const cs = Math.max(fs, dayStart);
-    const ce = Math.min(fe, dayEnd);
-    if (ce <= cs) return;
-    const durMs = ce - cs;
-    if (item.kind === "study") { studyMs += durMs; studyCount++; }
-    else if (item.kind === "sleep") { sleepMs += durMs; }
-    else { awayMs += durMs; }
-
-    if (item.kind !== "study") {
-      const k = item.kind + "|" + (item.label || "");
-      const prev = actionTotals.get(k);
-      if (prev) prev.ms += durMs;
-      else actionTotals.set(k, { kind: item.kind, emoji: item.emoji || (item.kind === "sleep" ? "😴" : "☕"), label: item.label || "Отдых", ms: durMs });
-    }
-    segments.push({
-      id: item.id || null,
-      isLive: !!isLive,
-      kind: item.kind,
-      label: item.label,
-      emoji: item.emoji,
-      subject: item.subject || null,
-      note: item.note || "",
-      clipStart: cs,
-      clipEnd: ce,
-      fullStart: fs,
-      fullEnd: fe,
-      durMs,
-      fullDurMs: fe - fs,
-      spannedBefore: fs < dayStart,
-      spannedAfter: !isLive && fe > dayEnd
-    });
-  };
-
-  atEntries.forEach(e => pushClip(e, false));
-  if (st.mode_active && st.current_started_at) {
-    pushClip({
-      id: null,
-      kind: st.current_kind,
-      label: st.current_label,
-      emoji: st.current_emoji,
-      subject: st.current_kind === "study" ? st.current_subject : null,
-      note: st.current_note || "",
-      started_at: st.current_started_at
-    }, true);
-  }
-  segments.sort((a, b) => a.clipStart - b.clipStart);
-  const byAction = Array.from(actionTotals.values()).sort((a, b) => b.ms - a.ms);
-  return { dateKey, studyMs, awayMs, sleepMs, studyCount, segments, byAction };
-}
-
-function atBuildHeatmap(nowMs) {
-  const st = atGetState();
-  const budgetMs = (st.daily_away_budget_minutes || 180) * 60000;
-  const map = {};
-  const addSpan = (kind, fs, fe) => {
-    if (isNaN(fs) || isNaN(fe) || fe <= fs) return;
-    let cur = fs;
-    let guard = 0;
-    while (cur < fe && guard < 14) {
-      guard++;
-      const dk = localDateKey(cur);
-      const { end: nextMid } = atDayBounds(dk);
-      const segEnd = Math.min(fe, nextMid);
-      const dt = segEnd - cur;
-      if (!map[dk]) map[dk] = { studyMs: 0, awayMs: 0, sleepMs: 0, hasData: true };
-      if (kind === "study") map[dk].studyMs += dt;
-      else if (kind === "sleep") map[dk].sleepMs += dt;
-      else map[dk].awayMs += dt;
-      cur = segEnd;
-    }
-  };
-  atEntries.forEach(e => addSpan(e.kind, Date.parse(e.started_at), Date.parse(e.ended_at)));
-  if (st.mode_active && st.current_started_at) {
-    addSpan(st.current_kind, Date.parse(st.current_started_at), nowMs);
-  }
-
-  // 16-week Eclipsa-style calendar grid (Mon..Sun)
-  const today = new Date(nowMs);
-  const todayKey = localDateKey(nowMs);
-  const totalWeeks = 16;
-  const dow = (today.getDay() + 6) % 7;
-  const endSun = new Date(today.getFullYear(), today.getMonth(), today.getDate() + (6 - dow));
-  const startMon = new Date(endSun.getFullYear(), endSun.getMonth(), endSun.getDate() - totalWeeks * 7 + 1);
-
-  const weeks = [];
-  const cursor = new Date(startMon);
-  for (let w = 0; w < totalWeeks; w++) {
-    const col = [];
-    for (let r = 0; r < 7; r++) {
-      const key = localDateKey(cursor.getTime());
-      const info = map[key] || { studyMs: 0, awayMs: 0, sleepMs: 0, hasData: false };
-      let cls = "";
-      if (info.hasData) {
-        if (info.awayMs <= budgetMs * 0.5 && info.studyMs >= 1800000) cls = "c4";
-        else if (info.awayMs <= budgetMs) cls = "c3";
-        else if (info.awayMs <= budgetMs * 1.4) cls = "c2";
-        else cls = "c1";
-      }
-      col.push({ date: key, isFuture: key > todayKey, cls, ...info });
-      cursor.setDate(cursor.getDate() + 1);
-    }
-    weeks.push(col);
-  }
-
-  // Budget streak (consecutive days within budget ending today or yesterday)
-  let streak = 0;
-  const sCur = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const todayInfo = map[todayKey];
-  if (!todayInfo || !todayInfo.hasData) sCur.setDate(sCur.getDate() - 1);
-  while (true) {
-    const dk = localDateKey(sCur.getTime());
-    const inf = map[dk];
-    if (inf && inf.hasData && inf.awayMs <= budgetMs) {
-      streak++;
-      sCur.setDate(sCur.getDate() - 1);
-    } else break;
-  }
-
-  return { weeks, streak, budgetMs };
-}
-
 function renderAntiTimerBtn() {
   const st = atGetState();
   const now = Date.now();
-  let txt = "⏳", bCol = showAntiTimer ? "var(--ac)" : "var(--bd)", tCol = showAntiTimer ? "var(--ac)" : "var(--tx)", title = "Анти-таймер (учёба по умолчанию)";
+  let txt = "⏳", bCol = "var(--bd)", tCol = "var(--tx)", title = "Открыть Анти-таймер (учёба по умолчанию)";
   if (st.mode_active) {
     const dur = Math.max(0, now - (Date.parse(st.current_started_at) || now));
     if (st.current_kind === "study") {
       txt = `<span class="live-dot" style="margin-right:2px"></span>${atFmtHdr(dur)}`;
       bCol = "var(--ok)";
       tCol = "var(--ok)";
-      title = "Учусь (" + (AT_SUBJ_META[st.current_subject] ? AT_SUBJ_META[st.current_subject].name : "Учёба") + ") · " + atFmtDur(dur);
+      title = "Учусь (" + (AT_SUBJ_META[st.current_subject] ? AT_SUBJ_META[st.current_subject].name : "Учёба") + ") · " + atFmtDur(dur) + " · открыть Анти-таймер";
     } else if (st.current_kind === "sleep") {
       txt = "😴 " + atFmtHdr(dur);
       bCol = "var(--slp)";
       tCol = "var(--slp)";
-      title = "Сон · " + atFmtDur(dur);
+      title = "Сон · " + atFmtDur(dur) + " · открыть Анти-таймер";
     } else {
-      const td = atBuildDayData(localDateKey(now), now);
-      const over = td.awayMs > (st.daily_away_budget_minutes || 180) * 60000;
+      const over = atCalcTodayAwayMs(now) > (st.daily_away_budget_minutes || 180) * 60000;
       txt = esc(st.current_emoji || "☕") + " " + atFmtHdr(dur);
       bCol = over ? "var(--bad)" : "var(--mid)";
       tCol = over ? "var(--bad)" : "var(--mid)";
-      title = (st.current_label || "Вне учёбы") + " · " + atFmtDur(dur);
+      title = (st.current_label || "Вне учёбы") + " · " + atFmtDur(dur) + " · открыть Анти-таймер";
     }
   }
-  return `<button id="atHdrBtn" class="s" style="width:auto;margin:0;padding:6px 9px;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;border-color:${bCol};color:${tCol};font-variant-numeric:tabular-nums" onclick="toggleAntiTimer()" title="${esc(title)}">${txt}</button>`;
+  return `<button id="atHdrBtn" class="s adm-pin" style="width:auto;margin:0;padding:6px 9px;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;border-color:${bCol};color:${tCol};font-variant-numeric:tabular-nums" onclick="location.href='./anti-timer.html'" title="${esc(title + " · только админ")}">${txt}</button>`;
 }
-
 function atTick() {
   if (!isAdmin) return;
   const now = Date.now();
   const todayStr = localDateKey(now);
   if (todayStr !== atLastRenderDay) {
-    if (atSelectedDate === atLastRenderDay) atSelectedDate = todayStr;
     atLastRenderDay = todayStr;
-    if (showAntiTimer) render();
-    return;
+    atPullCloud();
   }
   const st = atGetState();
   const btn = document.getElementById("atHdrBtn");
-  const td = st.mode_active ? atBuildDayData(todayStr, now) : null;
+  if (!btn) return;
   const budgetMs = (st.daily_away_budget_minutes || 180) * 60000;
-
-  if (btn) {
-    if (!st.mode_active) {
-      btn.innerHTML = "⏳";
-      btn.style.borderColor = showAntiTimer ? "var(--ac)" : "var(--bd)";
-      btn.style.color = showAntiTimer ? "var(--ac)" : "var(--tx)";
-    } else {
-      const dur = Math.max(0, now - (Date.parse(st.current_started_at) || now));
-      if (st.current_kind === "study") {
-        btn.innerHTML = `<span class="live-dot" style="margin-right:2px"></span>${atFmtHdr(dur)}`;
-        btn.style.borderColor = "var(--ok)";
-        btn.style.color = "var(--ok)";
-      } else if (st.current_kind === "sleep") {
-        btn.textContent = "😴 " + atFmtHdr(dur);
-        btn.style.borderColor = "var(--slp)";
-        btn.style.color = "var(--slp)";
-      } else {
-        const over = td && td.awayMs > budgetMs;
-        btn.textContent = (st.current_emoji || "☕") + " " + atFmtHdr(dur);
-        btn.style.borderColor = over ? "var(--bad)" : "var(--mid)";
-        btn.style.color = over ? "var(--bad)" : "var(--mid)";
-      }
-    }
-  }
-
-  if (!showAntiTimer || !st.mode_active || !td) return;
-  const curDur = Math.max(0, now - (Date.parse(st.current_started_at) || now));
-  const clk = document.querySelector("[data-at-live-dur]");
-  if (clk) clk.textContent = atFmtClock(curDur);
-  const liveRow = document.querySelector("[data-at-live-row]");
-  if (liveRow) liveRow.textContent = atFmtDur(curDur);
-
-  const elAway = document.querySelector("[data-at-today-away]");
-  const elStudy = document.querySelector("[data-at-today-study]");
-  const elSleep = document.querySelector("[data-at-today-sleep]");
-  const elPct = document.querySelector("[data-at-today-pct]");
-  const elFill = document.querySelector("[data-at-budget-fill]");
-  const elNote = document.querySelector("[data-at-budget-note]");
-  const hero = document.querySelector("[data-at-hero]");
-
-  const ratio = td.awayMs / Math.max(1, budgetMs);
-  const over = td.awayMs > budgetMs;
-  const bColor = over ? "var(--bad)" : (ratio >= 0.7 ? "var(--mid)" : "var(--ok)");
-  const awakeMs = td.studyMs + td.awayMs;
-  const studyPct = awakeMs > 0 ? Math.round((td.studyMs / awakeMs) * 100) : 0;
-
-  if (elAway) { elAway.textContent = atFmtDur(td.awayMs); elAway.style.color = bColor; }
-  if (elStudy) elStudy.textContent = atFmtDur(td.studyMs);
-  if (elSleep) elSleep.textContent = atFmtDur(td.sleepMs);
-  if (elPct) elPct.textContent = awakeMs > 0 ? (studyPct + "% бодрств.") : "сегодня";
-  if (elFill) {
-    elFill.style.width = Math.min(100, Math.round(ratio * 100)) + "%";
-    elFill.style.background = bColor;
-  }
-  if (elNote) {
-    elNote.style.color = bColor;
-    elNote.textContent = over
-      ? ("⚠️ Превышен на " + atFmtDur(td.awayMs - budgetMs))
-      : ("🔥 Осталось " + atFmtDur(budgetMs - td.awayMs) + " в лимите");
-  }
-  if (hero && st.current_kind === "away") {
-    hero.classList.toggle("over", over);
-  }
-}
-
-function renderAntiTimerBox() {
-  const st = atGetState();
-  const now = Date.now();
-  const todayStr = localDateKey(now);
-  atLastRenderDay = todayStr;
-  const budgetMins = st.daily_away_budget_minutes || 180;
-  const budgetMs = budgetMins * 60000;
-  const td = atBuildDayData(todayStr, now);
-  const selDay = atSelectedDate === todayStr ? td : atBuildDayData(atSelectedDate, now);
-  const hm = atBuildHeatmap(now);
-  const presets = atGetPresets();
-
-  const curSubj = AT_SUBJ_META[st.current_subject] || AT_SUBJ_META.mikra;
-  const curDur = st.mode_active ? Math.max(0, now - (Date.parse(st.current_started_at) || now)) : 0;
-  const ratio = td.awayMs / Math.max(1, budgetMs);
-  const over = td.awayMs > budgetMs;
-  const bColor = over ? "var(--bad)" : (ratio >= 0.7 ? "var(--mid)" : "var(--ok)");
-  const awakeMs = td.studyMs + td.awayMs;
-  const studyPct = awakeMs > 0 ? Math.round((td.studyMs / awakeMs) * 100) : 0;
-
-  const syncIco = atSyncStatus === "syncing" ? "⏳" : atSyncStatus === "err" ? "⚠️" : "☁️";
-
-  // 1) Hero Live State Card
-  const subjButtons = ["mikra", "patan", "other"].map(sk => {
-    const sm = AT_SUBJ_META[sk];
-    const active = st.current_subject === sk;
-    return `<button class="at-pill ${active ? (st.mode_active && st.current_kind === "study" ? "ok" : "on") : ""}" onclick="atSelectSubject('${sk}')" ${atBusy ? "disabled" : ""}>${sm.icon} ${sm.name}</button>`;
-  }).join("");
-
-  let adjustHtml = "";
-  if (atShowAdjustCur && st.mode_active) {
-    adjustHtml = `<div class="at-form">
-      <div style="font-weight:700;margin-bottom:4px">✎ Исправить текущее действие</div>
-      <div class="mu" style="font-size:11.5px;margin-bottom:6px">Забыл нажать вовремя? Сдвинь начало назад (предыдущая запись подрежется автоматически):</div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
-        ${[5, 10, 15, 30, 60].map(m => `<button class="at-pill" onclick="atBackdateCurrent(${m})" ${atBusy ? "disabled" : ""}>−${m === 60 ? "1ч" : (m + "м")}</button>`).join("")}
-      </div>
-      <div class="at-form-row">
-        <div>
-          <label>Точное время начала</label>
-          <input id="atAdjStart" type="datetime-local" value="${atToDatetimeLocal(Date.parse(st.current_started_at) || now)}">
-        </div>
-        ${st.current_kind !== "study" ? `<div>
-          <label>Название и эмодзи</label>
-          <div style="display:flex;gap:5px">
-            <input id="atAdjEm" type="text" maxlength="4" value="${esc(st.current_emoji || "☕")}" style="width:48px;text-align:center">
-            <input id="atAdjLbl" type="text" maxlength="40" value="${esc(st.current_label || "")}" style="flex:1">
-          </div>
-        </div>` : `<div>
-          <label>Заметка (необязательно)</label>
-          <input id="atAdjNote" type="text" maxlength="100" value="${esc(st.current_note || "")}" placeholder="Напр. билеты 1–5">
-        </div>`}
-      </div>
-      ${st.current_kind !== "study" ? `<label>Заметка (необязательно)</label><input id="atAdjNote" type="text" maxlength="100" value="${esc(st.current_note || "")}" placeholder="Напр. завтрак, магазин">` : ""}
-      <label style="display:flex;align-items:center;gap:6px;margin-top:8px;cursor:pointer;color:var(--tx)">
-        <input id="atAdjTrim" type="checkbox" checked style="width:16px;height:16px;margin:0;accent-color:var(--ac)">
-        <span>Подрезать конец предыдущей записи</span>
-      </label>
-      <div class="row" style="margin-top:8px">
-        <button onclick="atSaveAdjustCurrentForm()" ${atBusy ? "disabled" : ""} style="padding:8px 12px;font-size:13px">Сохранить</button>
-        <button class="s" onclick="atToggleAdjustCur()" style="padding:8px 12px;font-size:13px">Отмена</button>
-      </div>
-    </div>`;
-  }
-
-  let heroHtml = "";
   if (!st.mode_active) {
-    heroHtml = `<div class="at-hero">
-      <div style="font-weight:700;font-size:14.5px">Учёба по умолчанию</div>
-      <div class="mu" style="font-size:12px;margin-top:3px">В основе ты учишься, а засекаешь только дела вне учёбы. Время учёбы синхронизируется с выбранным предметом.</div>
-      <div class="at-subrow">${subjButtons}</div>
-      <div class="row" style="margin-top:10px">
-        <button class="ok" onclick="atStartMode('study')" ${atBusy ? "disabled" : ""} style="padding:10px 12px;font-size:13.5px">▶ Включить (учусь)</button>
-        <button class="s" onclick="atStartMode('sleep')" ${atBusy ? "disabled" : ""} style="padding:10px 12px;font-size:13.5px;border-color:var(--slp);color:var(--slp)">😴 Пошёл спать</button>
-      </div>
-    </div>`;
-  } else if (st.current_kind === "study") {
-    heroHtml = `<div class="at-hero study" data-at-hero>
-      <div style="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px">
-        <span style="color:var(--ok);font-weight:700"><span class="live-dot"></span>Учусь сейчас</span>
-        <span class="mu">· с ${fmtIdxHM(Date.parse(st.current_started_at))}</span>
-        <button class="at-mini-btn" onclick="atToggleAdjustCur()" title="Изменить время начала">✎ начало</button>
-      </div>
-      <div class="at-clock" style="color:var(--ok)" data-at-live-dur>${atFmtClock(curDur)}</div>
-      <div class="at-subrow">${subjButtons}</div>
-      <div class="mu" style="font-size:11.5px;margin-top:7px">Отвлекаешься? Нажми действие ниже — учёба сохранится автоматически ↓</div>
-      ${adjustHtml}
-    </div>`;
-  } else if (st.current_kind === "sleep") {
-    heroHtml = `<div class="at-hero sleep" data-at-hero>
-      <div style="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px">
-        <span style="color:var(--slp);font-weight:700">😴 Сон</span>
-        <span class="mu">· с ${fmtIdxHM(Date.parse(st.current_started_at))}</span>
-        <button class="at-mini-btn" onclick="atToggleAdjustCur()" title="Изменить время начала">✎ начало</button>
-      </div>
-      <div class="at-clock" style="color:var(--slp)" data-at-live-dur>${atFmtClock(curDur)}</div>
-      <button class="ok" onclick="atReturnToStudy()" ${atBusy ? "disabled" : ""} style="margin-top:8px;padding:10px 14px;font-size:14px">☀️ Проснулся — к учёбе (${curSubj.icon} ${curSubj.name})</button>
-      <div class="mu" style="font-size:11.5px;margin-top:6px">Или нажми действие ниже (напр. 🚿 Душ / 🍳 Еда) — сон закроется сам</div>
-      ${adjustHtml}
-    </div>`;
+    btn.innerHTML = "⏳";
+    btn.style.borderColor = "var(--bd)";
+    btn.style.color = "var(--tx)";
   } else {
-    const otherSubj = st.current_subject === "mikra" ? "patan" : "mikra";
-    const om = AT_SUBJ_META[otherSubj];
-    heroHtml = `<div class="at-hero away ${over ? "over" : ""}" data-at-hero>
-      <div style="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px">
-        <span style="color:${over ? "var(--bad)" : "var(--mid)"};font-weight:700">${esc(st.current_emoji || "☕")} ${esc(st.current_label || "Вне учёбы")}</span>
-        <span class="mu">· с ${fmtIdxHM(Date.parse(st.current_started_at))}</span>
-        <button class="at-mini-btn" onclick="atToggleAdjustCur()" title="Изменить время начала">✎ начало</button>
-      </div>
-      <div class="at-clock" style="color:${over ? "var(--bad)" : "var(--mid)"}" data-at-live-dur>${atFmtClock(curDur)}</div>
-      <button class="ok" onclick="atReturnToStudy()" ${atBusy ? "disabled" : ""} style="margin-top:8px;padding:10px 14px;font-size:14px">📚 Вернуться к учёбе (${curSubj.icon} ${curSubj.name})</button>
-      <div class="at-subrow">
-        <button class="at-pill" onclick="atReturnToStudy('${otherSubj}')" ${atBusy ? "disabled" : ""}>→ ${om.icon} ${om.name}</button>
-        ${st.current_subject !== "other" ? `<button class="at-pill" onclick="atReturnToStudy('other')" ${atBusy ? "disabled" : ""}>→ 📚 Другое</button>` : ""}
-      </div>
-      ${adjustHtml}
-    </div>`;
-  }
-
-  // 2) Motivational Daily Budget Card (Sleep Separate!)
-  let budgetEditHtml = "";
-  if (atShowBudgetEdit) {
-    budgetEditHtml = `<div style="margin-top:8px;padding:9px;border-radius:10px;background:var(--bg);border:1px solid var(--bd)">
-      <div style="font-size:11.5px;color:var(--mu);margin-bottom:6px">Дневной лимит времени вне учёбы (без сна):</div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">
-        ${[60, 90, 120, 150, 180, 240, 300].map(m => `<button class="at-pill ${budgetMins === m ? "on" : ""}" onclick="atSaveBudget(${m})">${atFmtBudget(m)}</button>`).join("")}
-      </div>
-      <div class="at-custom" style="margin-top:4px">
-        <input id="atBudInp" type="number" min="15" max="1440" step="15" value="${budgetMins}" placeholder="Минут">
-        <button onclick="atSaveBudget(document.getElementById('atBudInp').value)">Ок</button>
-        <button class="s" onclick="atShowBudgetEdit=false;render()">✕</button>
-      </div>
-    </div>`;
-  }
-
-  const budgetHtml = `
-    <div class="at-kpis">
-      <div class="at-kpi">
-        <div class="lbl">Вне учёбы</div>
-        <div class="val" style="color:${bColor}" data-at-today-away>${atFmtDur(td.awayMs)}</div>
-        <div class="sub">лимит ${atFmtBudget(budgetMins)}</div>
-      </div>
-      <div class="at-kpi">
-        <div class="lbl">Учёба</div>
-        <div class="val" style="color:var(--ok)" data-at-today-study>${atFmtDur(td.studyMs)}</div>
-        <div class="sub" data-at-today-pct>${awakeMs > 0 ? (studyPct + "% бодрств.") : "сегодня"}</div>
-      </div>
-      <div class="at-kpi">
-        <div class="lbl">Сон</div>
-        <div class="val" style="color:var(--slp)" data-at-today-sleep>${atFmtDur(td.sleepMs)}</div>
-        <div class="sub">отдельно</div>
-      </div>
-    </div>
-    <div class="at-bbar"><i data-at-budget-fill style="width:${Math.min(100, Math.round(ratio * 100))}%;background:${bColor}"></i></div>
-    <div class="at-bmeta">
-      <span data-at-budget-note style="color:${bColor};font-weight:600">${over ? ("⚠️ Превышен на " + atFmtDur(td.awayMs - budgetMs)) : ("🔥 Осталось " + atFmtDur(budgetMs - td.awayMs) + " в лимите")}</span>
-      <button class="at-mini-btn" style="border-color:var(--bd);color:var(--tx);padding:2px 8px" onclick="atShowBudgetEdit=!atShowBudgetEdit;render()">🎯 Лимит: ${atFmtBudget(budgetMins)}</button>
-    </div>
-    ${budgetEditHtml}
-  `;
-
-  // 3) Quick Action Switcher + Custom Action
-  const presetChips = presets.map((p, idx) => {
-    const isCur = st.mode_active && st.current_kind === p.kind && st.current_label === p.label;
-    const isSlp = p.kind === "sleep";
-    if (atManagePresets) {
-      return `<button class="at-chip ${isSlp ? "slp" : ""}" onclick="atDeletePreset(${idx})" title="Удалить пресет">${esc(p.emoji)} ${esc(p.label)} <span class="at-chip-del">×</span></button>`;
+    const dur = Math.max(0, now - (Date.parse(st.current_started_at) || now));
+    if (st.current_kind === "study") {
+      btn.innerHTML = `<span class="live-dot" style="margin-right:2px"></span>${atFmtHdr(dur)}`;
+      btn.style.borderColor = "var(--ok)";
+      btn.style.color = "var(--ok)";
+    } else if (st.current_kind === "sleep") {
+      btn.textContent = "😴 " + atFmtHdr(dur);
+      btn.style.borderColor = "var(--slp)";
+      btn.style.color = "var(--slp)";
+    } else {
+      const over = atCalcTodayAwayMs(now) > budgetMs;
+      btn.textContent = (st.current_emoji || "☕") + " " + atFmtHdr(dur);
+      btn.style.borderColor = over ? "var(--bad)" : "var(--mid)";
+      btn.style.color = over ? "var(--bad)" : "var(--mid)";
     }
-    return `<button class="at-chip ${isSlp ? "slp" : ""} ${isCur ? "cur" : ""}" onclick="atSwitchPreset(${idx})" ${atBusy ? "disabled" : ""}>${esc(p.emoji)} ${esc(p.label)}</button>`;
-  }).join("");
-
-  const emojiPickerHtml = atShowEmojiPicker
-    ? `<div class="at-em-grid">${AT_EMOJIS.map((em, i) => `<button class="at-em-btn ${atCustomEmoji === em ? "on" : ""}" onclick="atPickCustomEmoji(${i})">${em}</button>`).join("")}</div>`
-    : "";
-
-  const actionsHtml = `<div class="at-sec">
-    <div class="at-sec-hdr">
-      <span>⚡ Засечь действие</span>
-      <div style="display:flex;gap:5px;align-items:center">
-        ${atManagePresets ? `<button class="at-mini-btn" style="border-color:var(--bd)" onclick="atResetPresets()">Сбросить</button>` : ""}
-        <button class="at-mini-btn" style="${atManagePresets ? "border-color:var(--ac);color:var(--ac)" : ""}" onclick="atManagePresets=!atManagePresets;render()">${atManagePresets ? "Готово" : "⚙ Пресеты"}</button>
-      </div>
-    </div>
-    <div class="at-presets">${presetChips}</div>
-    <div class="at-custom">
-      <button class="s" style="padding:7px 9px;font-size:15px" onclick="atShowEmojiPicker=!atShowEmojiPicker;render()" title="Выбрать эмодзи">${esc(atCustomEmoji)}</button>
-      <input id="atCustomInp" type="text" maxlength="40" value="${esc(atCustomLabel)}" oninput="atCustomLabel=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();atStartCustomAction(false);}" placeholder="Своё действие (чай, магазин...)">
-      <button onclick="atStartCustomAction(false)" ${atBusy ? "disabled" : ""} title="Запустить сейчас">▶</button>
-      <button class="s" onclick="atStartCustomAction(true)" ${atBusy ? "disabled" : ""} title="Сохранить в пресеты и запустить">+</button>
-    </div>
-    ${emojiPickerHtml}
-  </div>`;
-
-  // 4) Eclipsa-Style Calendar Heatmap
-  const calCols = hm.weeks.map(col => `<div class="at-cal-col">${col.map(c => {
-    const tip = c.hasData
-      ? `${c.date}: Учёба ${atFmtDur(c.studyMs)} · Вне учёбы ${atFmtDur(c.awayMs)} · Сон ${atFmtDur(c.sleepMs)}`
-      : `${c.date}: нет записей`;
-    const selCls = c.date === atSelectedDate ? " sel" : "";
-    return `<button class="at-cell ${c.cls}${selCls}" ${c.isFuture ? "disabled" : `onclick="atSelectDate('${c.date}')"`} title="${esc(tip)}"></button>`;
-  }).join("")}</div>`).join("");
-
-  const calHtml = `<div class="at-sec">
-    <div class="at-sec-hdr">
-      <span>📅 Календарь</span>
-      <span style="font-size:11.5px;color:${hm.streak ? "var(--ok)" : "var(--mu)"};font-weight:700">🔥 В лимите: ${hm.streak} дн.</span>
-    </div>
-    <div class="at-cal-wrap" id="atCalWrap">
-      <div class="at-cal">
-        <div class="at-cal-days"><span>Пн</span><span>Ср</span><span>Пт</span><span>Вс</span></div>
-        ${calCols}
-      </div>
-    </div>
-    <div class="at-legend" style="margin-top:4px;justify-content:space-between;flex-wrap:wrap">
-      <span>Нажми на день, чтобы открыть его сессии</span>
-      <span style="display:inline-flex;align-items:center;gap:4px">
-        <span class="sq" style="background:rgba(148,163,184,.16)"></span>нет
-        <span class="sq" style="background:#16a34a"></span>≤50%
-        <span class="sq" style="background:rgba(34,197,94,.5)"></span>в лимите
-        <span class="sq" style="background:rgba(245,158,11,.7)"></span>выше
-        <span class="sq" style="background:rgba(239,68,68,.78)"></span>много
-      </span>
-    </div>
-  </div>`;
-
-  // 5) Selected Day 24h Bar + Per-Action Breakdown + Session List (like study timer!)
-  const selDateLbl = new Date(atSelectedDate + "T12:00:00").toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "long" });
-  const { start: selStartMs } = atDayBounds(atSelectedDate);
-  const barBlocks = selDay.segments.map(seg => {
-    const leftPct = Math.max(0, ((seg.clipStart - selStartMs) / 86400000) * 100);
-    const widthPct = Math.max(0.8, (seg.durMs / 86400000) * 100);
-    const col = seg.kind === "study" ? "var(--ok)" : seg.kind === "sleep" ? "var(--slp)" : "var(--mid)";
-    const tip = `${seg.label} (${fmtIdxHM(seg.clipStart)}–${seg.isLive ? "…" : fmtIdxHM(seg.clipEnd)} · ${atFmtDur(seg.durMs)})`;
-    return `<i style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%;background:${col}" title="${esc(tip)}"></i>`;
-  }).join("");
-
-  const actionTagsHtml = selDay.byAction.length
-    ? `<div class="at-tags">${selDay.byAction.map(a => `<span class="at-tag" style="${a.kind === "sleep" ? "border-color:color-mix(in srgb,var(--slp) 40%,var(--bd));color:var(--slp)" : ""}">${esc(a.emoji)} ${esc(a.label)} <b>${atFmtDur(a.ms)}</b></span>`).join("")}</div>`
-    : "";
-
-  const rowsHtml = selDay.segments.length
-    ? selDay.segments.map(seg => {
-        const sm = seg.subject ? AT_SUBJ_META[seg.subject] : null;
-        const subjTag = seg.kind === "study" && sm ? ` <span class="mu" style="font-size:11px">(${sm.icon} ${sm.name})</span>` : "";
-        const timeStr = (seg.spannedBefore ? "00:00" : fmtIdxHM(seg.clipStart)) + "–" + (seg.isLive ? "…" : (seg.spannedAfter ? "24:00" : fmtIdxHM(seg.clipEnd)));
-        const spanHint = (seg.spannedBefore || seg.spannedAfter) ? ` <span class="mu" style="font-size:10.5px">(всего ${atFmtDur(seg.fullDurMs)})</span>` : "";
-        const noteHint = seg.note ? ` <span class="mu" style="font-size:11px">· ${esc(seg.note)}</span>` : "";
-        const durColor = seg.kind === "study" ? "var(--ok)" : seg.kind === "sleep" ? "var(--slp)" : "var(--mid)";
-        const acts = seg.isLive
-          ? `<button class="at-mini-btn" onclick="atToggleAdjustCur()" title="Изменить начало">✎</button>`
-          : `<button class="at-mini-btn" onclick="atOpenEditEntryById('${seg.id}')" title="Редактировать">✎</button><button class="at-mini-btn" onclick="atDeleteEntryById('${seg.id}')" title="Удалить" style="color:var(--bad)">🗑</button>`;
-        return `<div class="at-row ${seg.kind}${seg.isLive ? " live" : ""}">
-          <div style="min-width:0">
-            <div><b>${esc(seg.emoji || (seg.kind === "study" ? "📚" : seg.kind === "sleep" ? "😴" : "☕"))} ${esc(seg.label)}</b>${subjTag}${seg.isLive ? ` <span style="color:var(--ok);font-size:11px;font-weight:700">· сейчас</span>` : ""}</div>
-            <div class="mu" style="font-size:11px;font-variant-numeric:tabular-nums">${timeStr}${spanHint}${noteHint}</div>
-          </div>
-          <div class="at-row-acts">
-            <b style="color:${durColor};font-variant-numeric:tabular-nums;white-space:nowrap"${seg.isLive ? " data-at-live-row" : ""}>${atFmtDur(seg.durMs)}</b>
-            ${acts}
-          </div>
-        </div>`;
-      }).join("")
-    : `<div class="mu" style="font-size:12px;text-align:center;padding:12px 6px">За этот день записей пока нет.</div>`;
-
-  // Inline Edit / Add Entry Form
-  let editFormHtml = "";
-  if (atEditEntry) {
-    const ed = atEditEntry;
-    const kindBtns = [["study","📚 Учёба"],["away","☕ Вне учёбы"],["sleep","😴 Сон"]].map(([k, lbl]) =>
-      `<button class="at-pill ${ed.kind === k ? "on" : ""}" onclick="atSetEditKind('${k}')">${lbl}</button>`
-    ).join("");
-    const edSubjBtns = ed.kind === "study"
-      ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${["mikra","patan","other"].map(sk => {
-          const sm = AT_SUBJ_META[sk];
-          return `<button class="at-pill ${ed.subject === sk ? "ok" : ""}" onclick="atSetEditSubj('${sk}')">${sm.icon} ${sm.name}</button>`;
-        }).join("")}</div>`
-      : `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">${presets.map((p, idx) => `<button class="at-pill ${ed.label === p.label ? "on" : ""}" style="padding:3px 8px;font-size:11.5px" onclick="atApplyEditPreset(${idx})">${esc(p.emoji)} ${esc(p.label)}</button>`).join("")}</div>
-         <div style="display:flex;gap:6px;margin-top:6px">
-           <input id="atEdEm" type="text" maxlength="4" value="${esc(ed.emoji)}" style="width:48px;text-align:center">
-           <input id="atEdLbl" type="text" maxlength="40" value="${esc(ed.label)}" placeholder="Название действия" style="flex:1">
-         </div>`;
-    editFormHtml = `<div class="at-form">
-      <div style="font-weight:700;margin-bottom:6px">${ed.id ? "✎ Редактировать запись" : "+ Добавить запись вручную"}</div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap">${kindBtns}</div>
-      ${edSubjBtns}
-      <div class="at-form-row">
-        <div><label>Начало</label><input id="atEdStart" type="datetime-local" value="${ed.startLocal}"></div>
-        <div><label>Конец</label><input id="atEdEnd" type="datetime-local" value="${ed.endLocal}"></div>
-      </div>
-      <label>Заметка (необязательно)</label>
-      <input id="atEdNote" type="text" maxlength="120" value="${esc(ed.note || "")}" placeholder="Комментарий...">
-      <div class="row" style="margin-top:9px">
-        <button onclick="atSaveEntryForm()" ${atBusy ? "disabled" : ""} style="padding:8px 12px;font-size:13px">Сохранить</button>
-        <button class="s" onclick="atCancelEditEntry()" style="padding:8px 12px;font-size:13px">Отмена</button>
-        ${ed.id ? `<button class="s" onclick="atDeleteEntryById('${ed.id}')" style="padding:8px 10px;font-size:13px;border-color:var(--bad);color:var(--bad);flex:none">🗑</button>` : ""}
-      </div>
-    </div>`;
   }
-
-  const dayHtml = `<div class="at-sec">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-      <div>
-        <div style="font-size:13px;font-weight:700;text-transform:capitalize">${esc(selDateLbl)}</div>
-        <div class="mu" style="font-size:11.5px;font-variant-numeric:tabular-nums">
-          Учёба: <b style="color:var(--ok)">${atFmtDur(selDay.studyMs)}</b> (${selDay.studyCount}) · Вне учёбы: <b style="color:${selDay.awayMs > budgetMs ? "var(--bad)" : "var(--mid)"}">${atFmtDur(selDay.awayMs)}</b> · Сон: <b style="color:var(--slp)">${atFmtDur(selDay.sleepMs)}</b>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:4px">
-        <button class="s" style="width:auto;margin:0;padding:4px 8px;font-size:12px" onclick="atShiftDate(-1)" title="Предыдущий день">‹</button>
-        <button class="s" style="width:auto;margin:0;padding:4px 8px;font-size:11.5px;${atSelectedDate === todayStr ? "border-color:var(--ac);color:var(--ac);font-weight:700" : ""}" onclick="atSelectDate('${todayStr}')">Сегодня</button>
-        <button class="s" style="width:auto;margin:0;padding:4px 8px;font-size:12px" onclick="atShiftDate(1)" ${atSelectedDate >= todayStr ? "disabled" : ""} title="Следующий день">›</button>
-        <button class="s" style="width:auto;margin:0;padding:4px 8px;font-size:11.5px;border-color:var(--ac);color:var(--ac);font-weight:700" onclick="atOpenNewEntry()" title="Добавить запись вручную">+</button>
-      </div>
-    </div>
-    <div class="at-bar24">${barBlocks}</div>
-    <div class="at-bar24-lbls"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
-    ${actionTagsHtml}
-    ${editFormHtml}
-    <div style="max-height:280px;overflow-y:auto;padding-right:2px">${rowsHtml}</div>
-  </div>`;
-
-  return `<div class="at-card">
-    <div class="at-top">
-      <div style="display:flex;align-items:center;gap:6px">
-        <b>⚡ Анти-таймер</b>
-        <span class="mu" style="font-size:11.5px" title="Синхронизация с Supabase">${syncIco}</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:5px">
-        ${st.mode_active ? `<button class="s" style="width:auto;margin:0;padding:4px 9px;font-size:11.5px;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--bd))" onclick="atStopMode()" ${atBusy ? "disabled" : ""}>⏹ Выкл</button>` : ""}
-        <button class="s" style="width:auto;margin:0;padding:4px 9px;font-size:12px" onclick="toggleAntiTimer()">✕</button>
-      </div>
-    </div>
-    ${atErr ? `<div class="err" style="margin:0 0 8px">${esc(atErr)}</div>` : ""}
-    ${heroHtml}
-    ${budgetHtml}
-    ${actionsHtml}
-    ${calHtml}
-    ${dayHtml}
-  </div>`;
 }
 
 function toggleRevMine() { showRevMine = !showRevMine; loadLocalSrsCache(); render(); if (showRevMine && user) pullMyExamPlan(); }
@@ -2664,7 +1638,7 @@ function renderAuthCard() {
     return `<div class="c" style="padding:12px 16px">
       <div class="auth-bar">
         <div>
-          <div style="font-weight:600">${esc(dispNick)} <button class="s" style="width:auto;margin:0 0 0 4px;padding:1px 6px;font-size:11px" onclick="changeNick()" title="Изменить ник">✎</button>${isAdmin ? `<span class="badge-adm">Админ</span>` : ""}</div>
+          <div style="font-weight:600">${esc(dispNick)} <button class="s" style="width:auto;margin:0 0 0 4px;padding:1px 6px;font-size:11px" onclick="changeNick()" title="Изменить ник">✎</button>${isAdmin ? `<span class="badge-adm">${ADM_ICO_SVG}Админ</span>` : ""}</div>
           <div class="mu" style="font-size:11.5px">${esc(user.email)}</div>
           <div class="mu" id="syncBadge" style="font-size:12px"></div>
         </div>
@@ -2764,7 +1738,7 @@ function getLandingItems() {
 function renderLandingItem(item) {
   const archived = !!pageSettings[item.key];
   const chk = isAdmin
-    ? `<label class="arch-chk" title="${archived ? "Убрать из архива" : "Отправить в архив"}">
+    ? `<label class="arch-chk adm-pin" title="${archived ? "Убрать из архива" : "Отправить в архив"} · только админ">
         <input type="checkbox" ${archived ? "checked" : ""} onchange="toggleArchivePage('${item.key}', this.checked)">
         <span>${archived ? "В архиве" : "В архив"}</span>
       </label>`
@@ -2793,9 +1767,10 @@ function renderLanding(app) {
     ? activeItems.map(renderLandingItem).join("")
     : `<div class="mu" style="margin-top:12px">Все страницы перенесены в архив</div>`;
 
+  const archAdmOnly = archivedItems.length === 0 && isAdmin;
   const archiveSection = (archivedItems.length > 0 || isAdmin)
-    ? `<button class="s" style="margin-top:14px" onclick="toggleArchiveView()">
-        📦 Архив (${archivedItems.length}) ${showArchive ? "▲" : "▼"}
+    ? `<button class="s" style="margin-top:14px;display:flex;align-items:center;justify-content:center;gap:6px" onclick="toggleArchiveView()"${archAdmOnly ? ` title="Видно только админу, пока архив пуст"` : ""}>
+        <span>📦 Архив (${archivedItems.length}) ${showArchive ? "▲" : "▼"}</span>${archAdmOnly ? admIco("Видно только админу, пока архив пуст") : ""}
       </button>
       ${showArchive ? `<div class="arch-box">
         <div class="mu" style="margin-bottom:4px">Архивные разделы доступны всем пользователям</div>
@@ -2814,13 +1789,12 @@ function renderLanding(app) {
         <div style="display:flex;align-items:center;gap:6px;flex:none">
           ${renderDailyPlanBtn()}
           ${isAdmin ? renderAntiTimerBtn() : ""}
-          ${isAdmin ? `<button class="s ico" onclick="location.href='./pc.html'" title="Управление ПК" aria-label="Управление ПК" style="color:var(--bad)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg></button>` : ""}
+          ${isAdmin ? `<button class="s ico adm-pin" onclick="location.href='./pc.html'" title="Управление ПК · только админ" aria-label="Управление ПК (только админ)" style="color:var(--bad)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg></button>` : ""}
           ${(!user && sb) ? `<button style="width:auto;margin:0;padding:8px 14px;font-size:14px" onclick="toggleAuthForm()">Войти</button>` : ""}
           <button class="s ico" onclick="toggleTheme()" title="Сменить тему">${isDark ? "☀️" : "🌙"}</button>
         </div>
       </div>
       ${showDailyPlan ? renderDailyPlanBox() : ""}
-      ${(isAdmin && showAntiTimer) ? renderAntiTimerBox() : ""}
       ${activeHtml}
       ${renderRevMineBox()}
       ${renderExamLeadBox()}
@@ -2828,10 +1802,6 @@ function renderLanding(app) {
     </div>
   `;
   updateSyncBadge();
-  if (isAdmin && showAntiTimer && atNeedsCalScroll) {
-    atNeedsCalScroll = false;
-    atScrollCalRight();
-  }
 }
 
 function renderSubjectHome(app) {
@@ -3005,5 +1975,6 @@ render();
 fetchPageSettings();
 initAuth();
 </script>
+<script src="./app-update.js" defer></script>
 </body>
 </html>
