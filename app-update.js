@@ -5,9 +5,10 @@
   window.__bsUpdaterLoaded = true;
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
 
-  const POLL_MS = 15000;
+  const POLL_MS = 20000;
   const MIN_CHECK_GAP_MS = 2500;
-  const APPLIED_KEY = 'bs_upd_applied_v1';
+  const MTIME_JITTER_SEC = 30;
+  const APPLIED_KEY = 'bs_upd_applied_v2';
   const FRESH_TARGETS_KEY = 'bs_fresh_targets_v1';
 
   // Clean our cache-busting query param from the address bar right after reload
@@ -146,8 +147,18 @@
       const len = (res.headers.get('content-length') || '').trim();
       const lastModMs = lastMod ? Date.parse(lastMod) : 0;
 
+      // GitHub Pages / Nginx ETags have the form "<hex_mtime>-<hex_size>" where
+      // different origin replicas can differ by 1-10s in mtime for the exact same deploy.
+      const ghMatch = etag.match(/^"([0-9a-f]+)-([0-9a-f]+)"$/i);
+      const mtimeSec = ghMatch
+        ? parseInt(ghMatch[1], 16)
+        : (lastModMs && !isNaN(lastModMs) ? Math.floor(lastModMs / 1000) : 0);
+      const sizeHex = ghMatch ? ghMatch[2].toLowerCase() : '';
+
       let sig = '';
-      if (etag) {
+      if (ghMatch) {
+        sig = 'gh:' + sizeHex;
+      } else if (etag) {
         sig = 'e:' + etag;
       } else if (lastMod) {
         sig = 'm:' + lastMod + (len ? '|' + len : '');
@@ -169,6 +180,9 @@
       return {
         sig,
         etag,
+        sizeHex,
+        mtimeSec,
+        len,
         lastMod,
         lastModMs: isNaN(lastModMs) ? 0 : lastModMs
       };
@@ -177,6 +191,25 @@
     } finally {
       if (timer) clearTimeout(timer);
     }
+  }
+
+  function isRealChange(prev, next) {
+    if (!prev || !next) return false;
+    // GitHub Pages / Nginx mtime-size ETag: real change if size changed OR mtime moved forward >= 30s
+    if (prev.sizeHex && next.sizeHex) {
+      if (prev.sizeHex !== next.sizeHex) return true;
+      return (next.mtimeSec - prev.mtimeSec) >= MTIME_JITTER_SEC;
+    }
+    // Non-mtime ETag (e.g. Vercel / Cloudflare content hash)
+    if (prev.etag && next.etag) {
+      return prev.etag !== next.etag;
+    }
+    // Fallback: Last-Modified + Content-Length
+    if (prev.len && next.len && prev.len !== next.len) return true;
+    if (prev.lastModMs && next.lastModMs) {
+      return (next.lastModMs - prev.lastModMs) >= (MTIME_JITTER_SEC * 1000);
+    }
+    return prev.sig !== next.sig;
   }
 
   function hasVisibleDock() {
@@ -487,8 +520,8 @@
         for (const [u, p] of results) {
           if (!p) continue;
           anyValid = true;
-          baselines[u] = p.sig;
-          latest[u] = p.sig;
+          baselines[u] = p;
+          latest[u] = p;
           if (u === currentPathUrl) curProbe = p;
         }
         if (!anyValid) return false;
@@ -497,9 +530,9 @@
         // Detect if iOS/browser loaded a stale cached copy of the current page on cold start
         if (!loadedViaUpdate && !recentlyApplied && curProbe) {
           let staleCurrent = false;
-          if (curProbe.lastModMs && docLastModMs && (curProbe.lastModMs - docLastModMs) > 5000) {
+          if (curProbe.lastModMs && docLastModMs && (curProbe.lastModMs - docLastModMs) >= (MTIME_JITTER_SEC * 1000)) {
             staleCurrent = true;
-          } else if (!curProbe.lastModMs && curProbe.etag) {
+          } else if (!curProbe.lastModMs && curProbe.etag && !curProbe.sizeHex) {
             const cachedProbe = await probeUrl(currentPathUrl, 'force-cache');
             if (cachedProbe && cachedProbe.etag && cachedProbe.etag !== curProbe.etag) {
               staleCurrent = true;
@@ -521,18 +554,21 @@
       let foundChange = false;
       for (const [u, p] of results) {
         if (!p) continue;
-        latest[u] = p.sig;
+        latest[u] = p;
         if (!baselines[u]) {
-          baselines[u] = p.sig;
-        } else if (p.sig !== baselines[u]) {
+          baselines[u] = p;
+        } else if (isRealChange(baselines[u], p)) {
           changedUrls.add(u);
           foundChange = true;
+        } else if (p.mtimeSec > (baselines[u].mtimeSec || 0)) {
+          // Absorb minor replica mtime jitter by keeping highest mtime seen for this deploy
+          baselines[u] = p;
         }
       }
 
       if (foundChange) {
         const allAlreadyApplied = recentlyApplied && appliedInfo && appliedInfo.sigs &&
-          Array.from(changedUrls).every(u => appliedInfo.sigs[u] === latest[u]);
+          Array.from(changedUrls).every(u => appliedInfo.sigs[u] && !isRealChange(appliedInfo.sigs[u], latest[u]));
         if (!allAlreadyApplied) {
           showUpdate();
           return true;
