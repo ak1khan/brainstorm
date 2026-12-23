@@ -28,18 +28,21 @@
   }
 
   const currentPathUrl = canonicalUrl(location.href);
-  const isHub = /\/(index\.html)?$/.test(location.pathname);
+  const isHub = /\/(index\.html|anti-timer\.html|discipline\.html)?$/.test(location.pathname);
   const updateScriptUrl = canonicalUrl('./app-update.js');
   const emojiScriptUrl = canonicalUrl('./apple-emoji.js');
 
   const watchedSet = new Set([currentPathUrl, updateScriptUrl, emojiScriptUrl]);
   if (isHub) {
     [
-      './anti-timer.html',
-      './patan-konspekt.html',
-      './mikra-konspekt.html',
+      './index.html',
       './anti-timer.html',
       './discipline.html',
+      './brainstorm.css',
+      './questions-data.js',
+      './brainstorm-app.js',
+      './patan-konspekt.html',
+      './mikra-konspekt.html',
       './pc.html',
       './tracker.html',
       './patan-bilety.html',
@@ -48,7 +51,13 @@
       './patan-test-v18.html'
     ].forEach(p => watchedSet.add(canonicalUrl(p)));
   } else {
-    watchedSet.add(canonicalUrl('./index.html'));
+    [
+      './index.html',
+      './anti-timer.html',
+      './discipline.html',
+      './brainstorm.css',
+      './brainstorm-app.js'
+    ].forEach(p => watchedSet.add(canonicalUrl(p)));
   }
   const watchedUrls = Array.from(watchedSet);
 

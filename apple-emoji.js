@@ -102,7 +102,7 @@
     img.className = 'apple-em';
     img.alt = emoji;
     img.draggable = false;
-    img.decoding = 'async';
+    img.decoding = 'sync';
     img.src = CDN_BASE + code + '.png';
     img.onerror = function () {
       if (!img.dataset.r) {
