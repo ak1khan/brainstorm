@@ -103,8 +103,7 @@ body.editing .img-ctrl{display:flex}
 .img-ctrl button{padding:2px 8px;border-radius:6px;border:1px solid #d0d5e2;background:#f3f4f8;color:#161a2b;font:inherit;font-weight:700;cursor:pointer}
 .img-ctrl button.del{border-color:var(--bad);color:var(--bad)}
 
-.ed-mark{background:var(--edbg);border:1px solid var(--ed);border-radius:4px;padding:0 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.ed-badge{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;color:var(--ed);vertical-align:middle}
+.ed-badge{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;color:var(--mu);vertical-align:middle}
 body.editing [contenteditable="true"]{outline:1px dashed var(--ed);outline-offset:2px;border-radius:6px;cursor:text;min-width:24px;min-height:1.2em;padding:2px 4px}
 body.editing [contenteditable="true"]:focus{outline:2px solid var(--ed);background:var(--soft)}
 body.editing .ce:empty::before{content:attr(data-ph);color:var(--mu);opacity:.55;font-weight:400;pointer-events:none}
@@ -335,14 +334,6 @@ function renderDiff(orig,cur,ck,richHtml){
     return linkRefs(richHtml);
   }
   const n=cur.length;
-  const ed=new Array(n).fill(false);
-  if(cur!==orig){
-    let p=0,minL=Math.min(orig.length,n);
-    while(p<minL&&orig[p]===cur[p])p++;
-    let s=0;
-    while(s<minL-p&&orig[orig.length-1-s]===cur[n-1-s])s++;
-    for(let i=p;i<n-s;i++)ed[i]=true;
-  }
   const hl=new Array(n).fill('');
   hlList.forEach(r=>{
     const a=Math.max(0,r.s),b=Math.min(n,r.e);
@@ -350,13 +341,12 @@ function renderDiff(orig,cur,ck,richHtml){
   });
   let out='',i=0;
   while(i<n){
-    const e0=ed[i],h0=hl[i];
+    const h0=hl[i];
     let j=i+1;
-    while(j<n&&ed[j]===e0&&hl[j]===h0)j++;
+    while(j<n&&hl[j]===h0)j++;
     let seg=esc(cur.slice(i,j));
-    if(!editMode&&!h0&&!e0)seg=linkRefs(seg);
+    if(!editMode&&!h0)seg=linkRefs(seg);
     if(h0)seg='<mark class="hl-'+h0+'">'+seg+'</mark>';
-    if(e0)seg='<span class="ed-mark">'+seg+'</span>';
     out+=seg;
     i=j;
   }
