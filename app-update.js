@@ -43,6 +43,7 @@
       './brainstorm-app.js',
       './patan-konspekt.html',
       './mikra-konspekt.html',
+      './mikra-praktika.html',
       './pc.html',
       './tracker.html',
       './patan-bilety.html',

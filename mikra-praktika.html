@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Практика микра — Brainstorm</title>
+<link rel="icon" type="image/png" href="./favicon.png?v=20261223br">
+<link rel="apple-touch-icon" href="./logo.png?v=20261223b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+try {
+  var _t = localStorage.getItem("patan_388_theme");
+  if (_t === "dark" || _t === "light") document.documentElement.setAttribute("data-theme", _t);
+} catch (e) {}
+</script>
+<style>
+:root{
+  --bg:#eceef4;--card:#ffffff;--soft:#f3f4f8;--ink:#161a2b;--tx:#161a2b;
+  --mu:#646b82;--bd:#e0e2ec;--ac:#4b4ded;--on:#ffffff;
+  --ok:#0b8a57;--okbg:#dcf5e9;--hd:#e7e9f8;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1120;--card:#191c2e;--soft:#22263b;--ink:#eef0f8;--tx:#eef0f8;
+    --mu:#9aa1bb;--bd:#2d3149;--ac:#8b8dff;--on:#10121f;
+    --ok:#43d69a;--okbg:#12362a;--hd:#252a45;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1120;--card:#191c2e;--soft:#22263b;--ink:#eef0f8;--tx:#eef0f8;
+  --mu:#9aa1bb;--bd:#2d3149;--ac:#8b8dff;--on:#10121f;
+  --ok:#43d69a;--okbg:#12362a;--hd:#252a45;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+html,body{
+  margin:0;padding:0;background:var(--bg);color:var(--tx);
+  font-family:'Golos Text',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:15.5px;line-height:1.58;font-variant-numeric:tabular-nums;
+}
+header{
+  position:sticky;top:0;z-index:20;
+  background:color-mix(in srgb,var(--card) 92%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--bd);
+  padding:8px 14px;
+}
+.hdr-in{max-width:960px;margin:0 auto}
+.top-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.back{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:36px;height:34px;padding:0 10px;border-radius:11px;
+  border:1px solid transparent;background:var(--soft);color:var(--tx);
+  text-decoration:none;font-weight:700;font-size:16px;flex:none;cursor:pointer;
+  transition:transform .1s,filter .15s,background-color .15s;
+}
+.back:hover{filter:brightness(1.04)}
+.back:active{transform:scale(.97)}
+.page-title{
+  font-size:17px;font-weight:800;color:var(--ink);
+  letter-spacing:-.01em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.spacer{flex:1;min-width:4px}
+.toc-btn{
+  font-size:13px;font-weight:700;padding:0 11px;gap:5px;white-space:nowrap;
+}
+.toc-btn.on{background:var(--ac);color:var(--on)}
+.thmbtn{font-size:15px;min-width:36px}
+.ctrl-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}
+.tabs::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;padding:5px 12px;border-radius:11px;border:1px solid transparent;
+  background:var(--soft);color:var(--tx);font:inherit;font-size:13px;font-weight:600;
+  cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s;
+}
+.chip.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+.srch-wrap{position:relative;flex:1;min-width:180px;display:flex;align-items:center}
+.srch{
+  width:100%;padding:6px 32px 6px 11px;border-radius:10px;
+  border:1.5px solid var(--bd);background:var(--soft);color:var(--tx);
+  font:inherit;font-size:13.5px;
+}
+.srch:focus{outline:2px solid var(--ac);outline-offset:1px}
+.srch-clr{
+  position:absolute;right:6px;width:22px;height:22px;border:0;border-radius:50%;
+  background:var(--bd);color:var(--tx);font-size:12px;font-weight:700;
+  cursor:pointer;display:none;align-items:center;justify-content:center;padding:0;
+}
+.srch-clr.show{display:inline-flex}
+.srch-cnt{font-size:12px;font-weight:700;color:var(--mu);white-space:nowrap}
+
+/* Collapsible Table of Contents */
+.toc-panel{
+  max-width:960px;margin:10px auto 0;padding:0 12px;
+}
+.toc-panel[hidden]{display:none}
+.toc-box{
+  background:var(--card);border:1px solid var(--bd);border-radius:18px;
+  padding:14px 16px;max-height:60vh;overflow-y:auto;
+}
+.toc-sec-h{
+  font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--ac);margin:10px 0 8px;
+}
+.toc-sec-h:first-child{margin-top:0}
+.toc-list{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;
+}
+.toc-item{
+  display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-radius:10px;
+  background:var(--soft);color:var(--tx);text-decoration:none;font-size:13px;line-height:1.35;
+  transition:background-color .15s,color .15s;
+}
+.toc-item:hover{background:var(--hd);color:var(--ac)}
+.toc-num{
+  flex:none;min-width:24px;height:22px;border-radius:7px;
+  background:color-mix(in srgb,var(--ac) 14%,var(--card));color:var(--ac);
+  font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;
+}
+.toc-txt{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+main{max-width:960px;margin:0 auto;padding:14px 12px 64px}
+.sec-banner{
+  margin:22px 0 14px;padding:14px 18px;border-radius:18px;
+  background:var(--hd);border:1px solid var(--bd);
+  text-align:center;font-size:19px;font-weight:800;color:var(--ink);
+  letter-spacing:-.01em;
+}
+.qcard{
+  background:var(--card);border:1px solid var(--bd);border-radius:20px;
+  padding:18px 20px;margin-bottom:14px;
+  scroll-margin-top:116px;
+}
+.qcard[hidden],.sec-banner[hidden]{display:none}
+.qtitle{
+  margin:0 0 12px;font-size:17.5px;font-weight:800;line-height:1.38;
+  color:var(--ink);display:flex;align-items:baseline;gap:8px;
+}
+.qnum{color:var(--ac);flex:none}
+.qbody p{margin:0 0 10px;text-align:left;overflow-wrap:anywhere}
+.qbody p:last-child{margin-bottom:0}
+.qref{
+  color:var(--ac);font-weight:700;text-decoration:underline;
+  text-underline-offset:3px;
+}
+.qref:hover{opacity:.8}
+.img-grid{margin:12px 0;display:grid;gap:12px}
+.img-grid:last-child{margin-bottom:0}
+.img-grid.single{grid-template-columns:1fr;justify-items:center}
+.img-grid.multi{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start}
+.pfig{
+  margin:0;padding:8px;border-radius:14px;
+  background:#ffffff;border:1px solid var(--bd);
+  display:flex;align-items:center;justify-content:center;
+  max-width:100%;overflow:hidden;cursor:zoom-in;
+  transition:transform .14s,box-shadow .14s;
+}
+.pfig:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.pfig img{
+  display:block;max-width:100%;height:auto;max-height:520px;
+  object-fit:contain;border-radius:8px;
+}
+.img-grid.multi .pfig img{max-height:380px}
+.empty-msg{
+  text-align:center;padding:36px 16px;color:var(--mu);font-size:15px;
+  background:var(--card);border:1px solid var(--bd);border-radius:18px;
+}
+.empty-msg[hidden]{display:none}
+mark.hl{
+  background:#fef08a;color:#161a2b;border-radius:3px;padding:0 2px;
+}
+:root[data-theme="dark"] mark.hl{background:#854d0e;color:#fff}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) mark.hl{background:#854d0e;color:#fff}
+}
+
+/* Lightbox */
+.lb{
+  position:fixed;inset:0;z-index:100;background:rgba(10,12,22,.92);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.lb[hidden]{display:none}
+.lb-top{
+  position:fixed;top:0;left:0;right:0;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 16px;color:#fff;font-size:13.5px;font-weight:600;
+  background:linear-gradient(to bottom,rgba(10,12,22,.85),transparent);
+  z-index:102;
+}
+.lb-cap{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;
+}
+.lb-cnt{flex:none;opacity:.8;font-variant-numeric:tabular-nums}
+.lb-close{
+  flex:none;width:36px;height:36px;border-radius:11px;border:0;
+  background:rgba(255,255,255,.16);color:#fff;font-size:18px;font-weight:700;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+}
+.lb-close:hover{background:rgba(255,255,255,.26)}
+.lb-stage{
+  max-width:94vw;max-height:82vh;display:flex;align-items:center;justify-content:center;
+  background:#fff;border-radius:12px;padding:6px;box-shadow:0 16px 48px rgba(0,0,0,.5);
+}
+.lb-stage img{
+  display:block;max-width:calc(94vw - 12px);max-height:calc(82vh - 12px);
+  object-fit:contain;border-radius:8px;
+}
+.lb-nav{
+  position:fixed;top:50%;transform:translateY(-50%);z-index:102;
+  width:44px;height:44px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.16);color:#fff;font-size:24px;font-weight:700;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+}
+.lb-nav:hover{background:rgba(255,255,255,.28)}
+.lb-prev{left:14px}
+.lb-next{right:14px}
+
+.top-fab{
+  position:fixed;right:16px;bottom:20px;z-index:15;
+  width:44px;height:44px;border-radius:14px;border:1px solid var(--bd);
+  background:var(--card);color:var(--ink);font-size:18px;font-weight:800;
+  box-shadow:0 6px 20px rgba(0,0,0,.16);cursor:pointer;
+  display:none;align-items:center;justify-content:center;
+}
+.top-fab.show{display:inline-flex}
+
+@media (max-width:720px){
+  header{padding:7px 10px}
+  .page-title{font-size:15.5px}
+  main{padding:10px 8px 56px}
+  .qcard{padding:14px 13px;border-radius:16px;margin-bottom:10px;scroll-margin-top:126px}
+  .qtitle{font-size:15.5px;margin-bottom:9px}
+  .sec-banner{font-size:16.5px;padding:12px 14px;margin:16px 0 10px}
+  .img-grid.multi{grid-template-columns:1fr}
+  .pfig{padding:5px}
+  .lb-nav{width:38px;height:38px;font-size:20px}
+  .lb-prev{left:8px}
+  .lb-next{right:8px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-in">
+    <div class="top-row">
+      <a class="back" href="./index.html" title="На главную">&lt;</a>
+      <h1 class="page-title">🧪 Практика микра</h1>
+      <span class="spacer"></span>
+      <button type="button" class="back toc-btn" id="tocBtn" aria-expanded="false" title="Содержание">☰ Содержание</button>
+      <button type="button" class="back thmbtn" id="thmbtn" title="Сменить тему">🌙</button>
+    </div>
+    <div class="ctrl-row">
+      <div class="tabs" role="tablist" aria-label="Разделы">
+        <button type="button" class="chip on" data-filter="all">Все (84)</button>
+        <button type="button" class="chip" data-filter="tasks">Задания (26)</button>
+        <button type="button" class="chip" data-filter="preps">Препараты (58)</button>
+      </div>
+      <div class="srch-wrap">
+        <input type="search" id="srch" class="srch" placeholder="Поиск по вопросам и препаратам..." autocomplete="off">
+        <button type="button" id="srchClr" class="srch-clr" aria-label="Очистить поиск">✕</button>
+      </div>
+      <span class="srch-cnt" id="srchCnt"></span>
+    </div>
+  </div>
+</header>
+
+<section class="toc-panel" id="tocPanel" hidden aria-label="Содержание">
+  <div class="toc-box">
+    <div class="toc-sec-h">Практические задания (1–26) · 43 фото</div>
+    <div class="toc-list">
+      <a class="toc-item" href="#q1" data-target="q1" data-part="tasks"><span class="toc-num">1</span><span class="toc-txt">Произвести учет результатов роста бактерий на среде Плоскирева при подозрении на дизентерию и колиэнтерит.</span></a><a class="toc-item" href="#q2" data-target="q2" data-part="tasks"><span class="toc-num">2</span><span class="toc-txt">Произвести учет результатов роста бактерий на среде Эндо при подозрении на дизентерию и колиэнтерит.</span></a><a class="toc-item" href="#q3" data-target="q3" data-part="tasks"><span class="toc-num">3</span><span class="toc-txt">Произвести учет результатов роста патогенных стафилококков на кровяном агаре.</span></a><a class="toc-item" href="#q4" data-target="q4" data-part="tasks"><span class="toc-num">4</span><span class="toc-txt">Назвать состав, назначение компонентов среды Китта-Тароцци.</span></a><a class="toc-item" href="#q5" data-target="q5" data-part="tasks"><span class="toc-num">5</span><span class="toc-txt">Провести учет результатов роста бактерий на среде Китта-Тароцци.</span></a><a class="toc-item" href="#q6" data-target="q6" data-part="tasks"><span class="toc-num">6</span><span class="toc-txt">Произвести учет результатов роста патогенных стафилококков на желточно-солевом агаре.</span></a><a class="toc-item" href="#q7" data-target="q7" data-part="tasks"><span class="toc-num">7</span><span class="toc-txt">Произвести учет чувствительности стафилококков к антибиотикам методом стандартных дисков.</span></a><a class="toc-item" href="#q8" data-target="q8" data-part="tasks"><span class="toc-num">8</span><span class="toc-txt">Произвести учет биохимической активности выделенной чистой культуры.</span></a><a class="toc-item" href="#q9" data-target="q9" data-part="tasks"><span class="toc-num">9</span><span class="toc-txt">Произвести учет результатов роста E.coli на среде Ресселя.</span></a><a class="toc-item" href="#q10" data-target="q10" data-part="tasks"><span class="toc-num">10</span><span class="toc-txt">Определить токсигенность Corynebacterium diphtheriae методом Оухтерлони. «Полоски»</span></a><a class="toc-item" href="#q11" data-target="q11" data-part="tasks"><span class="toc-num">11</span><span class="toc-txt">Произвести учет развернутой РА в пробирках с культурой кишечной палочки при диагностике колиэнтеритов.</span></a><a class="toc-item" href="#q12" data-target="q12" data-part="tasks"><span class="toc-num">12</span><span class="toc-txt">Учесть результаты реакции Видаля при диагностике брюшного тифа, паратифов А и В.</span></a><a class="toc-item" href="#q13" data-target="q13" data-part="tasks"><span class="toc-num">13</span><span class="toc-txt">Учесть результаты реакции диз. Видаля при диагностике дизентерии.</span></a><a class="toc-item" href="#q14" data-target="q14" data-part="tasks"><span class="toc-num">14</span><span class="toc-txt">Учесть результаты РПГА в диагностике гриппа.</span></a><a class="toc-item" href="#q15" data-target="q15" data-part="tasks"><span class="toc-num">15</span><span class="toc-txt">Учесть результаты РПГА с эритроцитарными диагностикумами из шигелл Зонне и Флекснера.</span></a><a class="toc-item" href="#q16" data-target="q16" data-part="tasks"><span class="toc-num">16</span><span class="toc-txt">Учесть результаты реакции Райта в диагностике бруцеллеза.</span></a><a class="toc-item" href="#q17" data-target="q17" data-part="tasks"><span class="toc-num">17</span><span class="toc-txt">Определить факторы патогенности стафилококков.</span></a><a class="toc-item" href="#q18" data-target="q18" data-part="tasks"><span class="toc-num">18</span><span class="toc-txt">ЦПД в культуре ткани. Определить титр вируса полиомиелита по цветной пробе.</span></a><a class="toc-item" href="#q19" data-target="q19" data-part="tasks"><span class="toc-num">19</span><span class="toc-txt">Произвести учет результатов ИФА при диагностике ВИЧ-инфекции.</span></a><a class="toc-item" href="#q20" data-target="q20" data-part="tasks"><span class="toc-num">20</span><span class="toc-txt">Произвести учет РГА с целью определения титра вируса.</span></a><a class="toc-item" href="#q21" data-target="q21" data-part="tasks"><span class="toc-num">21</span><span class="toc-txt">Произвести учет РТГА с целью серодиагностики гриппа в парных сыворотках.</span></a><a class="toc-item" href="#q22" data-target="q22" data-part="tasks"><span class="toc-num">22</span><span class="toc-txt">Учесть результаты ИФА с целью серодиагностики гепатита В.</span></a><a class="toc-item" href="#q23" data-target="q23" data-part="tasks"><span class="toc-num">23</span><span class="toc-txt">Учесть результаты чувствительности чистой культуры S.aureus к бактериофагу.</span></a><a class="toc-item" href="#q24" data-target="q24" data-part="tasks"><span class="toc-num">24</span><span class="toc-txt">Учесть результаты РСК с целью серодиагностики сифилиса. Объяснить результаты реакции.</span></a><a class="toc-item" href="#q25" data-target="q25" data-part="tasks"><span class="toc-num">25</span><span class="toc-txt">Учесть результаты чувствительности чистой культуры S.typhi к бактериофагу.</span></a><a class="toc-item" href="#q26" data-target="q26" data-part="tasks"><span class="toc-num">26</span><span class="toc-txt">Произвести учет результатов роста E.coli на среде Эндо.</span></a>
+    </div>
+    <div class="toc-sec-h">Медико – биологические препараты (1–58)</div>
+    <div class="toc-list">
+      <a class="toc-item" href="#p1" data-target="p1" data-part="preps"><span class="toc-num">1</span><span class="toc-txt">Вакцина туберкулезная БЦЖ живая. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p2" data-target="p2" data-part="preps"><span class="toc-num">2</span><span class="toc-txt">Вакцина бруцеллезная. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p3" data-target="p3" data-part="preps"><span class="toc-num">3</span><span class="toc-txt">Чумная живая сухая вакцина. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p4" data-target="p4" data-part="preps"><span class="toc-num">4</span><span class="toc-txt">Сибиреязвенная живая сухая вакцина СТИ. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p5" data-target="p5" data-part="preps"><span class="toc-num">5</span><span class="toc-txt">Гриппозная интраназальная живая вакцина для взрослых. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p6" data-target="p6" data-part="preps"><span class="toc-num">6</span><span class="toc-txt">Полиомиелитная пероральная живая вакцина (тип I, II, III Сэбина). Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p7" data-target="p7" data-part="preps"><span class="toc-num">7</span><span class="toc-txt">Коревая культуральная живая вакцина. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p8" data-target="p8" data-part="preps"><span class="toc-num">8</span><span class="toc-txt">Паротитная культуральная живая вакцина. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p9" data-target="p9" data-part="preps"><span class="toc-num">9</span><span class="toc-txt">Лептоспирозная вакцина, гретая. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p10" data-target="p10" data-part="preps"><span class="toc-num">10</span><span class="toc-txt">Вакцина холерная корпускулярная инактивированная. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p11" data-target="p11" data-part="preps"><span class="toc-num">11</span><span class="toc-txt">Антирабическая культуральная вакцина, очищенная, концентрированная, инактивированная. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p12" data-target="p12" data-part="preps"><span class="toc-num">12</span><span class="toc-txt">Гонококковая вакцина. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p13" data-target="p13" data-part="preps"><span class="toc-num">13</span><span class="toc-txt">Стафилококковая вакцина. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p14" data-target="p14" data-part="preps"><span class="toc-num">14</span><span class="toc-txt">Герпетическая культуральная вакцина. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p15" data-target="p15" data-part="preps"><span class="toc-num">15</span><span class="toc-txt">Анатоксин дифтерийный очищенный адсорбированный (АД-анатоксин). Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p16" data-target="p16" data-part="preps"><span class="toc-num">16</span><span class="toc-txt">Анатоксин дифтерийно-столбнячный очищенный адсорбированный (АДС-анатоксин). Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p17" data-target="p17" data-part="preps"><span class="toc-num">17</span><span class="toc-txt">Очищенный адсорбированный стафилококковый анатоксин. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p18" data-target="p18" data-part="preps"><span class="toc-num">18</span><span class="toc-txt">Адсорбированная коклюшно-дифтерийно-столбнячная вакцина (АКДС). Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p19" data-target="p19" data-part="preps"><span class="toc-num">19</span><span class="toc-txt">Иммуноглобулин нормальный человеческий (противокоревой g-глобулин). Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p20" data-target="p20" data-part="preps"><span class="toc-num">20</span><span class="toc-txt">Иммуноглобулин противогриппозный донорский. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p21" data-target="p21" data-part="preps"><span class="toc-num">21</span><span class="toc-txt">Иммуноглобулин антирабический человеческий. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p22" data-target="p22" data-part="preps"><span class="toc-num">22</span><span class="toc-txt">Иммуноглобулин противостолбнячный донорский. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p23" data-target="p23" data-part="preps"><span class="toc-num">23</span><span class="toc-txt">Иммуноглобулин человеческий противостафилококковый. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p24" data-target="p24" data-part="preps"><span class="toc-num">24</span><span class="toc-txt">Противодифтерийная антитоксическая сыворотка. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p25" data-target="p25" data-part="preps"><span class="toc-num">25</span><span class="toc-txt">Противостолбнячная антитоксическая сыворотка. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p26" data-target="p26" data-part="preps"><span class="toc-num">26</span><span class="toc-txt">Противоботулинические антитоксические сыворотки типов А, В, С, D, Е. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p27" data-target="p27" data-part="preps"><span class="toc-num">27</span><span class="toc-txt">Противогангренозные моно- и поливалентные антитоксические сыворотки. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p28" data-target="p28" data-part="preps"><span class="toc-num">28</span><span class="toc-txt">Иммуноглобулин противосибиреязвенный. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p29" data-target="p29" data-part="preps"><span class="toc-num">29</span><span class="toc-txt">Иммуноглобулин антирабический, лошадиный. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p30" data-target="p30" data-part="preps"><span class="toc-num">30</span><span class="toc-txt">Брюшнотифозная агглютинирующая сыворотка. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p31" data-target="p31" data-part="preps"><span class="toc-num">31</span><span class="toc-txt">Агглютинирующие адсорбированные монорецепторные сальмонеллезные О-сыворотки. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p32" data-target="p32" data-part="preps"><span class="toc-num">32</span><span class="toc-txt">Агглютинирующие адсорбированные монорецепторные сальмонеллезные Н-сыворотки. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p33" data-target="p33" data-part="preps"><span class="toc-num">33</span><span class="toc-txt">Дизентерийные адсорбированные сыворотки. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p34" data-target="p34" data-part="preps"><span class="toc-num">34</span><span class="toc-txt">Преципитирующая сибиреязвенная сыворотка. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p35" data-target="p35" data-part="preps"><span class="toc-num">35</span><span class="toc-txt">Гемолитическая сыворотка (для РСК). Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p36" data-target="p36" data-part="preps"><span class="toc-num">36</span><span class="toc-txt">Комплемент (для РСК). Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p37" data-target="p37" data-part="preps"><span class="toc-num">37</span><span class="toc-txt">Противогриппозные сыворотки, типовые. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p38" data-target="p38" data-part="preps"><span class="toc-num">38</span><span class="toc-txt">Сыворотка диагностическая, люминесцирующая. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p39" data-target="p39" data-part="preps"><span class="toc-num">39</span><span class="toc-txt">Брюшнотифозный О-диагностикум. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p40" data-target="p40" data-part="preps"><span class="toc-num">40</span><span class="toc-txt">Брюшнотифозный Н-диагностикум. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p41" data-target="p41" data-part="preps"><span class="toc-num">41</span><span class="toc-txt">Трепонемный ультраозвученный антиген. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p42" data-target="p42" data-part="preps"><span class="toc-num">42</span><span class="toc-txt">Кардиолипиновый антиген. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p43" data-target="p43" data-part="preps"><span class="toc-num">43</span><span class="toc-txt">Антигены риккетсиозные Провачека. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p44" data-target="p44" data-part="preps"><span class="toc-num">44</span><span class="toc-txt">Туберкулин очищенный. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p45" data-target="p45" data-part="preps"><span class="toc-num">45</span><span class="toc-txt">Антраксин. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p46" data-target="p46" data-part="preps"><span class="toc-num">46</span><span class="toc-txt">Бруцеллин. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p47" data-target="p47" data-part="preps"><span class="toc-num">47</span><span class="toc-txt">Дизентерин. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p48" data-target="p48" data-part="preps"><span class="toc-num">48</span><span class="toc-txt">Бактериофаги типовые диагностические стафилококковые. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p49" data-target="p49" data-part="preps"><span class="toc-num">49</span><span class="toc-txt">Лактобактерин. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p50" data-target="p50" data-part="preps"><span class="toc-num">50</span><span class="toc-txt">Бифидумбактерин. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p51" data-target="p51" data-part="preps"><span class="toc-num">51</span><span class="toc-txt">Бификол.Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p52" data-target="p52" data-part="preps"><span class="toc-num">52</span><span class="toc-txt">Интерферон человеческий лейкоцитарный. Состав. Получение. Назначение</span></a><a class="toc-item" href="#p53" data-target="p53" data-part="preps"><span class="toc-num">53</span><span class="toc-txt">Коли-протейный бактериофаг жидкий. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p54" data-target="p54" data-part="preps"><span class="toc-num">54</span><span class="toc-txt">Бактериофаги сальмонеллезные групп А, В, С, D, Е. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p55" data-target="p55" data-part="preps"><span class="toc-num">55</span><span class="toc-txt">Поливалентный брюшнотифозный сухой бактериофаг с кислотоустойчивым покрытием. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p56" data-target="p56" data-part="preps"><span class="toc-num">56</span><span class="toc-txt">Поливалентный дизентерийный бактериофаг сухой с кислотоустойчивым покрытием. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p57" data-target="p57" data-part="preps"><span class="toc-num">57</span><span class="toc-txt">Стафилококковый бактериофаг жидкий. Состав. Получение. Назначение.</span></a><a class="toc-item" href="#p58" data-target="p58" data-part="preps"><span class="toc-num">58</span><span class="toc-txt">Стрептококковый бактериофаг жидкий и пр. Состав. Получение. Назначение.</span></a>
+    </div>
+  </div>
+</section>
+
+<main id="main">
+  <article class="qcard" id="q1" data-part="tasks" data-num="1">
+  <h2 class="qtitle"><span class="qnum">1.</span> <span>Произвести учет результатов роста бактерий на среде Плоскирева при подозрении на дизентерию и колиэнтерит.</span></h2>
+  <div class="qbody">
+<p><strong><u>Среда Плоскирева</u></strong> содержит агар, лактозу, желчные кислоты, йод, нейтральный красный, бриллиантовый зеленый, соли. Готовая среда имеет светло-коричневый цвет. Желчные кислоты, йод, бриллиантовый зеленый подавляют рост грамположительных бактерий. На среде Плоскирева лактозоположительные штаммы кишечной палочки образуют колонии брусничного цвета; лактозоотрицательные остаются бесцветными.</p>
+<p>При дизентерии: лактозоотрицательные прозрачные бесцветные колонии.</p>
+<p>При колиэнтерите: лактозоположительные колонии имеют дискообразной форму, слегка выпуклые с ровными краями, малиново-красного цвета.</p>
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image1.jpeg" alt="1. Произвести учет результатов роста бактерий на среде Плоскирева при подозрении на дизентерию и колиэнтерит. — изображение 1" loading="lazy" decoding="async" data-lb-idx="0" data-lb-cap="1. Произвести учет результатов роста бактерий на среде Плоскирева при подозрении на дизентерию и колиэнтерит."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image2.png" alt="1. Произвести учет результатов роста бактерий на среде Плоскирева при подозрении на дизентерию и колиэнтерит. — изображение 2" loading="lazy" decoding="async" data-lb-idx="1" data-lb-cap="1. Произвести учет результатов роста бактерий на среде Плоскирева при подозрении на дизентерию и колиэнтерит."></figure></div>
+  </div>
+</article><article class="qcard" id="q2" data-part="tasks" data-num="2">
+  <h2 class="qtitle"><span class="qnum">2.</span> <span>Произвести учет результатов роста бактерий на среде Эндо при  подозрении на дизентерию и колиэнтерит.</span></h2>
+  <div class="qbody">
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image3.jpeg" alt="2. Произвести учет результатов роста бактерий на среде Эндо при  подозрении на дизентерию и колиэнтерит. — изображение 3" loading="lazy" decoding="async" data-lb-idx="2" data-lb-cap="2. Произвести учет результатов роста бактерий на среде Эндо при  подозрении на дизентерию и колиэнтерит."></figure></div>
+<p><strong>Среда Эндо</strong> содержит МПА, лактозу, фуксин и натрия сульфит. Готовая имеет бледно-розовый цвет. Сульфит натрия и фуксин оказывают ингибирующее действие на большинство грамположительных микроорганизмов. При разложении микробами лактозы рН смещается в кислую сторону в результате образования ацетилальдегида, который взаимодействует с сульфитом натрия и приводит к восстановлению фуксина. Лактозоположительные штаммы на среде Эндо образуют темно-красные колонии с металлическим блеском. Лактозоотрицательные – неферментирующие лактозу, образуют на среде Эндо бесцветные или бледно-розовые колонии.</p>
+<p>При дизентерии: лактозоотрицательные прозрачные бесцветные колонии.</p>
+<p>При колиэнтерите: колонии имеют дискообразной форму, слегка выпуклые с ровными краями, малиново-красного цвета, имеют характерный металлический блеск.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image4.png" alt="2. Произвести учет результатов роста бактерий на среде Эндо при  подозрении на дизентерию и колиэнтерит. — изображение 4" loading="lazy" decoding="async" data-lb-idx="3" data-lb-cap="2. Произвести учет результатов роста бактерий на среде Эндо при  подозрении на дизентерию и колиэнтерит."></figure></div>
+  </div>
+</article><article class="qcard" id="q3" data-part="tasks" data-num="3">
+  <h2 class="qtitle"><span class="qnum">3.</span> <span>Произвести учет результатов роста патогенных стафилококков на кровяном агаре.</span></h2>
+  <div class="qbody">
+<p><strong> Кровяной агар</strong> — к 1,8 % МПА расплавленного и остуженного до 45 градусов добавляют 5% дефибринированной или свежевзятой крови животного (кролика, барана, крупного рогатого скота) или человека. На поверхность застывшего и подсушенного КА засевают чистую культуру исследуемых микроорганизмов, после суточной инкубации при 37<sup>0</sup>С определяют зоны гемолиза вокруг выросших колоний.</p>
+<p>На кровяном агаре золотистый стафилококк формирует круглые выпуклые ровные непрозрачные колонии желтого или золотистого цвета, окруженные зоной полного (бета-) гемолиза; эпидермальный стафилококк зон гемолиза не образует.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image5.jpeg" alt="3. Произвести учет результатов роста патогенных стафилококков на кровяном агаре. — изображение 5" loading="lazy" decoding="async" data-lb-idx="4" data-lb-cap="3. Произвести учет результатов роста патогенных стафилококков на кровяном агаре."></figure></div>
+  </div>
+</article><article class="qcard" id="q4" data-part="tasks" data-num="4">
+  <h2 class="qtitle"><span class="qnum">4.</span> <span>Назвать состав, назначение компонентов среды Китта-Тароцци.</span></h2>
+  <div class="qbody">
+<p><strong>Среда Китта-Тароцци</strong> – специальная питательная среда для для культивирования анаэробных бактерий, преимущественно клостридий, в том числе возбудителей анаэробной газовой инфекции (C. perfringens, C. novyi (oedematiens), C. septicum и др.).</p>
+<p>На дно пробирок кладут мелкие кусочки говяжьей печени или фарша, предварительно сваренные и хорошо промытые горячей водой на сите (в противном случае они дают муть), которая адсорбирует кислород. Содержимое пробирок заливают концентрированным мясопептонным бульоном, в который предварительно введено 1% глюкозы (редуцирующий фактор) и 0,15% агара,  pH 7,0-7,2. Перед употреблением среду следует прогреть в кипящей водяной бане в течение 20 мин для удаления растворившегося в среде воздуха. После посева среду заливают небольшим слоем вазелинового масла, чтобы предохранить от проникновения кислорода.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image6.png" alt="4. Назвать состав, назначение компонентов среды Китта-Тароцци. — изображение 6" loading="lazy" decoding="async" data-lb-idx="5" data-lb-cap="4. Назвать состав, назначение компонентов среды Китта-Тароцци."></figure></div>
+  </div>
+</article><article class="qcard" id="q5" data-part="tasks" data-num="5">
+  <h2 class="qtitle"><span class="qnum">5.</span> <span>Провести учет результатов роста бактерий на среде Китта-Тароцци.</span></h2>
+  <div class="qbody">
+<p>Проявляется помутнением среды, образованием пузырьков газа, хлопьевидный осадок на печени.</p>
+<p>Производят глубинный посев культуры или биологического материала (под вазелин).</p>
+<p>Не взбалтывать! При длительном хранении среды перед употреблением ее целесообразно прогреть в течение 10-15 минут в водяной бане, а затем быстро охладить под струей холодной воды. Это позволяет «восстановить» среду, что особенно важно для роста клостридий.</p>
+<p>Рост анаэробных бактерий сопровождается помутнением среды в большей степени в сторону дна пробирки. При росте клостридий, особенно C.perfringens, как правило, наблюдают бурное газообразование. Фазы активного роста популяции C. perfringens завершаются в течение первых 8 часов, рост остальных видов патогенных клостридий в течение 8-16 часов.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image7.jpeg" alt="5. Провести учет результатов роста бактерий на среде Китта-Тароцци. — изображение 7" loading="lazy" decoding="async" data-lb-idx="6" data-lb-cap="5. Провести учет результатов роста бактерий на среде Китта-Тароцци."></figure></div>
+  </div>
+</article><article class="qcard" id="q6" data-part="tasks" data-num="6">
+  <h2 class="qtitle"><span class="qnum">6.</span> <span>Произвести учет результатов роста патогенных стафилококков на желточно-солевом агаре.</span></h2>
+  <div class="qbody">
+<p>При росте на желточно-солевом агаре стафилококки образуют мутные круглые ровные колонии кремового, желтого или оранжевого цвета, окруженные радужным венчиком за счет образования фермента лецитиназы (расщепляет лецитин желтка яица).</p>
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image8.jpeg" alt="6. Произвести учет результатов роста патогенных стафилококков на желточно-солевом агаре. — изображение 8" loading="lazy" decoding="async" data-lb-idx="7" data-lb-cap="6. Произвести учет результатов роста патогенных стафилококков на желточно-солевом агаре."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image9.jpeg" alt="6. Произвести учет результатов роста патогенных стафилококков на желточно-солевом агаре. — изображение 9" loading="lazy" decoding="async" data-lb-idx="8" data-lb-cap="6. Произвести учет результатов роста патогенных стафилококков на желточно-солевом агаре."></figure></div>
+  </div>
+</article><article class="qcard" id="q7" data-part="tasks" data-num="7">
+  <h2 class="qtitle"><span class="qnum">7.</span> <span>Произвести учет  чувствительности стафилококков к антибиотикам методом         стандартных       дисков.</span></h2>
+  <div class="qbody">
+<p>Исследуемую культуру стафилококков засевают сплошным «газоном» на поверхность агара в чашках Петри. Чашки подсушивают 30-40 минут при комнатной температуре. Затем стерильным пинцетом накладывают на агар бумажные диски, пропитанные растворами различных антибиотиков (новобиоцин, полимиксин и т.д.). Необходимо следить, чтобы диски располагались на одинаковом расстоянии друг от друга, от центра чашки и ее краев. Засеянные чашки выдерживают сутки в термостате при оптимальной для роста микроорганизмов температуре. Результаты определяют измерением зоны задержки роста микроба. Наличие роста вокруг диска свидетельствует о нечувствительности данного микроба к антибиотику. Зона задержки роста диаметром 15 мм является показателем малой чувствительности микроба к антибиотику. При диаметре зоны 15-25 мм микроорганизм обладает средней чувствительностью. Зона более 25 мм указывает на высокую чувствительность к антибиотику.</p>
+<p>S. aureus и S. epidermidis чувствительны к новобиоцину и устойчивы к полимиксину, S. saprophyticus – наоборот.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image10.jpeg" alt="7. Произвести учет  чувствительности стафилококков к антибиотикам методом         стандартных       дисков. — изображение 10" loading="lazy" decoding="async" data-lb-idx="9" data-lb-cap="7. Произвести учет  чувствительности стафилококков к антибиотикам методом         стандартных       дисков."></figure></div>
+  </div>
+</article><article class="qcard" id="q8" data-part="tasks" data-num="8">
+  <h2 class="qtitle"><span class="qnum">8.</span> <span>Произвести учет биохимической активности выделенной чистой культуры.</span></h2>
+  <div class="qbody">
+<p>После посева бактерий, если они ферментируют углеводы, наблюдают появление красной расцветки, которая свидетельствует об изменении рН в кислую сторону (образование кислоты), а порой из поплавка вытесняется жидкость. Тогда делают вывод об образовании газа.</p>
+<p>Следовательно, возможны три варианта при учете результатов посева на середе Гисса: микроорганизмы не ферментируют субстрат (негативный ответ) или бактерии раскладывают углеводы (позитивный ответ) с образованием кислоты без газа или кислоты и газа. На основании изучения морфологических, культуральных, биохимических, антигенных, биологических и других свойств микробов делают окончательный вывод об идентификации.</p>
+<p>Для определения ферментативной (биохимической) активности микробов используют дифференциально – диагностические среды.</p>
+<p>К дифференциально – диагностическим средам относятся среды Гисса, на которых изучается сахаролитическая активность микрооганизмов.</p>
+<p>Среды Гисса могут быть жидкими и плотными. Основу сред Гисса составляют мясо – пептонный бульон (МПБ) и мясо – пептонный агар (МПА). В состав этих сред входит углевод и индикатор Андреде (кислый фуксин с NaOH) и поплавок. Существуют два ряда сред Гисса – большой (включающий 27 наименований) и малый. Малый ряд сред Гисса включает мальтозу, глюкозу, сахарозу, манит и лактозу. Исходная установка рН среды – слабо щелочная (7,2- 7,4).</p>
+<p>Если при культивировании микробов происходит расщепление субстрата до кислоты, то рН среды изменяется в кислую сторону и при этом происходит изменение цвета индикатора. Изменение цвета питательной среды и является показателем наличия у данного микроба фермента, расщепляющего конкретный субстрат до кислоты.</p>
+<p>Образование газа устанавливают по скоплению пузырьков газа в толще агара и по разрыву агара (если среды Гиса плотные) или по скоплению пузырьков газа в поплавке (если среды жидкие). Поплавок – узкая стеклянная трубочка с запаянным концом, обращенным вверх, которую помещают в пробирку со средой перед стерилизацией среды.</p>
+<p>Протеолитические свойства (т.е. способность расщеплять белки, полипептиды и пр.) изучают на средах с желатином, молоком, сывороткой, пептоном. При росте на желатиновой среде микробов, ферментирующих желатин, среда разжижается. Характер разжижения, вызываемый разными микробами, различен.</p>
+<p>При расщеплении пептоном могут выделяться индол, скатол, сероводород, аммиак. Их образование устанавливают с помощью индикаторов. Например, фильтровальную бумагу заранее пропитывают раствором индикатора, высушивают, нарезают узенькими полосками длиной 5 – 6 см и после посева культуры на МПБ помещают под пробку (между пробкой и стенкой пробирки). После инкубации в термостате учитываю результат. Аммиак вызывает посинение лакмусовой бумажки; при выделении сероводорода на бумажке, пропитанной 20% раствором ацетата свинца и гидрокарбоната натрия, происходит образование сульфата свинца – соли черного цвета, и индикаторная бумажка чернеет. Индол способствует покраснению бумажки, пропитанной раствором щавелевой кислоты.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image11.jpeg" alt="8. Произвести учет биохимической активности выделенной чистой культуры. — изображение 11" loading="lazy" decoding="async" data-lb-idx="10" data-lb-cap="8. Произвести учет биохимической активности выделенной чистой культуры."></figure></div>
+  </div>
+</article><article class="qcard" id="q9" data-part="tasks" data-num="9">
+  <h2 class="qtitle"><span class="qnum">9.</span> <span>Произвести учет результатов роста E.coli на среде Ресселя.</span></h2>
+  <div class="qbody">
+<p>Среда Ресселя применяется при изучении б/х свойств энтеробактерий. Содержит питательный агар, лактозу, глюкозу и индикатор бромтимоловый синий. Приготавливают в пробирках по 6-8 мл в виде столбика со скошенной поверхностью. Цвет незасеянной среды травянисто-зеленый. Посев делают штрихом по скошенной поверхности и уколом в глубину столбика.</p>
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image12.jpeg" alt="9. Произвести учет результатов роста E.coli на среде Ресселя. — изображение 12" loading="lazy" decoding="async" data-lb-idx="11" data-lb-cap="9. Произвести учет результатов роста E.coli на среде Ресселя."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image13.jpeg" alt="9. Произвести учет результатов роста E.coli на среде Ресселя. — изображение 13" loading="lazy" decoding="async" data-lb-idx="12" data-lb-cap="9. Произвести учет результатов роста E.coli на среде Ресселя."></figure></div>
+  </div>
+</article><article class="qcard" id="q10" data-part="tasks" data-num="10">
+  <h2 class="qtitle"><span class="qnum">10.</span> <span>Определить токсигенность Corynebacterium diphtheriae методом Оухтерлони. «Полоски»</span></h2>
+  <div class="qbody">
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image14.jpeg" alt="10. Определить токсигенность Corynebacterium diphtheriae методом Оухтерлони. «Полоски» — изображение 14" loading="lazy" decoding="async" data-lb-idx="13" data-lb-cap="10. Определить токсигенность Corynebacterium diphtheriae методом Оухтерлони. «Полоски»"></figure><figure class="pfig"><img src="./assets/mikra-praktika/image15.jpeg" alt="10. Определить токсигенность Corynebacterium diphtheriae методом Оухтерлони. «Полоски» — изображение 15" loading="lazy" decoding="async" data-lb-idx="14" data-lb-cap="10. Определить токсигенность Corynebacterium diphtheriae методом Оухтерлони. «Полоски»"></figure><figure class="pfig"><img src="./assets/mikra-praktika/image16.jpeg" alt="10. Определить токсигенность Corynebacterium diphtheriae методом Оухтерлони. «Полоски» — изображение 16" loading="lazy" decoding="async" data-lb-idx="15" data-lb-cap="10. Определить токсигенность Corynebacterium diphtheriae методом Оухтерлони. «Полоски»"></figure><figure class="pfig"><img src="./assets/mikra-praktika/image17.jpeg" alt="10. Определить токсигенность Corynebacterium diphtheriae методом Оухтерлони. «Полоски» — изображение 17" loading="lazy" decoding="async" data-lb-idx="16" data-lb-cap="10. Определить токсигенность Corynebacterium diphtheriae методом Оухтерлони. «Полоски»"></figure></div>
+  </div>
+</article><article class="qcard" id="q11" data-part="tasks" data-num="11">
+  <h2 class="qtitle"><span class="qnum">11.</span> <span>Произвести учет развернутой РА в пробирках с культурой кишечной палочки при диагностике колиэнтеритов.</span></h2>
+  <div class="qbody">
+<p>Для окончательной идентификации культур по О - и К-антигену ставят развернутую реакцию агглютинации в пробирках с той ОК-сывороткой, которая агглютинировала культуру на предметном стекле. Если положительная агглютинация на стекле имела место с несколькими типовыми сыворотками, развернутую агглютинацию ставят со всеми этими сыворотками.</p>
+<p>Принадлежность культуры к серологическому типу в таком случае определяют по наивысшему титру с той или иной сывороткой. При постановке развернутой реакции агглютинации готовят два ряда разведений типовой агглютинирующей ОК-сыворотки от 1:50 до титра, указанного на этикетке ампулы. Разведенную сыворотку разливают по 0,5-1 мл.</p>
+<p>Для определения К-антигенов в каждую пробирку добавляют взвесь живой исследуемой культуры кишечной палочки. При определении О-антигена пользуются этой же микробной взвесью, но после предварительного кипячения ее в водяной бане в течение часа для инактивации поверхностно оболочечных антигенов и устранения таким образом феномена О-инагглютинабельности.</p>
+<p>Последние две пробирки ряда — контрольные: контроль антигена (КА) и контроль сыворотки.</p>
+<p>Живая культура образует крупнохлопчатый агглютинат с полным просветлением жидкости над осадком не менее чем в 2-3 разведениях сыворотки; прогретая культура выпадает в виде мелкозернистого агглютината до предельного разведения той же сыворотки или до титра, указанного на этикетке.</p>
+<p><u>считается положительной. </u>Отсутствие агглютинации в пробирках с гретой культурой указывает на принадлежность выделенной культуры к другой О-группе. Если прогретая культура агглютинируется только в начальных разведениях сыворотки, это свидетельствует о ее принадлежности к другой группе, имеющей антигенное родство с соответствующей О-группой.</p>
+<p>Диагностическую типовую сыворотку разводят от 1:100 до титра сыворотки, указанного на этикетке. Из разведений приготовить два ряда пробирок. Приготовить антиген. Для этого смыть культуру с поверхности среды 3-5 мл физиологического раствора, разлить взвесь в 2 стерильные пробирки. Одну из них прогреть на водяной бане при 100°С в течение часа. В первый ряд разведений сыворотки внести по 2 капли живой культуры, во второй - по 2 капки гретой культуры. После встряхивания пробирки поместить в термостат на 18-20 часов.</p>
+<p>Учет реакции агглютинации провести с помощью лупы. Агглютинация с живой культурой крупнохлопчатая (Н-агглютинация), с убитой - мелкозернистая (О-агглютинация).</p>
+<p>Реакция считается положительной, если агглютинация с гретой культурой отмечается в разведении сыворотки не ниже половины титра сыворотки, а с живой не менее, чем 1:200.</p>
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image18.jpeg" alt="11. Произвести учет развернутой РА в пробирках с культурой кишечной палочки при диагностике колиэнтеритов. — изображение 18" loading="lazy" decoding="async" data-lb-idx="17" data-lb-cap="11. Произвести учет развернутой РА в пробирках с культурой кишечной палочки при диагностике колиэнтеритов."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image19.jpeg" alt="11. Произвести учет развернутой РА в пробирках с культурой кишечной палочки при диагностике колиэнтеритов. — изображение 19" loading="lazy" decoding="async" data-lb-idx="18" data-lb-cap="11. Произвести учет развернутой РА в пробирках с культурой кишечной палочки при диагностике колиэнтеритов."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image20.png" alt="11. Произвести учет развернутой РА в пробирках с культурой кишечной палочки при диагностике колиэнтеритов. — изображение 20" loading="lazy" decoding="async" data-lb-idx="19" data-lb-cap="11. Произвести учет развернутой РА в пробирках с культурой кишечной палочки при диагностике колиэнтеритов."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image21.jpeg" alt="11. Произвести учет развернутой РА в пробирках с культурой кишечной палочки при диагностике колиэнтеритов. — изображение 21" loading="lazy" decoding="async" data-lb-idx="20" data-lb-cap="11. Произвести учет развернутой РА в пробирках с культурой кишечной палочки при диагностике колиэнтеритов."></figure></div>
+  </div>
+</article><article class="qcard" id="q12" data-part="tasks" data-num="12">
+  <h2 class="qtitle"><span class="qnum">12.</span> <span>Учесть результаты реакции Видаля при диагностике брюшного тифа, паратифов А и В.</span></h2>
+  <div class="qbody">
+<p>Реакция агглютинации широко применяется в лабораторной практике для серодиагностики. Реакция агглютинации протекает в две фазы:</p>
+<p>1 фаза - соединение антигена с антителом;</p>
+<p>2 фаза - адсорбция на комплексе антиген+антитело физиологического раствора и выпадение осадка двух видов:</p>
+<p>а) крупнохлопчатого - у жгутиковых бактерий (Н-агглютинация);</p>
+<p>б) мелкозернистого - агглютинат образуется в виде компактных зерен (О-агглютинация).</p>
+<p><u>Компоненты реакции Видаля: </u></p>
+<p>1) испытуемая сыворотка в разведениях 1:100, 1:200, 1:400, 1:800, 1:1600;</p>
+<p>2) диагностикумы - взвесь убитых сальмонелл трех видов: брюшного тифа, паратифа А и В;</p>
+<p>3) физиологический раствор.</p>
+<p><u>Цель реакции:</u> определение титра антител в испытуемой сыворотке.</p>
+<p>Реакция агглютинации должна сопровождаться контролем антигена и сыворотки. Реакция ставится в трех рядах. Учет результатов проводят через 18-20 часов.</p>
+<p>Степень положительной реакции агглютинации обозначается плюсами:</p>
+<p>+ + + + полная агглютинация</p>
+<p>+ + + неполная агглютинация</p>
+<p>+ + слабая агглютинация</p>
+<p>- осадка нет (отрицательная реакция)</p>
+<p>Положительным результатом у людей, не привитых против брюшного тифа, считают агглютинацию в разведении 1:100 при наличии клинической картины и не ниже 1:200 при отсутствии таковой. У привитых больных указанные титры О-антител не являются надежным диагностическим признаком. Диагностический титр Н-антител у ранее привитых больных должен быть не менее 1:400.</p>
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image22.png" alt="12. Учесть результаты реакции Видаля при диагностике брюшного тифа, паратифов А и В. — изображение 22" loading="lazy" decoding="async" data-lb-idx="21" data-lb-cap="12. Учесть результаты реакции Видаля при диагностике брюшного тифа, паратифов А и В."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image23.png" alt="12. Учесть результаты реакции Видаля при диагностике брюшного тифа, паратифов А и В. — изображение 23" loading="lazy" decoding="async" data-lb-idx="22" data-lb-cap="12. Учесть результаты реакции Видаля при диагностике брюшного тифа, паратифов А и В."></figure></div>
+  </div>
+</article><article class="qcard" id="q13" data-part="tasks" data-num="13">
+  <h2 class="qtitle"><span class="qnum">13.</span> <span>Учесть результаты реакции диз. Видаля при  диагностике   дизентерии.</span></h2>
+  <div class="qbody">
+<p><strong><em>Реакция Видаля (с культурой дизентерийных палочек) </em></strong>считается доказательной в разведении    1 : 100 для дизентерии типа Зонне и 1 : 200 для остальных типов, наибольшую диагностическую ценность имеет нарастание титра при повторных исследованиях, при положительной реакции осадок равномерным слоем покрывает дно пробирки. Края его обычно неровные (так называемый зонтик). Надосадочная жидкость просветляется. После легкого встряхивания пробирки в прозрачной надосадочной жидкости всплывают отдельные хлопья агглютината. Последнее разведение сыворотки, в котором наблюдают хорошо выраженную агглютинацию, считают ее титром. При отрицательной реакции взвесь сохраняет исходную мутность, так же как в контроле диагностикума. При избытке антигена он может осесть на дно в виде плотного комка.</p>
+  </div>
+</article><article class="qcard" id="q14" data-part="tasks" data-num="14">
+  <h2 class="qtitle"><span class="qnum">14.</span> <span>Учесть  результаты РПГА в диагностике гриппа.</span></h2>
+  <div class="qbody">
+<p>Результаты р-ции учитывают по наличию геммаглютинации-рыхлого осадка из склеившихся эритроцитов на дне и боковых поверхностях лунок («зонтик»). В контролях гемагглютинации не должно быть появления плотного осадка эритроцитов в виде пуговки или колечка. Исследуют парные сыворотки, диагностическим считается нарастание антител титра в 4 раза.</p>
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image24.jpeg" alt="14. Учесть  результаты РПГА в диагностике гриппа. — изображение 24" loading="lazy" decoding="async" data-lb-idx="23" data-lb-cap="14. Учесть  результаты РПГА в диагностике гриппа."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image25.jpeg" alt="14. Учесть  результаты РПГА в диагностике гриппа. — изображение 25" loading="lazy" decoding="async" data-lb-idx="24" data-lb-cap="14. Учесть  результаты РПГА в диагностике гриппа."></figure></div>
+  </div>
+</article><article class="qcard" id="q15" data-part="tasks" data-num="15">
+  <h2 class="qtitle"><span class="qnum">15.</span> <span>Учесть результаты  РПГА с эритроцитарными диагностикумами   из шигелл Зонне и Флекснера.</span></h2>
+  <div class="qbody">
+<p>С целью диагностики дизентерии сыворотки титруют с эритроцитарными диагностикумами Флекснера (из S. flexneri 1 - 5), Зонне (из S. sonnei), Минимальным условно диагностическим титром к диагностикуму Флекснера для взрослых считают положительный результат реакции в разведении 1:400, для детей до 3 лет - 1:100, старше 3 лет - 1:200; для остальных диагностикумов - 1:200. В связи с большим числом неспецифических положительных результатов этой реакции, в особенности в отношении диагностикумов Флекснера и Зонне, достоверным положительным результатом следует считать не менее чем четырехкратное нарастание титра в динамике заболевания.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image26.jpeg" alt="15. Учесть результаты  РПГА с эритроцитарными диагностикумами   из шигелл Зонне и Флекснера. — изображение 26" loading="lazy" decoding="async" data-lb-idx="25" data-lb-cap="15. Учесть результаты  РПГА с эритроцитарными диагностикумами   из шигелл Зонне и Флекснера."></figure></div>
+  </div>
+</article><article class="qcard" id="q16" data-part="tasks" data-num="16">
+  <h2 class="qtitle"><span class="qnum">16.</span> <span>Учесть результаты реакции Райта в диагностике бруцеллеза.</span></h2>
+  <div class="qbody">
+<p><strong><em>Реакция Райта</em></strong>: ставят в начале 2-й недели болезни. В качестве диагностикума используют взвесь убитых нагреванием и фенолом бруцелл, окаршенную генциановым фиолетовым или метиловым фиолетовым, содержит натигены трех патогенных для человека типов бруцелл. Реакцию Райта ставят «объемным» методом, но сыворотку разводят в ИХН, содержащем 0,5 % фенола. Пробирки помещают в термостат на 2 ч, а затем оставляют на 18-24 ч при комнатной температуре. Реакцию считают положительной при титре 1:200 и сомнительной при титре 1:50. Реакция Райта может быть положительной у привитых и больных, поэтому по мере развития заболевания ее повторяют, учитывая нарастание титра антител.</p>
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image27.png" alt="16. Учесть результаты реакции Райта в диагностике бруцеллеза. — изображение 27" loading="lazy" decoding="async" data-lb-idx="26" data-lb-cap="16. Учесть результаты реакции Райта в диагностике бруцеллеза."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image28.png" alt="16. Учесть результаты реакции Райта в диагностике бруцеллеза. — изображение 28" loading="lazy" decoding="async" data-lb-idx="27" data-lb-cap="16. Учесть результаты реакции Райта в диагностике бруцеллеза."></figure></div>
+  </div>
+</article><article class="qcard" id="q17" data-part="tasks" data-num="17">
+  <h2 class="qtitle"><span class="qnum">17.</span> <span>Определить факторы патогенности стафилококков.</span></h2>
+  <div class="qbody">
+<p>1. Образование плазмокоагулазы – культуру микроорганизмов вносят в пробирку с 0,5 мл цитратной плазмы кролика, помещают в термостат при 37 <sup>0</sup>С, через 3 часа пробирку вынимают, оставляют при комнатной температуре на 18-20 ч. Результат оценивают через 1, 2, 4 часа. Реакция считается положительной, когда образуется сгусток (или желеобразная масса), который не разрушается при легком встряхивании. Время наступления плазмокоагуляции соответствует уровню ферментативной активности микробов. Если разжижение сгустка происходит в более поздние сроки, то судят о наличии фибринолизина.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image29.jpeg" alt="17. Определить факторы патогенности стафилококков. — изображение 29" loading="lazy" decoding="async" data-lb-idx="28" data-lb-cap="17. Определить факторы патогенности стафилококков."></figure></div>
+<p>2. Наличие лецитиназы определяют по образованию радужного венчика при культивировании на ЖСА.</p>
+<p>3. Для выявления ДНК-азы используют агар, содержащий водный раствор ДНК и раствор кальция хлорида. После выращивания культуры на чашки наносят раствор соляной кислоты. Положительная реакция проявляется прозрачной зоной деполимеризованной ДНК вокруг колоний на мутном фоне, образованном в результате взаимодействия ДНК с соляной кислотой.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image30.jpeg" alt="17. Определить факторы патогенности стафилококков. — изображение 30" loading="lazy" decoding="async" data-lb-idx="29" data-lb-cap="17. Определить факторы патогенности стафилококков."></figure></div>
+<p>4. Продуцирование каталазы выявляется при добавлении к микробной культуре (на плотной питательной среде или на стекле) 1% раствора перекиси водорода. Положительная реакция проявляется выделением пузырьков газа.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image31.jpeg" alt="17. Определить факторы патогенности стафилококков. — изображение 31" loading="lazy" decoding="async" data-lb-idx="30" data-lb-cap="17. Определить факторы патогенности стафилококков."></figure></div>
+<p>5. Сапрофитный стафилококк продуцирует уреазу. Для определения уреазы культуру высевают в бульон с мочевиной, образуется аммоний (индикатор – фенол-рот). Изменение окраски среды на розовый свидетельствует о присутствии уреазы.</p>
+<p>6. При выращивании на кровяном агаре, вокруг колоний патогенных стафилококков, продуцирующих гемолизины, образуется зона гемолиза.</p>
+<p>7. Выявление продукции энтеротоксина: культуру стафилококков засевают в специальную питательную среду. Инкубация 37 гр. 3-4 суток. Затем фильтруют через мембранные фильтры. Полученный фильтрат смешивают с молоком скармливают котятам. При наличии энтеротоксина через 1 ч. у котят возникает рвота, а через 2-3 ч – понос, возможен летальный исход. Либо проводят реакцию преципитацию в геле: чашки заливают агаром, в котором вырезаю несколько лунок на равном расстоянии друг от друга. В центральную лунку вносят сыворотку, содержащую антитела, в остальные – испытуемые антигены в различных разведениях. При диффузии реагентов в агаровом геле в зонах оптимальных соотношений на месте встречи антигена и антител образуются мутные полосы – дуги преципитации.</p>
+  </div>
+</article><article class="qcard" id="q18" data-part="tasks" data-num="18">
+  <h2 class="qtitle"><span class="qnum">18.</span> <span>ЦПД в культуре ткани. Определить титр вируса полиомиелита по цветной пробе.</span></h2>
+  <div class="qbody">
+<p><em>Цитопатическое действие</em> (ЦПД) вирусов представляет собой патологические изменения морфологии клеток вплоть до их гибели в результате репродукции вирусов. Для обнаружения ЦПД культуры клеток просматривают под малым увеличением светового микроскопа. ЦПД проявляется фрагментацией клеток, вакуолизацией цитоплазмы, разрушением митохондрий, образованием симпластов (формированием гигантских многоядерных клеток) и округлением клеток, то есть  образованием шаровидных форм. Материалом для вирусологического исследования служат фекалии больного, носоглоточный смыв, спинномозговая жидкость, кровь. Исследуемым материалом заражают культуру клеток. О репродукции вирусов судят по цитопатическому действию (мелкозернистая деструкция клеток). При отсутствии повреждающего эффекта результат считается отрицательным.</p>
+<p><strong><em>Цветная проба</em></strong><strong>.</strong> «<strong>Цветная</strong> <strong>проба</strong>» <strong>Солка</strong> основана на изменении <strong>цвета</strong> питательной среды, предназначенной для культивирования культуры ткани (среда 199, Игла и др.), содержащей индикатор – феноловый красный рН 7,4-7,8. Положительный результат пробы в случае соответствия вируса противовирусным антителам проявляется блокадой репродукции вируса, клетка при этом остается жизнеспособной, вырабатывая кислые продукты метаболизма, под влиянием которых цвет индикатора (фенолового красного) меняется с красного на желтый. Для постановки пробы в пробирки вносят по 0,25 мл рабочего десятикратного разведения вируса (100-1000 ЦПД50, ЦПД50 – доза вируса, вызывающая цитопатический эффект у 50 % зараженных культур клеток) и соответствующее разведение сыворотки. Смесь выдерживают при комнатной температуре 30-60 мин, добавляют в каждую пробирку по 0,25 мл клеточной суспензии и закрывают их резиновыми пробками или заливают стерильным вазелиновым маслом. Пробирки инкубируют в термостате при 37<sup>0</sup> С 6-8 дней, результаты реакции учитывают по изменению цвета индикатора (красный цвет индикатора соответствует щелочному характеру рН - 7,4 указывая на репродукцию вируса и подавление метаболизма клеток; желтый цвет свидетельствует о кислом рН - ниже 7,2 в результате нейтрализации вируса антителами и активном метаболизме клеток с выработкой кислых продуктов обмена).</p>
+<p><strong><em>Титром вируса </em></strong>по цветной пробе называется то наибольшее разведение вируса, которое вызывает подавление метаболической активности клеток в 50% случаев. Количество вируса, содержащееся в объеме 0,25 мл в разведении, равном титру, называется <strong><em>цитопатической дозой </em></strong>(ЦПД50) вируса.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image32.jpeg" alt="18. ЦПД в культуре ткани. Определить титр вируса полиомиелита по цветной пробе. — изображение 32" loading="lazy" decoding="async" data-lb-idx="31" data-lb-cap="18. ЦПД в культуре ткани. Определить титр вируса полиомиелита по цветной пробе."></figure></div>
+  </div>
+</article><article class="qcard" id="q19" data-part="tasks" data-num="19">
+  <h2 class="qtitle"><span class="qnum">19.</span> <span>Произвести  учет результатов ИФА при диагностике ВИЧ-инфекции.</span></h2>
+  <div class="qbody">
+<p>Твердофазный ИФА – вариант теста, когда один из компонентов иммунной реакции (антиген или антитело) сорбирован на твердом носителе, <strong><u>в лунках планшеток из полистирола</u></strong>. Компоненты выявляют добавлением меченых антител или антигенов. При положительном результате изменяется цвет хромогена. Каждый раз после добавления очередного компонента из лунок удаляют не связавшиеся реагенты путем промывания. I. При определении антител в лунки планшеток с сорбированным антигеном последовательно добавляют сыворотку крови больного, антиглобулиновую сыворотку, меченную ферментом и субстрат/хромоген для фермента. II. При определении антигена в лунки с сорбированными антителами вносят антиген (напр., сыворотку крови с искомым антигеном), добавляют диагностическую сыворотку против него и вторичные антитела (против диагностической сыворотки), меченные ферментом, а затем субстрат/хромоген для фермента. <strong><u>Положительный результат:</u></strong> жёлтое окрашивание.</p>
+<p>Антитела к вирусу появляются у 90-95 % инфицированных лиц через 4-6 недель от момента заражения, у 5-10% через 3-6 месяцев и у 0,5-1% в более поздние сроки. В связи с этим, период от момента заражения до появления в крови определяемых с помощью общепринятых методов лабораторной диагностики количеств антител к ВИЧ называется &quot;серонегативным окном&quot;. В течение этого времени диагноз поставить невозможно, но такой человек может быть источником инфекции и заражать других людей.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image33.png" alt="19. Произвести  учет результатов ИФА при диагностике ВИЧ-инфекции. — изображение 33" loading="lazy" decoding="async" data-lb-idx="32" data-lb-cap="19. Произвести  учет результатов ИФА при диагностике ВИЧ-инфекции."></figure></div>
+  </div>
+</article><article class="qcard" id="q20" data-part="tasks" data-num="20">
+  <h2 class="qtitle"><span class="qnum">20.</span> <span>Произвести учет РГА с целью определения титра вируса.</span></h2>
+  <div class="qbody">
+<p>Реакция гемагглютинации (РГА) основана на способности вирусов вызывать склеивание эритроцитов различных видов животных, птиц и человека. РГА не является серологической, так как склеивание эритроцитов идет без участия иммунной сыворотки. Гемагглютинины, способные вызывать склеивание эритроцитов, – глико- и липопротеины суперкапсида. У вирусов, не имеющих внешней оболочки, гемагглютинин связан со структурами капсида.</p>
+<p>Для постановки РГА необходимы:</p>
+<p>• вируссодержащий материал (аллантоисная жидкость куриного эмбриона, культуральная жидкость, материал, взятый от зараженного животного, и др.);</p>
+<p>• 1% взвесь эритроцитов (кур, морской свинки, человека) в изотоническом растворе натрия хлорида;</p>
+<p>• изотонический раствор натрия хлорида (электролит).</p>
+<p>Реакцию ставят в лунках полистиролового планшета. Вначале во все лунки разливают изотонический раствор натрия хлорида (0,5 мл). В первую лунку добавляют 0,5 мл вируссодержащего материала и тщательно перемешивают. Затем последовательно переносят по 0,5 мл полученного разведения из предыдущей лунки в последующую. Таким образом получают двукратные разведения (в каждой лунке 0,5 мл вируссодержащего материала, концентрация которого уменьшается в 2 раза в каждой последующей лунке). Из предпоследней лунки 0,5 мл удаляют в дезинфицирующий раствор (контроль – для исключения спонтанной, самопроизвольной гемагглютинации).</p>
+<p>После приготовления разведений вируссодержащего материала во все лунки, включая контрольную, добавляют по 0,5 мл 1% взвеси эритроцитов, выдерживают 30-45 мин при комнатной температуре и регистрируют результаты.</p>
+<p>• При <strong>положительной</strong> реакции гемагглютинации осадок эритроцитов зернистый и располагается по всей поверхности дна лунки в виде <strong>зонтика</strong> с фестончатыми краями.</p>
+<p>• При <strong>отсутствии</strong> гемагглютинации осадок эритроцитов плотный, маленький, круглой формы в самом центре лунки, в виде <strong>пуговки</strong>.</p>
+<p>• В контрольной лунке гемагглютинация отсутствует. Для контроля эритроцитов на спонтанную гемагглютинацию, определения времени учета реакции, в две лунки с физиологическими растворами (0,05) добавляют равный объем эритроцитов.</p>
+<p>С помощью РГА определяют наличие вируса в исследуемом материале и его количество – <strong>титр</strong>, который выражается в гемагглютинирующих единицах (ГАЕ), – максимальном разведении вируссодержащего материала, в котором еще наблюдается агглютинация эритроцитов.</p>
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image34.png" alt="20. Произвести учет РГА с целью определения титра вируса. — изображение 34" loading="lazy" decoding="async" data-lb-idx="33" data-lb-cap="20. Произвести учет РГА с целью определения титра вируса."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image35.png" alt="20. Произвести учет РГА с целью определения титра вируса. — изображение 35" loading="lazy" decoding="async" data-lb-idx="34" data-lb-cap="20. Произвести учет РГА с целью определения титра вируса."></figure></div>
+  </div>
+</article><article class="qcard" id="q21" data-part="tasks" data-num="21">
+  <h2 class="qtitle"><span class="qnum">21.</span> <span>Произвести учет РТГА с целью серодиагностики гриппа в парных сыворотках.</span></h2>
+  <div class="qbody">
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image36.jpeg" alt="21. Произвести учет РТГА с целью серодиагностики гриппа в парных сыворотках. — изображение 36" loading="lazy" decoding="async" data-lb-idx="35" data-lb-cap="21. Произвести учет РТГА с целью серодиагностики гриппа в парных сыворотках."></figure></div>
+<p>Первую сыворотку берут у больного в остром периоде болезни (до 3-5 дня), обычно одновременно со смывом из носовой части глотки, вторую – после 10 дня болезни. Для одновременного изучения сывороток первую хранят при -20С.</p>
+<p>Диагноз гриппа подтверждается при нарастании титра антител в крови больных не менее чем в 4 раза.</p>
+<p>Положительный результат – пуговка. Отрицательный – зонтик.</p>
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image37.jpeg" alt="21. Произвести учет РТГА с целью серодиагностики гриппа в парных сыворотках. — изображение 37" loading="lazy" decoding="async" data-lb-idx="36" data-lb-cap="21. Произвести учет РТГА с целью серодиагностики гриппа в парных сыворотках."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image38.png" alt="21. Произвести учет РТГА с целью серодиагностики гриппа в парных сыворотках. — изображение 38" loading="lazy" decoding="async" data-lb-idx="37" data-lb-cap="21. Произвести учет РТГА с целью серодиагностики гриппа в парных сыворотках."></figure></div>
+  </div>
+</article><article class="qcard" id="q22" data-part="tasks" data-num="22">
+  <h2 class="qtitle"><span class="qnum">22.</span> <span>Учесть результаты ИФА с целью серодиагностики гепатита В.</span></h2>
+  <div class="qbody">
+<p>Твердофазный ИФА – вариант теста, когда один из компонентов иммунной реакции (антиген или антитело) сорбирован на твердом носителе, <strong><u>в лунках планшеток из полистирола</u></strong>. Компоненты выявляют добавлением меченых антител или антигенов. При положительном результате изменяется цвет хромогена. Каждый раз после добавления очередного компонента из лунок удаляют не связавшиеся реагенты путем промывания. I. При определении антител в лунки планшеток с сорбированным антигеном последовательно добавляют сыворотку крови больного, антиглобулиновую сыворотку, меченную ферментом и субстрат/хромоген для фермента. II. При определении антигена в лунки с сорбированными антителами вносят антиген (напр., сыворотку крови с искомым антигеном), добавляют диагностическую сыворотку против него и вторичные антитела (против диагностической сыворотки), меченные ферментом, а затем субстрат/хромоген для фермента. <strong><u>Положительный результат:</u></strong> жёлтое окрашивание.</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image39.jpeg" alt="22. Учесть результаты ИФА с целью серодиагностики гепатита В. — изображение 39" loading="lazy" decoding="async" data-lb-idx="38" data-lb-cap="22. Учесть результаты ИФА с целью серодиагностики гепатита В."></figure></div>
+<p>+ анти-HBe – прохождение острой фазы.</p>
+<p><strong>Антитела</strong> класса IgM вырабатываются через 3-5 недель. <strong>Антитела</strong> класса IgG начинают вырабатываться с 4-6-го месяца и могут сохраняться пожизненно.</p>
+  </div>
+</article><article class="qcard" id="q23" data-part="tasks" data-num="23">
+  <h2 class="qtitle"><span class="qnum">23.</span> <span>Учесть результаты чувствительности чистой культуры S.aureus к бактериофагу.</span></h2>
+  <div class="qbody">
+<p>Фаги разводят до титра, указанного на этикетке. Каждую из исследуемых культур засевают на питательный агар в чашку Петри газоном, высушивают, а затем петлей каплю соответствующего фага наносят на квадраты (по числу фагов, входящих в набор), предварительно размеченные карандашом на дне чашки Петри. Посевы инкубируют при 37 °С. Результаты оценивают на следующий день по наличию лизиса культуры. Фаговар бактерии определяется тем типом фага, который вызвал лизис (образование стерильного пятна, бляшки).</p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image40.jpeg" alt="23. Учесть результаты чувствительности чистой культуры S.aureus к бактериофагу. — изображение 40" loading="lazy" decoding="async" data-lb-idx="39" data-lb-cap="23. Учесть результаты чувствительности чистой культуры S.aureus к бактериофагу."></figure></div>
+  </div>
+</article><article class="qcard" id="q24" data-part="tasks" data-num="24">
+  <h2 class="qtitle"><span class="qnum">24.</span> <span>Учесть результаты РСК с целью серодиагностики сифилиса. Объяснить результаты реакции.</span></h2>
+  <div class="qbody">
+<p>РСК Вассермана ставится для диагностики сифилиса с целью обнаружения антител, а также для определения эффективности специфической терапии. Она основана на принципе реакции связывания комплемента Борде-Жангу. Существенным отличием реакции Вассермана является неспецифичность антигена: в качестве антигена употребляют липоидные экстракты из нормальных органов животных.</p>
+<p>Для постановки реакции Вассермана необходимо иметь:</p>
+<p>1) сыворотку больного,</p>
+<p>2) диагностикумы перекрестнореагирующие антигены № 1 и № 2:</p>
+<p>- диагностикум № 1 – специфический, трепонемный антиген, полученный из разрушенных ультразвуком трепонем Рейтера.</p>
+<p>- диагностикум №2 – неспецифический, кардиолипиновый антиген, который представляют собой высокоочищенный экстракт бычьего сердца, имеющий постоянный химический состав липоидов;</p>
+<p>3) комплемент;</p>
+<p>4) гемолитическую сыворотку;</p>
+<p>5) эритроциты барана;</p>
+<p>6) физиологический раствор.</p>
+<p>Одновременно с основным опытом ставят 2 контроля: с заведомо отрицательной и заведено положительной сыворотками.</p>
+<p>Постановка основного опыта:</p>
+<p>В начале в 3 пробирки разливается инактивированная и разведённая 1:5 испытуемая сыворотка. Затем в 2 пробирки разливаются антигены (№ 1, № 2), в 3-ю пробирку физиологический раствор. После этого во все пробирки добавляется рабочая доза комплемента. После смешивания ингредиентов штатив с пробирками помещается в термостат при 37 °С на 30 минут. После выдерживания в термостате во все пробирки добавляется гемолитическая система. Пробирки снова помещают в термостат на 2 часа, а затем оставляют при комнатной температуре.</p>
+<p>На следующий день отмечают результат. Степень интенсивности реакции оценивается в плюсах. Полная задержка гемолиза - четыре плюса (++++), три (+++), два (++) и один (+) - в зависимости от интенсивности окраски жидкости и величины осадка эритроцитов на дне. Полный гемолиз обозначаются (-) минусом.</p>
+<p>При резком расхождении результатов с различными антигенами опыт повторяют с новой порцией крови.</p>
+<div class="img-grid multi"><figure class="pfig"><img src="./assets/mikra-praktika/image41.png" alt="24. Учесть результаты РСК с целью серодиагностики сифилиса. Объяснить результаты реакции. — изображение 41" loading="lazy" decoding="async" data-lb-idx="40" data-lb-cap="24. Учесть результаты РСК с целью серодиагностики сифилиса. Объяснить результаты реакции."></figure><figure class="pfig"><img src="./assets/mikra-praktika/image42.jpeg" alt="24. Учесть результаты РСК с целью серодиагностики сифилиса. Объяснить результаты реакции. — изображение 42" loading="lazy" decoding="async" data-lb-idx="41" data-lb-cap="24. Учесть результаты РСК с целью серодиагностики сифилиса. Объяснить результаты реакции."></figure></div>
+  </div>
+</article><article class="qcard" id="q25" data-part="tasks" data-num="25">
+  <h2 class="qtitle"><span class="qnum">25.</span> <span>Учесть результаты чувствительности чистой культуры S.typhi к бактериофагу.</span></h2>
+  <div class="qbody">
+<p><a class="qref" href="#q23">См. вопрос 23</a></p>
+  </div>
+</article><article class="qcard" id="q26" data-part="tasks" data-num="26">
+  <h2 class="qtitle"><span class="qnum">26.</span> <span>Произвести учет результатов роста E.coli на среде Эндо.</span></h2>
+  <div class="qbody">
+<p><a class="qref" href="#q2">См. вопрос 2</a></p>
+<div class="img-grid single"><figure class="pfig"><img src="./assets/mikra-praktika/image43.jpeg" alt="26. Произвести учет результатов роста E.coli на среде Эндо. — изображение 43" loading="lazy" decoding="async" data-lb-idx="42" data-lb-cap="26. Произвести учет результатов роста E.coli на среде Эндо."></figure></div>
+  </div>
+</article>
+  <div class="sec-banner" id="preps-banner" data-part="preps">Медико – биологические препараты</div>
+  <article class="qcard" id="p1" data-part="preps" data-num="1">
+  <h2 class="qtitle"><span class="qnum">1.</span> <span>Вакцина туберкулезная БЦЖ живая. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> живые микобактерии аттенуированного штамма BCG-1.</p>
+<p><u>Получение</u>: длительным пассированием туберкулезных микобактерий бычьего типа M. bovis на картофельно-глицериновом агаре с добавлением бычьей желчи</p>
+<p><u>Применение</u>: для вакцинации новорожденных на 3-7 день жизни и для последующих ревакцинаций (в 7, 12 и 17 лет) при отрицательных туберкулиновых пробах. Вакцина вводится внутрикожно. Вакцина входит в календарь обязательных профилактических прививок.</p>
+<p><u>Иммунитет</u>: приобретенный искусственный активный <u>нестерильный </u>антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p2" data-part="preps" data-num="2">
+  <h2 class="qtitle"><span class="qnum">2.</span> <span>Вакцина бруцеллезная. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> Лиофилизированная культура живых микробов вакцинного штамма Br. аbortus 19 ВА.</p>
+<p><u>Получение</u>: Вакцину готовят путем выращивания вакцинного штамма бруцелл (B. abortus 19 ВА) в специальной жидкой питательной среде с последующей очисткой, концентрированием и высушиванием микробных клеток; создает перекрестный иммунитет против других видов бруцелл. Вакцинацию проводят накожным или подкожным способом.</p>
+<p><u>Применение</u>: для специфической иммунопрофилактики  бруцеллезной инфекции  у людей и животных по эпидемическим показаниям.</p>
+<p><u>Иммунитет</u>: приобретенный искусственный активный антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p3" data-part="preps" data-num="3">
+  <h2 class="qtitle"><span class="qnum">3.</span> <span>Чумная живая сухая вакцина. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> приготовлена из живых бактерий вакцинного штамма чумного микроба EV линии НИИЭГ, лиофилизированных в сахарозо-желатиновой среде с декстраном, аскорбиновой кислотой и тиомочевиной.</p>
+<p><u>Применение</u>: Включена в календарь профилактических прививок по эпидемиологическим показаниям. Поствакцинальный иммунитет сохраняется на высоком уровне не менее 1 года. Вакцина показана для подкожного, накожного, внутрикожного и ингаляционного применения.</p>
+<p><u>Иммунитет</u>: приобретенный искусственный активный антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p4" data-part="preps" data-num="4">
+  <h2 class="qtitle"><span class="qnum">4.</span> <span>Сибиреязвенная живая сухая вакцина СТИ. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение</u>: лиофилизированная взвесь живых спор бескапсульного вакцинного штамма Bacillus anthracis СТИ-1. Споровую культуру смывают с плотной питательной среды, замораживают и высушивают в условиях вакуума.</p>
+<p><u>Применение</u>: для специфической иммунопрофилактики сибирской язвы у людей и животных по эпидемическим показаниям.</p>
+<p><u>Иммунитет</u>: приобретенный искусственный активный антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p5" data-part="preps" data-num="5">
+  <h2 class="qtitle"><span class="qnum">5.</span> <span>Гриппозная интраназальная живая вакцина для взрослых. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение: </u> Аттенуированные безопасные для человека штаммы вируса гриппа типов А и В, полученные из вируссодержащей аллантоисной жидкости куриного эмбриона, очищенные методом ультрацентрифугирования.</p>
+<p>Одна доза такой вакцины содержит 3 варианта вируса гриппа: А (Н3N2), А (Н1N1) и В.</p>
+<p><u>Применение</u>: для специфической иммунопрофилактики гриппа по эпидемическим показаниям. Вакцину вводят однократно интраназально людям в возрасте от 16 лет и старше.</p>
+<p><u>Иммунитет</u>: искусственный приобретенный активный противовирусный.</p>
+  </div>
+</article><article class="qcard" id="p6" data-part="preps" data-num="6">
+  <h2 class="qtitle"><span class="qnum">6.</span> <span>Полиомиелитная пероральная живая вакцина (тип I, II, III Сэбина). Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> аттенуированные штаммы трех типов вируса полиомиелита Сэбина.</p>
+<p><u>Получение:</u> из вирусов полиомиелита Ι, ΙΙ, ΙΙΙ типов, выращенных на первичной культуре клеток почек африканских зеленых мартышек.</p>
+<p><u>Применение:</u> для плановой специфической иммунопрофилактики полиомиелита.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный противовирусный.</p>
+  </div>
+</article><article class="qcard" id="p7" data-part="preps" data-num="7">
+  <h2 class="qtitle"><span class="qnum">7.</span> <span>Коревая культуральная живая вакцина. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> готовится из аттенуированного вакцинного штамма вируса кори Ленинград-16, выращенного на первичной культуре клеток (фибробластов) эмбрионов японских перепелов.</p>
+<p><u>Применение:</u> Массовая вакцинация в рамках календаря обязательных профилактических прививок (двукратно в возрасте 12 мес. и 6 лет детям, не болевшим корью). Вакцину вводят подкожно.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный противовирусный.</p>
+  </div>
+</article><article class="qcard" id="p8" data-part="preps" data-num="8">
+  <h2 class="qtitle"><span class="qnum">8.</span> <span>Паротитная культуральная живая вакцина. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> получают методом культивирования в первичной культуре клеток эмбрионов японских перепелов аттенуированного штамма Л-3 вируса паротита.</p>
+<p><u>Применение:</u> Массовая вакцинация в рамках календаря обязательных профилактических прививок.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный противовирусный.</p>
+  </div>
+</article><article class="qcard" id="p9" data-part="preps" data-num="9">
+  <h2 class="qtitle"><span class="qnum">9.</span> <span>Лептоспирозная вакцина, гретая. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение</u>: смесь инактивированных нагреванием культур <em>Leptospira interrogans </em> 4 серологических групп: icterohaemorrhagiae, grippotyphosa, рomona, hebdomadis.</p>
+<p><u>Применение</u>: с целью специфической иммунопрофилактики лептоспироза вакцинируют людей в очагах инфекции.</p>
+<p><u>Иммунитет</u>: приобретенный искусственный активный антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p10" data-part="preps" data-num="10">
+  <h2 class="qtitle"><span class="qnum">10.</span> <span>Вакцина холерная корпускулярная инактивированная. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> взвесь равных количеств холерных вибрионов сероваров Огава и Инаба классических или Эль-Тор биоваров, выращенных на плотной питательной среде и инактивированных нагреванием или формалином.</p>
+<p><u>Применение:</u> Препарат предназначен для активной профилактики холеры у взрослых и детей с 2-х летнего возраста по эпидемиологическим показаниям и в плановом порядке при возможном контакте с возбудителем холеры в лабораторных условиях, работников канализационных и очистных сооружений.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p11" data-part="preps" data-num="11">
+  <h2 class="qtitle"><span class="qnum">11.</span> <span>Антирабическая культуральная вакцина, очищенная, концентрированная, инактивированная. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> представляет собой фиксированный вирус бешенства штамм «Внуково-32», выращенный в первичной культуре клеток почек сирийских хомяков, инактивированный ультрафиолетовыми лучами, концентрированный и очищенный методом ультрацентрифугирования, ионообменной хромотографии.</p>
+<p><u>Применение:</u> назначают при укусах, царапинах, ослюнении бешеными или подозрительными на заболевание животными, наблюдение за которыми невозможно.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный противовирусный.</p>
+  </div>
+</article><article class="qcard" id="p12" data-part="preps" data-num="12">
+  <h2 class="qtitle"><span class="qnum">12.</span> <span>Гонококковая вакцина. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> взвесь убитых нагреванием свежевыделенных 12 штаммов  гонококков, полученных от больных с различными клиническими формами гонореи.</p>
+<p><u>Применение:</u> применяют для лечения хронической, торпидно протекающей гонореи и ее осложнений; для диагностики как метод &quot;провокаций&quot;.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p13" data-part="preps" data-num="13">
+  <h2 class="qtitle"><span class="qnum">13.</span> <span>Стафилококковая вакцина. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> комплекс растворимых термостабильных антигенов, извлеченных из коагулазаположительных штаммов стафилококка водно-фенольной экстракцией.</p>
+<p><u>Применение:</u> для лечения больных хроническими заболеваниями кожи стафилококковой.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p14" data-part="preps" data-num="14">
+  <h2 class="qtitle"><span class="qnum">14.</span> <span>Герпетическая культуральная вакцина. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> инактивированные формалином ВПГ-1 и ВПГ-2, полученные в культуре клеток куриного эмбриона.</p>
+<p><u>Применение:</u> Применяется для специфического лечения и профилактики рецидивирующей герпетической инфекции.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный противовирусный.</p>
+  </div>
+</article><article class="qcard" id="p15" data-part="preps" data-num="15">
+  <h2 class="qtitle"><span class="qnum">15.</span> <span>Анатоксин дифтерийный очищенный адсорбированный (АД-анатоксин). Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> содержит дифтерийный анатоксин, представляющий собой обезвреженный формальдегидом и нагреванием дифтерийный гистотоксин, очищенный от балластных белков и адсорбированный на геле алюминия гидроксида.</p>
+<p><u>Применение:</u> применяется для плановой вакцинации и ревакцинации детей при дифтерии.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный антитоксический.</p>
+  </div>
+</article><article class="qcard" id="p16" data-part="preps" data-num="16">
+  <h2 class="qtitle"><span class="qnum">16.</span> <span>Анатоксин дифтерийно-столбнячный очищенный адсорбированный (АДС-анатоксин). Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> смесь очищенных дифтерийного и столбнячного анатоксинов, сорбированных на алюминия гидроксиде, полученных методом обезвреживания токсинов формальдегидом и нагреванием.</p>
+<p><u>Применение:</u> входит в календарь обязательных профилактических прививок.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный антитоксический.</p>
+  </div>
+</article><article class="qcard" id="p17" data-part="preps" data-num="17">
+  <h2 class="qtitle"><span class="qnum">17.</span> <span>Очищенный адсорбированный стафилококковый анатоксин. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> стафилококковый анатоксин (фильтрат бульонной культуры), представляющий собой стафилококковый токсин, обезвреженный формалином при нагревании, очищенный от балластных белков, адсорбированный на гидроксиде алюминия.</p>
+<p><u>Применение:</u> для профилактики стафилококковых инфекций у лиц с повышенным риском заболевания (иммунизация беременных женщин с целью профилактики стафилококковых заболеваний у новорожденных и матерей), а также для иммунизации доноров с целью получения антистафилококковой плазмы и антистафилококкового иммуноглобулина.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный антитоксический.</p>
+  </div>
+</article><article class="qcard" id="p18" data-part="preps" data-num="18">
+  <h2 class="qtitle"><span class="qnum">18.</span> <span>Адсорбированная коклюшно-дифтерийно-столбнячная вакцина (АКДС). Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> взвесь, состоящая из убитых нагреванием или формалином коклюшных палочек, дифтерийного и столбнячного анатоксинов, полученных методом обезвреживания токсинов формальдегидом и нагреванием, сорбированных на гидроокиси алюминия.</p>
+<p><u>Применение:</u> служит для плановой специфической иммунопрофилактики коклюша, дифтерии и столбняка у детей старше 3 месяцев.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный активный антибактериальный иммунитет против коклюша и антитоксический против дифтерии и столбняка.</p>
+  </div>
+</article><article class="qcard" id="p19" data-part="preps" data-num="19">
+  <h2 class="qtitle"><span class="qnum">19.</span> <span>Иммуноглобулин нормальный человеческий (противокоревой g-глобулин). Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> препарат содержит большое количество антител различной специфичности против многих вирусов и бактерий. Готовят из венозной крови доноров, а также плацентарной и абортной крови. Готовят его из смеси большого числа сывороток взрослых людей, которые в течение жизни могли перенести различные заболевания или подвергнуться различным видам вакцинации. Гамма-глобулин выделяют посредством фракционированию сывороток этиловым спиртом на холоду.</p>
+<p><u>Применение:</u> с целью профилактики ряда инфекционных заболеваний (кори, гепатита, полиомиелита, краснухи, паротита, коклюша, менингококковой инфекции), при состояниях гипо- и агаммаглобулинемии у детей, в период реконвалесценции при респираторных вирусных и ряде других инфекционных заболеваниях.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный антибактериальный и противовирусный.</p>
+  </div>
+</article><article class="qcard" id="p20" data-part="preps" data-num="20">
+  <h2 class="qtitle"><span class="qnum">20.</span> <span>Иммуноглобулин противогриппозный донорский. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> иммунологически активная белковая фракция, выделенная из человеческой донорской плазмы или сыворотки доноров, иммунизированных живой противогриппозной вакциной типов А и В, очищенная и концентрированная методом фракционирования этиловым спиртом на холоду.</p>
+<p><u>Применение:</u> для экстренной профилактики и лечения гриппа, особенно его токсических форм в эпидемических очагах.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный противовирусный.</p>
+  </div>
+</article><article class="qcard" id="p21" data-part="preps" data-num="21">
+  <h2 class="qtitle"><span class="qnum">21.</span> <span>Иммуноглобулин антирабический человеческий. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> иммунологически активная белковая фракция, выделенная из человеческой сыворотки доноров, иммунизированных против бешенства, очищенная и концентрированная методом фракционирования этиловым спиртом на холоду.</p>
+<p><u>Применение:</u> в комбинации с антирабической вакциной для предупреждения заболевания людей гидрофобией при тяжелых множественных укусах бешеными или подозрительными на бешенство животными.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный противовирусный.</p>
+  </div>
+</article><article class="qcard" id="p22" data-part="preps" data-num="22">
+  <h2 class="qtitle"><span class="qnum">22.</span> <span>Иммуноглобулин противостолбнячный донорский. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение: </u>иммунологически активная белковая фракция, выделенная из сыворотки (плазмы) крови доноров, иммунизированных столбнячным сорбированным анатоксином, очищенная и концентрированная методом фракционирования этиловым спиртом на холоду.</p>
+<p><u>Применение:</u> с целью экстренной профилактики столбняка у не привитых детей и взрослых, а при необходимости с лечебной целью.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p23" data-part="preps" data-num="23">
+  <h2 class="qtitle"><span class="qnum">23.</span> <span>Иммуноглобулин человеческий противостафилококковый. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение: </u>иммунологически активная белковая фракция, выделенная из сыворотки (плазмы) крови доноров, иммунизированных стафилококковым адсорбированным анатоксином, очищенная и концентрированная методом фракционирования этиловым спиртом на холоду.</p>
+<p><u>Применение:</u> для лечения заболеваний стафилококковой этиологии у детей и взрослых.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p24" data-part="preps" data-num="24">
+  <h2 class="qtitle"><span class="qnum">24.</span> <span>Противодифтерийная антитоксическая сыворотка. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> сыворотка крови лошадей, гипериммунизированных дифтерийным анатоксином, содержащая специфические антитоксические антитела (иммуноглобулины).</p>
+<p><u>Применение:</u> для лечения дифтерии с целью нейтрализации экзотоксина в организме больного.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный антитоксический.</p>
+  </div>
+</article><article class="qcard" id="p25" data-part="preps" data-num="25">
+  <h2 class="qtitle"><span class="qnum">25.</span> <span>Противостолбнячная антитоксическая сыворотка. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> белковая фракция сыворотка крови лошадей, гипериммунизированных столбнячным анатоксином, содержащая специфические антитоксические антитела (иммуноглобулины).</p>
+<p><u>Применение:</u> для лечения столбняка с целью нейтрализации экзотоксина в организме больного, а также для экстренной профилактики столбняка при травмах, связанных с загрязнениями почвой, вместе со столбнячным анатоксином.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный антитоксический.</p>
+  </div>
+</article><article class="qcard" id="p26" data-part="preps" data-num="26">
+  <h2 class="qtitle"><span class="qnum">26.</span> <span>Противоботулинические антитоксические сыворотки типов А, В, С, D, Е. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> белковые фракции сыворотки крови лошадей, иммунизированных ботулиническими анатоксинами типов А, В, C, D, Е. Сыворотки содержат специфические иммуноглобулины (антитоксины), нейтрализующие ботулинические токсины соответственно типов А, В, C, D, Е.</p>
+<p><u>Применение:</u> при первых признаках заболевания с лечебной целью. С профилактической целью вводят людям, употреблявшим продукты, вызвавшие отравление. После установления типа токсина назначается соответствующая моновалентная сыворотка для нейтрализации токсина в организме больного.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный антитоксический.</p>
+  </div>
+</article><article class="qcard" id="p27" data-part="preps" data-num="27">
+  <h2 class="qtitle"><span class="qnum">27.</span> <span>Противогангренозные моно- и поливалентные антитоксические сыворотки. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> сыворотки выпускают в виде поливалентного препарата, содержащего антитоксины против трех видов возбудителей (Cl. perfringens, Cl. novii, Cl. septicum), а также в виде моновалентных препаратов, включающих антитоксины только одного вида, полученные гипериммунизацией лошадей соответствующими анатоксинами.</p>
+<p><u>Применение:</u> для лечения и экстренной профилактики газовой гангрены.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный антитоксический.</p>
+  </div>
+</article><article class="qcard" id="p28" data-part="preps" data-num="28">
+  <h2 class="qtitle"><span class="qnum">28.</span> <span>Иммуноглобулин противосибиреязвенный. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> иммунологически активные белковые очищенные и концентрированные гамма- и бетаглобулиновые фракции, выделенные из сыворотки крови гипериммунизированных лошадей, содержащие антитела к сибиреязвенному микробу.</p>
+<p><u>Применение:</u> для экстренной профилактики и лечения сибирской язвы у людей.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный антибактериальный.</p>
+  </div>
+</article><article class="qcard" id="p29" data-part="preps" data-num="29">
+  <h2 class="qtitle"><span class="qnum">29.</span> <span>Иммуноглобулин антирабический, лошадиный. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> выделенные из крови гипериммунизированных антирабической вакциной лошадей активные бета-глобулиновые фракции.</p>
+<p><u>Применение:</u> для профилактики рекомендуется вводить одновременно с антирабической вакциной всем пострадавшим людям, получившим укусы бешеных животных.</p>
+<p><u>Иммунитет:</u> приобретенный искусственный пассивный противовирусный.</p>
+  </div>
+</article><article class="qcard" id="p30" data-part="preps" data-num="30">
+  <h2 class="qtitle"><span class="qnum">30.</span> <span>Брюшнотифозная агглютинирующая сыворотка. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> агглютинирующие антитела к антигенам S. typhi.</p>
+<p><u>Получение:</u> лиофилизированные сыворотки крови кроликов, гипериммунизированных взвесью S. typhi.</p>
+<p><u>Применение:</u>  для серологической идентификации возбудителя брюшного тифа в реакции агглютинации. Используется в бактериологическом методе диагностики брюшного тифа и паратифов.</p>
+  </div>
+</article><article class="qcard" id="p31" data-part="preps" data-num="31">
+  <h2 class="qtitle"><span class="qnum">31.</span> <span>Агглютинирующие адсорбированные монорецепторные сальмонеллезные О-сыворотки. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> агглютинирующие антитела к О-антигенам сальмонелл группы А, В, С, D или Е.</p>
+<p><u>Получение:</u> получается путем гипериммунизации кроликов О-антигенами. Далее проводят адсорбцию групповых рецепторов  по методу Кастеллани.</p>
+<p><u>Применение:</u>  для определения групповой принадлежности сальмонелл к группе А, В, С, D или Е в реакции агглютинации на стекле. Используется в бактериологическом методе диагностики тифо-паратифозных заболеваний и сальмонеллезной инфекции.</p>
+  </div>
+</article><article class="qcard" id="p32" data-part="preps" data-num="32">
+  <h2 class="qtitle"><span class="qnum">32.</span> <span>Агглютинирующие адсорбированные монорецепторные сальмонеллезные Н-сыворотки. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> агглютинирующие антитела к Н-антигенам сальмонелл определенного серотипа.</p>
+<p><u>Получение:</u> получается путем гипериммунизации кроликов Н-антигенами сальмонелл. Далее проводят адсорбцию групповых рецепторов  по методу Кастеллани.</p>
+<p><u>Применение:</u>  для определения серологического типа сальмонелл в реакции агглютинации на стекле. Используется в бактериологическом методе диагностики тифо-паратифозных заболеваний и сальмонеллезной инфекции.</p>
+  </div>
+</article><article class="qcard" id="p33" data-part="preps" data-num="33">
+  <h2 class="qtitle"><span class="qnum">33.</span> <span>Дизентерийные адсорбированные сыворотки. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> адсорбированные сыворотки содержат антитела, которые должны агглютинировать взвеси культур шигелл, содержащие гомологичные антигены, и не должны агглютинировать взвеси культур шигелл, содержащие гетерологичные антигены. Представляют собой лиофилизированные сыворотки кроликов, гипериммунизированных определенными видами шигелл (Флекснера, Зонне, Бойда).</p>
+<p><u>Применение:</u> для серологической идентификации шигелл Флекснера, Зонне, Бойда в реакции агглютинации. Используется в бактериологическом методе диагностики бактериальной дизентерии. Выпускаются моновалентные, так и поливалентные сыворотки.</p>
+  </div>
+</article><article class="qcard" id="p34" data-part="preps" data-num="34">
+  <h2 class="qtitle"><span class="qnum">34.</span> <span>Преципитирующая сибиреязвенная сыворотка. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> содержит преципитирующие антитела к антигенам сибирской язвы. Получается путем гипериммунизации животных сибиреязвенным антигеном.</p>
+<p><u>Применение:</u> для обнаружения сибиреязвенного антигена в исследуемом материале в реакции термопреципитации по Асколи.</p>
+  </div>
+</article><article class="qcard" id="p35" data-part="preps" data-num="35">
+  <h2 class="qtitle"><span class="qnum">35.</span> <span>Гемолитическая сыворотка (для РСК). Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> содержит антитела (гемолизины), которые, соединяясь с антигеном (эритроцитом), активируют комплемент по классическому пути,  что приводит к лизису эритроцитов.  <u>Получение:</u> получают путём 3-4х кратной иммунизации кроликов взвесью эритроцитов барана с интервалом в 2-3 дня. <em>Титром</em> гемолитической сыворотки называется то её максимальное разведение, которое в объёме 0,5 мл в присутствии комплемента вызывает гемолиз 0,5 мл 3% взвеси эритроцитов барана в течение часа при 37° С. Титр должен быть не ниже 1:1200 - 1:1500.</p>
+<p><u>Применение:</u> в реакции связывания комплемента (РСК.) в индикаторной системе (гемолитическая сыворотка+эритроциты барана). Используют в серологичской диагностике сифилиса, гонореи, микоплазменных, хламидийных инфекций, вирусных заболеваний и др.</p>
+  </div>
+</article><article class="qcard" id="p36" data-part="preps" data-num="36">
+  <h2 class="qtitle"><span class="qnum">36.</span> <span>Комплемент (для РСК). Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> комплемент представляет собой свежую или консервированную сыворотку морской свинки. <em>Титр комплемента</em> – минимальная его концентрация, обеспечивающая полный лизис 3% взвеси бараньих эритроцитов в присутствии гемолитической сыворотки (в тройном титре) в течение 30 минут при 37°С. Рабочая доза комплемента увеличивается по сравнению с титром на 25-30%.</p>
+<p><u>Применение: </u>для серологической диагностики ряда инфекционных заболеваний в реакции связывания комплемента (сифилис, гонорея, бруцеллёз, туляремия, риккетсиозы, грипп, клещевой энцефалит, и др.).</p>
+  </div>
+</article><article class="qcard" id="p37" data-part="preps" data-num="37">
+  <h2 class="qtitle"><span class="qnum">37.</span> <span>Противогриппозные сыворотки, типовые. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><strong>Противогриппозная противовирусная сыворотка А (Н</strong><strong><sub>3</sub></strong><strong>N</strong><strong><sub>2</sub></strong><strong>), А (Н</strong><strong><sub>2</sub></strong><strong>N</strong><strong><sub>2</sub></strong><strong>) </strong>получена гипериммунизацией животных вирусом гриппа соответствующего подтипа. Применяют для идентификации вируса гриппа <strong>А </strong>(Н<sub>3</sub>N<sub>2</sub>), А (Н<sub>2</sub>N<sub>2</sub>)в РТГА. Используют в вирусологическом методе диагностики гриппа</p>
+  </div>
+</article><article class="qcard" id="p38" data-part="preps" data-num="38">
+  <h2 class="qtitle"><span class="qnum">38.</span> <span>Сыворотка диагностическая, люминесцирующая. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и применение:</u> антитела, конъюгированные с флюорохромом (ФИТЦ – флуоресцеина изотиоцианат), дающие свечение в люминесцентном микроскопе и предназначенные для идентификации микробов в реакции иммунофлюоресценции (РИФ).</p>
+<p><u>Получение:</u> получена гипериммунизацией животных взвесью возбудителей определенного заболевания, выделение иммуноглобулиновой фракции (осаждение этанолом, сульфатом аммония) с последующей меткой антител флюорохромом.</p>
+  </div>
+</article><article class="qcard" id="p39" data-part="preps" data-num="39">
+  <h2 class="qtitle"><span class="qnum">39.</span> <span>Брюшнотифозный О-диагностикум. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> содержит О-антигены сальмонелл брюшного тифа. <u>Получение:</u> получают из взвеси убитых нагреванием сальмонелл (100 <sup>0</sup>С) брюшного тифа.</p>
+<p><u>Применение:</u> для выявления О-антител (разгар болезни) при серодиагностике брюшнотифозной инфекции в развернутой реакции агглютинации Видаля.</p>
+  </div>
+</article><article class="qcard" id="p40" data-part="preps" data-num="40">
+  <h2 class="qtitle"><span class="qnum">40.</span> <span>Брюшнотифозный Н-диагностикум. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> содержит Н-антигены сальмонелл брюшного тифа. <u>Получение:</u> получают из взвеси сальмонелл брюшного тифа, инактивированных формалином.</p>
+<p><u>Применение:</u> для выявления Н-антител (вакцинация или реконвалесценция) при серодиагностике брюшнотифозной инфекции в развернутой реакции агглютинации Видаля.</p>
+  </div>
+</article><article class="qcard" id="p41" data-part="preps" data-num="41">
+  <h2 class="qtitle"><span class="qnum">41.</span> <span>Трепонемный ультраозвученный антиген. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> лиофилизированный поливалентный солевой экстракт из культур бледных трепонем Рейтера, полученных при экспериментальном орхите у кроликов и разрушенных ультразвуком. Антигены из трепонем характеризуются высокой чувствительностью и специфичностью.</p>
+<p><u>Применение:</u> серодиагностик сифилиса с выявлением противотрепонемных антител в сыворотке больных сифилисом, в реакции связывания комплемента (РСК) Вассермана.<br></p>
+  </div>
+</article><article class="qcard" id="p42" data-part="preps" data-num="42">
+  <h2 class="qtitle"><span class="qnum">42.</span> <span>Кардиолипиновый антиген. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> неспецифический кардиолипиновый антиген – высокоочищенный спиртовый экстракт бычьего сердца, имеющий постоянный химический состав липидов и смешанный в определенной пропорции с лецитином и холестерином.</p>
+<p><u>Применение:</u> в качестве неспецифического антигена для постановки реакции Вассермана с целью серодиагностики сифилиса.</p>
+  </div>
+</article><article class="qcard" id="p43" data-part="preps" data-num="43">
+  <h2 class="qtitle"><span class="qnum">43.</span> <span>Антигены риккетсиозные Провачека. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> антигенный комплекс, выделенный методом эфирной обработки из риккетсий Провачека вирулентного штамма «Брейнль», выращенных в желточных мешках развивающихся куриных эмбрионов и инактивированных фенолом.</p>
+<p><u>Применение:</u> используются при серологической диагностике риккетсиозов: эпидемического и эндемического сыпного тифа. Эти антигены применяют в РСК и в РА.</p>
+  </div>
+</article><article class="qcard" id="p44" data-part="preps" data-num="44">
+  <h2 class="qtitle"><span class="qnum">44.</span> <span>Туберкулин очищенный. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> белковый препарат, полученный из смеси убитых нагреванием фильтратов культуры МБТ человеческого и бычьего видов, очищенных ультрафильтрацией, осажденных трихлоруксусной кислотой, обработанных этиловым спиртом и эфиром.</p>
+<p><u>Применение:</u> для внутрикожной пробы Манту с целью обнаружения инфицированности населения микобактериями туберкулеза, при отборе людей, подлежащих ревакцинации (постановка пробы Манту в 7, 12, 17 лет, затем при обследовании населения в возрасте до 30 лет); для определения эффективности вакцинации.</p>
+<p>Препарат вводят в/к, учитывают через 72 часа (введение препарата шприцевым методом): - отрицательная реакция - полное отсутствие инфильтрата (гиперемии) или при наличии уколочной реакции (0-1мм); - сомнительная – инфильтрат (папула) 2-4 мм или только гиперемия любого размера без инфильтрата; - положительная – выраженный инфильтрат (папула) диаметром 5 мм и более (слабоположительная – инфильтрат 5-9 мм в диаметре; средней интенсивности – 10-14 мм; выраженная – 15-16 мм); - гиперергическая – диаметр инфильтрата 17 мм и более (у детей) и 21 мм и более (у взрослых), а так же везикуло – некротические реакции независимо от размера инфильтрата с лимфангоитом или без него.</p>
+  </div>
+</article><article class="qcard" id="p45" data-part="preps" data-num="45">
+  <h2 class="qtitle"><span class="qnum">45.</span> <span>Антраксин. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и приготовление:</u> белково-полисахаридно-нуклеиновый комплекс, полученный путем слабого кислотного гидролиза из вегетативных форм вакцинного штамма  сибиреязвенного микроба СТИ после предварительной термической денатурации балластных белков.</p>
+<p><u>Применение:</u> для диагностики сибирской язвы и выявления сенсибилизации у лиц, иммунизированных или перенесших заболевание. Внутрикожно на внутренней поверхности предплечья в дозе 0,1 мл. В кожу другого предплечья для контроля в той же дозе другим шприцем вводят физиологический раствор. Учитывают реакцию через 24-48 часов. Положительной считают воспалительную реакцию с инфильтратом диаметром не менее 16 мм при условии, что реакция не исчезла через 48 ч.</p>
+  </div>
+</article><article class="qcard" id="p46" data-part="preps" data-num="46">
+  <h2 class="qtitle"><span class="qnum">46.</span> <span>Бруцеллин. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и приготовление:</u> фильтрат трехнедельной убитой нагреванием бульонной культуры 3-х видов бруцелл: овечьего, коровьего, свиного.</p>
+<p><u>Применение:</u> для диагностики (проба Бюрне) клинической и бессимптомной форм бруцеллеза в сочетании с серологическими реакциями. Бруцеллин (0,1 мл) вводят строго внутрикожно в ладонную поверхность предплечья. Реакцию считают диагностической, если через 24 – 48 часов в месте введения отмечают отечность и красноту диаметром не менее 2 – 3 см. В этой же области выражена болезненность. Аллергическая проба может быть положительной после вакцинации людей живой бруцеллезной вакциной, а также – в течение нескольких лет у переболевших бруцеллезом людей.</p>
+  </div>
+</article><article class="qcard" id="p47" data-part="preps" data-num="47">
+  <h2 class="qtitle"><span class="qnum">47.</span> <span>Дизентерин. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и приготовление:</u> раствор белковых фракций шигелл Флекснера и Зонне, полученных после гидролиза бактерий в кислой среде при 120<sup>0</sup>С.</p>
+<p><u>Применение:</u> для диагностики дизентерии. Способ применения: строго внутрикожно в область передней поверхности предплечья в дозе 0,1 мл. Реакцию учитывают через 24 часа. Реакцию считают положительной при наличии гиперемии и инфильтрата диаметром от 10 до 20 мм.</p>
+  </div>
+</article><article class="qcard" id="p48" data-part="preps" data-num="48">
+  <h2 class="qtitle"><span class="qnum">48.</span> <span>Бактериофаги типовые диагностические стафилококковые. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> набор типовых фагов для стафилококка – включает 27 фагов. Стафилококковые типовые фаги (29, 52, 52А, 79, 80 и др.) являются фильтратом фаголизата патогенных стафилококков соответствующего типа.</p>
+<p><u>Применение:</u> для идентификации и типирования патогенных, коагулазоположительных штаммов стафилококка с целью установления источника инфекции при внутрибольничных инфекциях.</p>
+  </div>
+</article><article class="qcard" id="p49" data-part="preps" data-num="49">
+  <h2 class="qtitle"><span class="qnum">49.</span> <span>Лактобактерин. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> микробная масса живых, лиофилизированных в среде культивирования (МРС агар) с добавлением одной из защитных сред: сахарозо-желатинозной, молочно-сахарозо-желатинозной – лактобактерий Lactobacillus plantarum или L. fermentum. Эти микроорганизмы обладают антагонистическими свойствами в отношении энтеропатогенных эшерихий, шигелл, протеев, патогенных стафилококков и некоторых других микроорганизмов.</p>
+<p><u>Получение:</u> клетки выращивают в достаточном объеме, отделяют от жидкой среды центрифугированием, суспендируют осадок в стерильном криопротекторе. Суспензию заливают в ампулы, замораживают в течение часа, затем подвергают лиофильной сушке.</p>
+<p><u>Применение: </u>лечение заболеваний ЖКТ у детей и взрослых (после перенесения ОКИ, дисактериозах, колитах) и заболеваний женских половых органов, обусловленных нарушением баланса микрофлоры влагалища.</p>
+  </div>
+</article><article class="qcard" id="p50" data-part="preps" data-num="50">
+  <h2 class="qtitle"><span class="qnum">50.</span> <span>Бифидумбактерин. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> содержит лиофильно высушенную взвесь живых клеток Bifidobacterium bifidum, обладающих антагонистической активностью против широкого спектра патогенных и условно-патогенных микроорганизмов кишечника.</p>
+<p><u>Получение:</u> выращивание бактерий штамма Bifidobacterium bifidum 1 на среде Блаурокка, введение в биомассу сахарозо-желатино-молочной защитной среды. Полученную суспензию лиофильно высушивают.</p>
+<p><u>Применение:</u> лечение дизентерии и хронических кишечных инфекций невыясненной этиологии у детей. Применяется при дисбактериозах, пищевых токсикоинфекциях, синдроме мальабсорбции.</p>
+  </div>
+</article><article class="qcard" id="p51" data-part="preps" data-num="51">
+  <h2 class="qtitle"><span class="qnum">51.</span> <span>Бификол.Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> представляет собой микробную массу живых антагонистически активных штаммов бифидобактерий (B. bifidum 1) и кишечной палочки (E. coli М-17), лиофилизированную в среде культивирования с добавлением защитной среды высушивания: сахарозо-желатино-молочной. Обладает широким спектром антагонистической активности в отношении патогенной и условно-патогенной флоры, включая шигеллы, сальмонеллы, протей, оказывает корригирущее действие на бактериоценоз, стимулирует местные репаративные процессы в кишечнике, повышает иммунитет, способствует нормализации обмена веществ.</p>
+<p><u>Применение:</u> при лечении больных: - хроническими колитами разной этиологии; - дисбактериозами; - рековалесцентов ОКИ при наличии дисфункции кишечника, выделения патогенных бактерий.</p>
+  </div>
+</article><article class="qcard" id="p52" data-part="preps" data-num="52">
+  <h2 class="qtitle"><span class="qnum">52.</span> <span>Интерферон человеческий лейкоцитарный. Состав. Получение. Назначение</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> группа белков (интерфероны альфа), синтезированных лейкоцитами здоровых доноров, в ответ на воздействие вируса-индуктора интерферона (вирус болезни Ньюкасла или вирус Сендай) или других интерфероногенов (липополисахариды, полианионы, двунитчатые РНК и др.).</p>
+<p><u>Применение:</u> профилактика и лечение гриппа и других острых респираторных вирусных инфекций (вирусные гепатиты, цирроз печени; остроконечные кондиломы, лейкозы; множественная миелома; неходжинская лимфома; грибовидный микоз; саркома Капоши; СПИД; различные онкологические заболевания; вирусные кератоконъюктивиты; рассеянный склероз; СКВ, ревматоидный артрит).</p>
+  </div>
+</article><article class="qcard" id="p53" data-part="preps" data-num="53">
+  <h2 class="qtitle"><span class="qnum">53.</span> <span>Коли-протейный бактериофаг жидкий. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> смесь стерильных фильтратов фаrолизатов энтеропатогенных эшерихий, активных в отношении наиболее распространенных серогрупп, и протея видов мирабилис и вульгарис.</p>
+<p><u>Применение:</u> фаг применяется per os при лечении детей с кишечной инфекцией, вызванной энтеропатогенными эшерихиями и протеем.</p>
+  </div>
+</article><article class="qcard" id="p54" data-part="preps" data-num="54">
+  <h2 class="qtitle"><span class="qnum">54.</span> <span>Бактериофаги сальмонеллезные групп А, В, С, D, Е. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> поливалентный бактериофаг, представляет собой смесь фаголизатов наиболее распространенных сальмонелл (из серологических групп А, В, С, Д, Е).</p>
+<p><u>Применение:</u> для профилактики и лечения сальмонеллезов. С прфилактической целью препарат применяют для предупреждения бактерионосительства, внутрибольничной инфекции, в местах неблагополучных по заболеваемости.</p>
+  </div>
+</article><article class="qcard" id="p55" data-part="preps" data-num="55">
+  <h2 class="qtitle"><span class="qnum">55.</span> <span>Поливалентный брюшнотифозный сухой бактериофаг с кислотоустойчивым покрытием. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> является стабилизированной субстанцией стерильного фильтрата фаголизата сальмонелл брюшного тифа. Таблетки бактериофага покрыты ацидостойкой оболочкой, не растворяются в желудке, литическое действие проявляют в кишечнике.</p>
+<p><u>Применение:</u> для массовой специфической профилактики брюшного типа среди людей, находящихся в условиях высокого риска заражения, а также для лечения.</p>
+  </div>
+</article><article class="qcard" id="p56" data-part="preps" data-num="56">
+  <h2 class="qtitle"><span class="qnum">56.</span> <span>Поливалентный дизентерийный бактериофаг сухой с кислотоустойчивым покрытием. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав и получение:</u> сконцентрированный стерильный фильтрат фаголизатов возбудителей бактериальной дизентерии шигелл Флекснера и Зонне. Таблетки с кислотоустойчивым покрытием не разрушаются в желудке и тонком кишечнике.</p>
+<p><u>Применение:</u> для лечения бактериальной дизентерии, в т. ч, реконвалесцентов, и профилактики этого заболевания (детей с 6-ти месячного возраста и взрослых)</p>
+  </div>
+</article><article class="qcard" id="p57" data-part="preps" data-num="57">
+  <h2 class="qtitle"><span class="qnum">57.</span> <span>Стафилококковый бактериофаг жидкий. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> живой вирулентный стафилококковый бактериофаг. <u>Получение:</u> является стерильным фильтратом фаголизата коагулазоположительных стафилококков.</p>
+<p><u>Применение:</u> для лечения ран, полостей и поверхностей, инфицированных патогенным стафилококком, а также для лечения стафилококкового дисбактериоза.</p>
+  </div>
+</article><article class="qcard" id="p58" data-part="preps" data-num="58">
+  <h2 class="qtitle"><span class="qnum">58.</span> <span>Стрептококковый бактериофаг жидкий и пр. Состав. Получение. Назначение.</span></h2>
+  <div class="qbody">
+<p><u>Состав:</u> живой стрептококковый полифаг.</p>
+<p><u>Получение:</u> является стерильным фильтратом фаголизата патогенных для человека стрептококков.</p>
+<p><u>Применение:</u> для лечения и профилактики заболеваний, вызванных стрептококками.</p>
+  </div>
+</article>
+  <div class="empty-msg" id="emptyMsg" hidden>Ничего не найдено по запросу.</div>
+</main>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Просмотр изображения">
+  <div class="lb-top">
+    <span class="lb-cap" id="lbCap"></span>
+    <span class="lb-cnt" id="lbCnt"></span>
+    <button type="button" class="lb-close" id="lbClose" aria-label="Закрыть">✕</button>
+  </div>
+  <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Предыдущее">‹</button>
+  <div class="lb-stage"><img id="lbImg" src="" alt=""></div>
+  <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Следующее">›</button>
+</div>
+
+<button type="button" class="top-fab" id="topFab" aria-label="Наверх" title="Наверх">↑</button>
+
+<script>
+(function() {
+  const TK = "patan_388_theme";
+  function isDarkNow() {
+    const c = document.documentElement.getAttribute("data-theme");
+    return c === "dark" || (!c && window.matchMedia("(prefers-color-scheme:dark)").matches);
+  }
+  function syncThemeBtn() {
+    const b = document.getElementById("thmbtn");
+    if (!b) return;
+    b.textContent = isDarkNow() ? "☀️" : "🌙";
+  }
+  document.getElementById("thmbtn").addEventListener("click", () => {
+    const next = isDarkNow() ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem(TK, next); } catch (e) {}
+    syncThemeBtn();
+  });
+  syncThemeBtn();
+
+  // Tabs & Search
+  let curFilter = "all";
+  const cards = Array.from(document.querySelectorAll(".qcard"));
+  const banner = document.getElementById("preps-banner");
+  const emptyMsg = document.getElementById("emptyMsg");
+  const srch = document.getElementById("srch");
+  const srchClr = document.getElementById("srchClr");
+  const srchCnt = document.getElementById("srchCnt");
+  const tabBtns = Array.from(document.querySelectorAll(".chip[data-filter]"));
+
+  const cardText = new Map(cards.map(c => [c, c.textContent.toLowerCase()]));
+
+  function applyFilter() {
+    const q = srch.value.trim().toLowerCase();
+    srchClr.classList.toggle("show", q.length > 0);
+    let shown = 0;
+    let shownPreps = 0;
+    for (const c of cards) {
+      const partOk = curFilter === "all" || c.dataset.part === curFilter;
+      const textOk = !q || cardText.get(c).includes(q);
+      const vis = partOk && textOk;
+      c.hidden = !vis;
+      if (vis) {
+        shown++;
+        if (c.dataset.part === "preps") shownPreps++;
+      }
+    }
+    if (banner) {
+      banner.hidden = (curFilter === "tasks") || (shownPreps === 0);
+    }
+    emptyMsg.hidden = shown > 0;
+    srchCnt.textContent = q ? ("Найдено: " + shown) : "";
+  }
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      curFilter = btn.dataset.filter;
+      tabBtns.forEach(b => b.classList.toggle("on", b === btn));
+      applyFilter();
+    });
+  });
+
+  srch.addEventListener("input", applyFilter);
+  srchClr.addEventListener("click", () => {
+    srch.value = "";
+    applyFilter();
+    srch.focus();
+  });
+
+  // TOC toggle & jump
+  const tocBtn = document.getElementById("tocBtn");
+  const tocPanel = document.getElementById("tocPanel");
+  tocBtn.addEventListener("click", () => {
+    const open = tocPanel.hidden;
+    tocPanel.hidden = !open;
+    tocBtn.classList.toggle("on", open);
+    tocBtn.setAttribute("aria-expanded", String(open));
+  });
+
+  function jumpToId(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.hidden) {
+      curFilter = "all";
+      tabBtns.forEach(b => b.classList.toggle("on", b.dataset.filter === "all"));
+      srch.value = "";
+      applyFilter();
+    }
+    tocPanel.hidden = true;
+    tocBtn.classList.remove("on");
+    tocBtn.setAttribute("aria-expanded", "false");
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  document.querySelectorAll(".toc-item").forEach(a => {
+    a.addEventListener("click", e => {
+      e.preventDefault();
+      jumpToId(a.dataset.target);
+    });
+  });
+
+  document.querySelectorAll(".qref").forEach(a => {
+    a.addEventListener("click", e => {
+      const href = a.getAttribute("href") || "";
+      if (href.startsWith("#")) {
+        e.preventDefault();
+        jumpToId(href.slice(1));
+      }
+    });
+  });
+
+  // Lightbox
+  const imgs = Array.from(document.querySelectorAll(".pfig img"));
+  const lb = document.getElementById("lb");
+  const lbImg = document.getElementById("lbImg");
+  const lbCap = document.getElementById("lbCap");
+  const lbCnt = document.getElementById("lbCnt");
+  let lbIdx = 0;
+
+  function openLb(idx) {
+    if (!imgs.length) return;
+    lbIdx = (idx + imgs.length) % imgs.length;
+    const target = imgs[lbIdx];
+    lbImg.src = target.getAttribute("src");
+    lbImg.alt = target.getAttribute("alt") || "";
+    lbCap.textContent = target.dataset.lbCap || "";
+    lbCnt.textContent = (lbIdx + 1) + " / " + imgs.length;
+    lb.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeLb() {
+    lb.hidden = true;
+    document.body.style.overflow = "";
+  }
+  imgs.forEach((img, idx) => {
+    img.parentElement.addEventListener("click", () => openLb(idx));
+  });
+  document.getElementById("lbClose").addEventListener("click", closeLb);
+  document.getElementById("lbPrev").addEventListener("click", () => openLb(lbIdx - 1));
+  document.getElementById("lbNext").addEventListener("click", () => openLb(lbIdx + 1));
+  lb.addEventListener("click", e => {
+    if (e.target === lb) closeLb();
+  });
+  document.addEventListener("keydown", e => {
+    if (lb.hidden) return;
+    if (e.key === "Escape") closeLb();
+    else if (e.key === "ArrowLeft") openLb(lbIdx - 1);
+    else if (e.key === "ArrowRight") openLb(lbIdx + 1);
+  });
+
+  // Scroll to top button
+  const topFab = document.getElementById("topFab");
+  window.addEventListener("scroll", () => {
+    topFab.classList.toggle("show", window.scrollY > 500);
+  }, { passive: true });
+  topFab.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+})();
+</script>
+<script src="./apple-emoji.js" defer></script>
+<script src="./app-update.js" defer></script>
+</body>
+</html>

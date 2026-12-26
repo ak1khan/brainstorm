@@ -3558,6 +3558,14 @@ function getLandingItems() {
       action: "location.href='./mikra-konspekt.html'"
     },
     {
+      key: "mikra-praktika",
+      title: "🧪 Практика микра",
+      subtitle: "26 практических заданий с фото · 58 медико-биологических препаратов",
+      pill: "Практика",
+      pillDone: false,
+      action: "location.href='./mikra-praktika.html'"
+    },
+    {
       key: "roadmap-v4",
       title: "🌳 Древо патанатомии",
       subtitle: "Общая и частная патологическая анатомия · единая карта",
@@ -3633,7 +3641,7 @@ function renderLanding(app) {
     <div class="c">
       <div class="hdr">
         <div style="display:flex;align-items:center;gap:12px">
-          <img src="./logo.png?v=20261223" alt="Brainstorm" style="width:42px;height:42px;border-radius:14px;object-fit:cover;flex:none">
+          <img src="./logo.png?v=20261223b" alt="Brainstorm" style="width:42px;height:42px;border-radius:14px;object-fit:cover;flex:none">
           <h1 style="margin:0">Brainstorm</h1>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex:none">
